@@ -106,7 +106,7 @@
     S.units.forEach((u) => { u.lessons.sort((a, b) => a.seq - b.seq); u.lessons.forEach((l) => l.outcomes.sort((a, b) => a.seq - b.seq)); });
     S.units.sort((a, b) => (a.semester - b.semester) || (a.seq - b.seq));
     S.stu = {}; S.students.forEach((s) => (S.stu[s.id] = s));
-    let saved = null; try { saved = localStorage.getItem("sahm_t_sec"); } catch (e) {}
+    let saved = null; try { saved = localStorage.getItem("nitajati_t_sec"); } catch (e) {}
     if (!S.sections.find((s) => s.id === S.sec)) S.sec = (S.sections.find((s) => s.id === saved) || S.sections[0] || {}).id || null;
     S.ready = true;
     if (T.brain) T.brain.invalidate();
@@ -265,7 +265,7 @@
     $("outBtn").onclick = async () => { await sb.auth.signOut(); location.hash = ""; location.reload(); };
     $("searchBtn").onclick = openSearch;
     document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openSearch(); } });
-    $("secPick").onchange = (e) => { S.sec = e.target.value; try { localStorage.setItem("sahm_t_sec", S.sec); } catch (x) {} route(); };
+    $("secPick").onchange = (e) => { S.sec = e.target.value; try { localStorage.setItem("nitajati_t_sec", S.sec); } catch (x) {} route(); };
   }
   function toggleSide(on) { $("side").classList.toggle("on", on); $("sideScrim").classList.toggle("on", on); }
   function fillShell() {
@@ -350,7 +350,7 @@
   function wireLogin(onIn) {
     const nidUi = () => { const v = $("tNid").value; $("tNidCount").textContent = v.length + "/10"; $("tNidWrap").classList.toggle("full", v.length === 10); };
     $("tNid").addEventListener("input", (e) => { const v = digits(e.target.value).replace(/\D/g, "").slice(0, 10); if (v !== e.target.value) e.target.value = v; nidUi(); });
-    try { const r = localStorage.getItem("sahm_t_nid"); if (r) { $("tNid").value = r; nidUi(); } } catch (e) {}
+    try { const r = localStorage.getItem("nitajati_t_nid"); if (r) { $("tNid").value = r; nidUi(); } } catch (e) {}
     $("toEmail").onclick = (e) => { e.preventDefault(); lShow("loginForm"); };
     $("toNid").onclick = (e) => { e.preventDefault(); lShow("tStep1"); };
     $("tBack").onclick = () => lShow("tStep1");
@@ -384,7 +384,7 @@
         if (!r.ok) { $("tPass").select(); return lErr(r.error || "تعذّر الدخول."); }
         const { error } = await sb.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token });
         if (error) return lErr("تعذّر بدء الجلسة: " + error.message);
-        try { localStorage.setItem("sahm_t_nid", LG.nid); } catch (x) {}
+        try { localStorage.setItem("nitajati_t_nid", LG.nid); } catch (x) {}
         onIn();
       } catch (ex) { lErr("تعذّر الاتصال بالخادم. تحقّق من الإنترنت."); } finally { U.spin(b, false); }
     });

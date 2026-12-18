@@ -77,7 +77,7 @@
           <div><b>${esc(T.exTitle(e))}</b><div class="tiny">${esc(U.fmtDT(e.starts_at))}</div></div><span class="pill scheduled">${esc(U.ago(e.starts_at))}</span></a>`).join("") + "</div></div>";
       h += "</div></div>";
       el.innerHTML = h;
-      el.querySelectorAll("[data-sec]").forEach((b) => (b.onclick = () => { S.sec = b.dataset.sec; try { localStorage.setItem("sahm_t_sec", S.sec); } catch (e) {} T.route(); }));
+      el.querySelectorAll("[data-sec]").forEach((b) => (b.onclick = () => { S.sec = b.dataset.sec; try { localStorage.setItem("nitajati_t_sec", S.sec); } catch (e) {} T.route(); }));
     }
   });
 })();

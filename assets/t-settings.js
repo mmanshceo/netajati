@@ -67,7 +67,7 @@
       el.querySelectorAll("#sRule button").forEach((b) => (b.onclick = () => { el.querySelectorAll("#sRule button").forEach((z) => z.setAttribute("aria-pressed", z === b)); saveS({ outcome_rule: b.dataset.r }); }));
       const nid = el.querySelector("#sNid"); nid.oninput = () => (nid.value = digits(nid.value).replace(/\D/g, "").slice(0, 10));
       el.querySelector("#sNidGo").onclick = async () => {
-        try { const r = await T.rpc("t_set_my_nid", { p_nid: nid.value }); S.me.national_id = r.nid; try { localStorage.setItem("sahm_t_nid", r.nid); } catch (e) {} toast("رُبط رقمك الوطني"); T.route(); } catch (e) { toast(e.message, true); }
+        try { const r = await T.rpc("t_set_my_nid", { p_nid: nid.value }); S.me.national_id = r.nid; try { localStorage.setItem("nitajati_t_nid", r.nid); } catch (e) {} toast("رُبط رقمك الوطني"); T.route(); } catch (e) { toast(e.message, true); }
       };
       el.querySelector("#sSkin").onclick = U.skinPicker;
       el.querySelector("#sPass").onclick = () => {

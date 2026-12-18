@@ -2,7 +2,7 @@
 (function () {
   const { esc, toast, openSheet, closeSheet, confirmSheet, digits } = U, S = T.S, B = () => T.brain;
   const G = { lesson: null, tool: "observation", date: null };
-  try { G.lesson = localStorage.getItem("sahm_t_lesson"); } catch (e) {}
+  try { G.lesson = localStorage.getItem("nitajati_t_lesson"); } catch (e) {}
 
   T.view("grid", {
     title: "رصد النتاجات", secAware: true, sub: () => "اضغط الخلية أو اكتب ١–٤ بلوحة المفاتيح؛ واضغط رأس العمود لتعبئته للجميع",
@@ -15,7 +15,7 @@
         const firstGap = lessons.find((l) => l.outcomes.some((o) => studs.some((s) => !B().effOf(s.id, o.id))));
         G.lesson = (firstGap || lessons[0] || {}).id;
       }
-      try { localStorage.setItem("sahm_t_lesson", G.lesson || ""); } catch (e) {}
+      try { localStorage.setItem("nitajati_t_lesson", G.lesson || ""); } catch (e) {}
       G.date = G.date || T.today();
       const L = S.L[G.lesson];
       let h = `<div class="card pad lessonbar">` + units.map((u) => `<div class="u"><b>الوحدة ${u.seq}</b>` + u.lessons.map((l) => {

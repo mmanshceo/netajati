@@ -91,9 +91,9 @@
 
   function setTheme(t) {
     if (t) document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme");
-    try { localStorage.setItem("sahm_theme", t || ""); } catch (e) {}
+    try { localStorage.setItem("nitajati_theme", t || ""); } catch (e) {}
   }
-  try { const t0 = localStorage.getItem("sahm_theme"); if (t0) setTheme(t0); } catch (e) {}
+  try { const t0 = localStorage.getItem("nitajati_theme"); if (t0) setTheme(t0); } catch (e) {}
   function cycleTheme() {
     const c = document.documentElement.getAttribute("data-theme");
     setTheme(c === "dark" ? "light" : c === "light" ? "" : "dark");
@@ -129,7 +129,7 @@
   }
   function initSkin(role, def) {
     ROLE = role; let s = null;
-    try { s = localStorage.getItem("sahm_skin_" + role); } catch (e) {}
+    try { s = localStorage.getItem("nitajati_skin_" + role); } catch (e) {}
     applySkin(s || def); return s || def;
   }
   function skinPicker() {
@@ -138,7 +138,7 @@
       Object.keys(SKINS).map((k) => `<button class="skin ${k === cur ? "on" : ""}" data-skin="${k}"><span class="sw">${SKINS[k].c.map((c) => `<i style="background:${c}"></i>`).join("")}</span><b>${SKINS[k].n}</b></button>`).join("") +
       "</div>");
     b.querySelectorAll("[data-skin]").forEach((x) => (x.onclick = () => {
-      applySkin(x.dataset.skin); try { localStorage.setItem("sahm_skin_" + ROLE, x.dataset.skin); } catch (e) {}
+      applySkin(x.dataset.skin); try { localStorage.setItem("nitajati_skin_" + ROLE, x.dataset.skin); } catch (e) {}
       b.querySelectorAll(".skin").forEach((y) => y.classList.toggle("on", y === x));
     }));
   }

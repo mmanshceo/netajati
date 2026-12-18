@@ -74,8 +74,8 @@
   }
   function dailyDialog() {
     if (!S.sections.length) return toast("لا توجد شعب", true);
-    const opts = colOptions(), saved = ls.get("sahm_daily_cols", null), on = new Set(saved || opts.filter((o) => o.def).map((o) => o.id));
-    const pref = ls.get("sahm_daily_pref", { orient: "auto", fit: true, short: true, note: false });
+    const opts = colOptions(), saved = ls.get("nitajati_daily_cols", null), on = new Set(saved || opts.filter((o) => o.def).map((o) => o.id));
+    const pref = ls.get("nitajati_daily_pref", { orient: "auto", fit: true, short: true, note: false });
     const b = openSheet(`<h3>طباعة ورقة الرصد اليومي للحصة</h3>
       <div class="field"><span>الشعب</span><div class="row wrap">${S.sections.map((s) => `<label class="check"><input type="checkbox" class="fSec" value="${s.id}" ${s.id === S.sec ? "checked" : ""}> ${esc(s.name)}</label>`).join("")}</div></div>
       <div class="seg" id="fMode" style="margin:10px 0"><button data-m="blank" aria-pressed="false">فارغ (بلا تاريخ)</button><button data-m="day" aria-pressed="true">يوم محدد</button><button data-m="range" aria-pressed="false">فترة (شهر أو أكثر)</button></div>
@@ -125,7 +125,7 @@
       if (!r.cols.length) return toast("اختر عمودًا واحدًا على الأقل", true);
       if (!r.days.length) return toast("لا أيام دوام في هذه الفترة", true);
       if (r.days.length * r.secs.length > 150) return toast("الفترة طويلة جدًا؛ حتى ١٥٠ صفحة في المرة", true);
-      ls.set("sahm_daily_cols", r.cols.map((c) => c.id)); ls.set("sahm_daily_pref", { orient: r.orSel, fit: r.fit, short: r.short, note: r.note });
+      ls.set("nitajati_daily_cols", r.cols.map((c) => c.id)); ls.set("nitajati_daily_pref", { orient: r.orSel, fit: r.fit, short: r.short, note: r.note });
       const html = r.days.flatMap((d) => r.secs.map((sid) => dailyDoc(sid, d, r))).join("");
       closeSheet(); T.printDoc("ورقة الرصد اليومي" + (r.days[0] ? " — " + r.days[0] + (r.days.length > 1 ? " إلى " + r.days[r.days.length - 1] : "") : ""), html, r.orient, PCSS);
     };
@@ -151,7 +151,7 @@
   function outcomeDialog(preLesson) {
     const units = T.semUnits(S.sec), sel = new Set(preLesson && S.L[preLesson] ? S.L[preLesson].outcomes.map((o) => o.id) : []);
     const manual = S.tools.filter((t) => !["formative", "summative"].includes(t.code));
-    const pref = ls.get("sahm_out_pref", { orient: "auto", fit: true, short: true });
+    const pref = ls.get("nitajati_out_pref", { orient: "auto", fit: true, short: true });
     const b = openSheet(`<h3>طباعة ورقة رصد النتاجات</h3>
       <div class="fields three"><label class="field"><span>الأداة</span><select class="input" id="oTool">${T.opt("observation", manual.map((t) => [t.code, t.name]))}</select></label>
         <label class="field"><span>الشعبة</span><select class="input" id="oSec">${T.opt(S.sec, S.sections.map((s) => [s.id, s.name]))}</select></label>
@@ -182,7 +182,7 @@
     b.querySelector("#oGo").onclick = () => {
       const os = picked().map((id) => S.O[id]).filter(Boolean); if (!os.length) return toast("اختر نتاجًا واحدًا على الأقل", true);
       const r = read(), tool = b.querySelector("#oTool").value, secId = b.querySelector("#oSec").value, day = b.querySelector("#oBlank").checked ? null : b.querySelector("#oDate").value;
-      ls.set("sahm_out_pref", { orient: r.orSel, fit: r.fit, short: r.short });
+      ls.set("nitajati_out_pref", { orient: r.orSel, fit: r.fit, short: r.short });
       const chunks = []; for (let i = 0; i < os.length; i += r.per) chunks.push(os.slice(i, i + r.per));
       const html = chunks.map((ch, i) => outcomeDoc(secId, tool, day, ch, i + 1, chunks.length, r)).join("");
       closeSheet(); T.printDoc("ورقة رصد النتاجات — " + T.toolName(tool), html, r.orient, PCSS);

@@ -9,12 +9,12 @@
 
   initSkin("student", "olive");
   let TOKEN = null;
-  try { TOKEN = sessionStorage.getItem("sahm_st_token"); } catch (e) {}
+  try { TOKEN = sessionStorage.getItem("nitajati_st_token"); } catch (e) {}
   const X = { a: null, i: 0, ans: {}, flags: {}, offset: 0, timer: null, saveT: null, dirty: false, fsExits: 0, submitting: false };
   const D = { home: null, prof: null, cdT: null };
 
   function show(v) { ["vLogin", "vHome", "vExam", "vResult"].forEach((k) => $(k).classList.toggle("hide", k !== v)); window.scrollTo(0, 0); }
-  function setToken(t) { TOKEN = t; try { t ? sessionStorage.setItem("sahm_st_token", t) : sessionStorage.removeItem("sahm_st_token"); } catch (e) {} }
+  function setToken(t) { TOKEN = t; try { t ? sessionStorage.setItem("nitajati_st_token", t) : sessionStorage.removeItem("nitajati_st_token"); } catch (e) {} }
   async function call(fn, args) {
     const r = await rpcFetch(fn, Object.assign({ p_token: TOKEN }, args || {}));
     if (r && r.ok === false && r.code === "SESSION") { setToken(null); stopExam(); showSite(); throw new Error(r.error); }
@@ -49,7 +49,7 @@
     if (v !== e.target.value) e.target.value = v;
     nidUi(); if (v.length === 10 && !$("dobD").value) $("dobD").focus();
   });
-  try { const r = localStorage.getItem("sahm_st_nid"); if (r) { $("nid").value = r; $("remember").checked = true; nidUi(); } } catch (e) {}
+  try { const r = localStorage.getItem("nitajati_st_nid"); if (r) { $("nid").value = r; $("remember").checked = true; nidUi(); } } catch (e) {}
 
   function loginErr(msg) {
     const err = $("loginErr"); err.innerHTML = ic("alert", "sm") + "<span>" + esc(msg) + "</span>"; err.classList.remove("hide");
@@ -65,7 +65,7 @@
       const dob = y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
       const r = await rpcFetch("student_login", { p_nid: nid, p_dob: dob });
       if (!r.ok) throw new Error(r.error);
-      try { $("remember").checked ? localStorage.setItem("sahm_st_nid", nid) : localStorage.removeItem("sahm_st_nid"); } catch (x) {}
+      try { $("remember").checked ? localStorage.setItem("nitajati_st_nid", nid) : localStorage.removeItem("nitajati_st_nid"); } catch (x) {}
       setToken(r.token);
       $("wName").textContent = "أهلًا، " + firstName(r.name);
       $("loginBox").classList.add("hide"); $("welcomeBox").classList.remove("hide");
@@ -817,8 +817,8 @@
   }
 
   // ===================== الآلة الحاسبة العلمية (fx-82MS) =====================
-  function calcOn(o) { if (window.SahmCalc) window.SahmCalc.attach(o); }
-  function calcOff() { if (window.SahmCalc) window.SahmCalc.detach(); }
+  function calcOn(o) { if (window.NitajatiCalc) window.NitajatiCalc.attach(o); }
+  function calcOff() { if (window.NitajatiCalc) window.NitajatiCalc.detach(); }
   function calcExam(m) {
     if (!X.a) return;
     if (m && m.calc === false) { calcOff(); return; } // المعلّم أوقفها لهذه الأداة
@@ -857,7 +857,7 @@
     });
   }
 
-  function lsKey() { return "sahm_ans_" + X.a.attempt; }
+  function lsKey() { return "nitajati_ans_" + X.a.attempt; }
   function beginExam(a) {
     X.a = a; X.i = 0; X.flags = {}; X.fsExits = 0; X.submitting = false; X.official = null; X.pc = null;
     X.offset = new Date(a.now).getTime() - Date.now();

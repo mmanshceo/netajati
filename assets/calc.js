@@ -4,7 +4,7 @@
    (4) a b/c (5) الضرب المختصر قبل π والمتغيرات والأقواس (6) الدوال السابقة و(−) (7) الضرب المختصر قبلها (8) nPr nCr (9) × ÷ (10) + −  */
 (function () {
   "use strict";
-  if (window.SahmCalc) return;
+  if (window.NitajatiCalc) return;
 
   // ===================== أدوات عددية =====================
   const MAXQ = 1e15;
@@ -884,7 +884,7 @@
   let ui = null, ctx = null, W = 18, mo = null, ro = null, padSaved = null, refreshT = 0;
   function build() {
     if (ui) return;
-    const style = document.createElement("style"); style.id = "sahm-calc-css"; style.textContent = CSS; document.head.appendChild(style);
+    const style = document.createElement("style"); style.id = "nitajati-calc-css"; style.textContent = CSS; document.head.appendChild(style);
     const fab = document.createElement("button"); fab.type = "button"; fab.className = "sc-fab"; fab.innerHTML = ICON + "<span>الآلة الحاسبة</span>"; fab.setAttribute("aria-label", "فتح الآلة الحاسبة");
     fab.style.display = "none";
     const p = document.createElement("div"); p.className = "sc-panel hide"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "الآلة الحاسبة العلمية");
@@ -1020,7 +1020,7 @@
   }
 
   // ===================== الواجهة العامة =====================
-  window.SahmCalc = {
+  window.NitajatiCalc = {
     /* attach({ root, q:()=>({el,label,prev,next}), host }) — يُظهر زر الآلة الحاسبة في هذه الشاشة */
     attach(o) {
       build(); ctx = o || {};

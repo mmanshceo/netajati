@@ -125,7 +125,7 @@
       <div class="foot"><button class="btn primary grow" id="snGo">حفظ</button></div>`);
     b.querySelector("#snGo").onclick = async () => {
       try { const r = await T.rpc("t_save_section", { p: { id: sec ? sec.id : null, name: b.querySelector("#snName").value } });
-        closeSheet(); toast("حُفظت الشعبة"); S.sec = r.id; try { localStorage.setItem("sahm_t_sec", r.id); } catch (e) {}
+        closeSheet(); toast("حُفظت الشعبة"); S.sec = r.id; try { localStorage.setItem("nitajati_t_sec", r.id); } catch (e) {}
         await T.loadAll(); T.route(); } catch (e) { toast(e.message, true); }
     };
   }

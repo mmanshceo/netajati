@@ -19,13 +19,13 @@
   const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
   const rid = () => { const a = new Uint8Array(18); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach((_, i) => (a[i] = Math.random() * 256)); return "v" + Array.from(a, (x) => "abcdefghijklmnopqrstuvwxyz0123456789"[x % 36]).join(""); };
-  let VID = ls.get("sahm_pub_vid", null); if (!VID) { VID = rid(); ls.set("sahm_pub_vid", VID); }
-  let ME = ls.get("sahm_pub_me", null);
-  let G = String(ls.get("sahm_hub_g", (ME && ME.grade) || "12"));
-  const pkey = () => (G === "12" ? "sahm_pub_prog" : "sahm_pub_prog_g" + G);
+  let VID = ls.get("nitajati_pub_vid", null); if (!VID) { VID = rid(); ls.set("nitajati_pub_vid", VID); }
+  let ME = ls.get("nitajati_pub_me", null);
+  let G = String(ls.get("nitajati_hub_g", (ME && ME.grade) || "12"));
+  const pkey = () => (G === "12" ? "nitajati_pub_prog" : "nitajati_pub_prog_g" + G);
   let P = ls.get(pkey(), { q: {}, days: [], diag: {} });
   const save = () => ls.set(pkey(), P);
-  function setGrade(g) { G = String(g); ls.set("sahm_hub_g", G); P = ls.get(pkey(), { q: {}, days: [], diag: {} }); if (BD.g !== G) resetBD(); }
+  function setGrade(g) { G = String(g); ls.set("nitajati_hub_g", G); P = ls.get(pkey(), { q: {}, days: [], diag: {} }); if (BD.g !== G) resetBD(); }
   const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const ping = (kind, n) => rpcFetch("public_ping", { p_vid: VID, p_kind: kind, p_n: n || 1 }).catch(() => {});
   const isT = () => ME && ME.role === "teacher";
@@ -113,7 +113,7 @@
         if (name.length < 3) return err("اكتب اسمك."); if (school.length < 2) return err("اكتب اسم مدرستك."); if (!$("rgC").checked) return err("يلزم الموافقة للمتابعة.");
         const b = $("rgGo"); spin(b, true, "لحظة…");
         try { const r = await rpcFetch("public_register", { p_vid: VID, p_name: name, p_phone: phone, p_school: school, p_role: role, p_consent: true });
-          if (!r.ok) throw new Error(r.error); ME = { name, phone, school, role, grade }; ls.set("sahm_pub_me", ME); ls.set("sahm_pub_open", today()); setGrade(grade); location.hash = ""; route(); }
+          if (!r.ok) throw new Error(r.error); ME = { name, phone, school, role, grade }; ls.set("nitajati_pub_me", ME); ls.set("nitajati_pub_open", today()); setGrade(grade); location.hash = ""; route(); }
         catch (x) { spin(b, false); err(x.message); }
       };
     };
@@ -270,8 +270,8 @@
     calcOn(() => { const nx = document.getElementById("pN"); return { el: document.querySelector("#ln .pq"), label: "تدريب · " + (R.i + 1) + " من " + R.qs.length, next: nx ? () => nx.click() : "off" }; });
   }
   // الآلة الحاسبة العلمية (fx-82MS) بجانب السؤال دون أن تغطيه
-  function calcOn(q) { if (window.SahmCalc) window.SahmCalc.attach({ root: $("ln"), q }); }
-  function calcOff() { if (window.SahmCalc) window.SahmCalc.detach(); }
+  function calcOn(q) { if (window.NitajatiCalc) window.NitajatiCalc.attach({ root: $("ln"), q }); }
+  function calcOff() { if (window.NitajatiCalc) window.NitajatiCalc.detach(); }
   function answer(k) {
     const q = R.qs[R.i], good = k === q.c; R.done++; if (good) R.ok++; record(q.id, good);
     document.querySelectorAll(".pq .opt").forEach((b) => { b.disabled = true; b.classList.add("rvo"); const kk = +b.dataset.k; if (kk === q.c) b.classList.add("is-ok"); if (kk === k && !good) b.classList.add("is-bad"); });
@@ -580,7 +580,7 @@
   // ===================== السجلات الرسمية بأسماء طلابك =====================
   async function recordsPage() {
     await loadIdx(); await LR.loadOrders(VID, true); const idx = cur().idx;
-    const F = ls.get("sahm_pub_rec", {}), mNow = new Date(), ym = F.month || (mNow.getFullYear() + "-" + String(mNow.getMonth() + 1).padStart(2, "0"));
+    const F = ls.get("nitajati_pub_rec", {}), mNow = new Date(), ym = F.month || (mNow.getFullYear() + "-" + String(mNow.getMonth() + 1).padStart(2, "0"));
     const sel = F.sel || ["sum"];
     let h = crumb("السجلات الرسمية بأسماء طلابك", GN(G) + " — بنتاجات الكتاب حرفيًّا، فارغة للتعبئة اليدوية، بترويسة مدرستك") + gradeChips() +
       `<div class="rec-promo">${ic("award", "lg")}<div><b>سجلاتك الثمانية لـ${GN(G)} بدينار واحد طوال الفصل — ولكل شعبك</b><span>سجل واحد ½ دينار، أو كل شيء لكل الصفوف بـ5 دنانير. عاين مجانًا بأسماء طلابك، وادفع عند الطباعة فقط عبر CliQ.</span></div></div>
@@ -603,7 +603,7 @@
     const chosen = () => [...document.querySelectorAll(".rK:checked")].map((c) => c.value);
     const unlocked = (k, names) => has(G, "rec:" + k) || (G === "12" && names.length && LR.recUnlocked(k, names));
     const refresh = () => {
-      const c = ctx(), ks = chosen(); ls.set("sahm_pub_rec", { directorate: c.directorate, school: c.school, teacher: c.teacher, section: c.section, term: c.term, month: c.month, names: c.names, sel: ks });
+      const c = ctx(), ks = chosen(); ls.set("nitajati_pub_rec", { directorate: c.directorate, school: c.school, teacher: c.teacher, section: c.section, term: c.term, month: c.month, names: c.names, sel: ks });
       $("rNc").textContent = c.names.length ? c.names.length + " طالبًا" : "لم تُدخل أسماء بعد";
       document.querySelectorAll(".rec-c").forEach((el) => { const k = el.querySelector("input").value; el.classList.toggle("on", el.querySelector("input").checked);
         el.querySelector(".rec-st").innerHTML = unlocked(k, c.names) ? '<span class="pill open">مفعّل ✓</span>' : ""; });
@@ -642,7 +642,7 @@
   $("lnHome").onclick = (e) => { e.preventDefault(); location.hash = ""; route(); };
   $("lnWho").onclick = () => regScreen();
   $("lnG").onclick = () => { const b = U.openSheet(`<h3>${ic("layers", "sm")} اختر الصف</h3>${gradeChips()}`); b.querySelectorAll("[data-grade]").forEach((x) => (x.onclick = () => { U.closeSheet(); setGrade(x.dataset.grade); route(); })); };
-  if (ME && ls.get("sahm_pub_open", "") !== today()) { ls.set("sahm_pub_open", today()); ping("open"); }
+  if (ME && ls.get("nitajati_pub_open", "") !== today()) { ls.set("nitajati_pub_open", today()); ping("open"); }
   else if (!ME) ping("open");
   LR.loadOrders(VID).then(() => { if (ME) header(); });
   route();
