@@ -527,7 +527,7 @@
     const ord = LR.O.list.filter((o) => o.kind === "sub" || o.kind === "book" || o.kind === "records" || o.kind === "wl");
     let h = crumb("الاشتراك والأسعار", "اختر ما تحتاجه بالضبط — والسعر يُحسب أمامك") + `
       <div class="best-deal"><div><span class="pill gold">الأكثر توفيرًا</span><h2>كل شيء لكل الصفوف 7–12</h2><p>السجلات الثمانية + أوراق العمل والاختبارات الاحترافية + الترويسة الخاصة + ملزمة كل صف — حتى نهاية الفصل.</p></div>
-        <div class="bd-p"><b class="num">${all}</b><span>دنانير للفصل</span><button class="btn gold lg" id="plAll">اشترك بكل شيء</button><span class="tiny" style="color:#f6ecd3">بدلًا من <s>${price(GRADES.map((g) => g[0]), ["ws", "wl", "book", "rec:sum", "rec:det"]).raw}</s> دينارًا لو اشتريتها منفردة</span></div></div>
+        <div class="bd-p"><b class="num">${all}</b><span>دنانير للفصل</span><button class="btn gold lg" id="plAll">اشترك بكل شيء</button><span class="tiny" style="color:#f6ecd3">بدلًا من <s>${price(GRADES.map((g) => g[0]), ["ws", "wl", "book", "rec:sum", "rec:det"]).per * GRADES.length}</s> دينارًا لو اشتريتها منفردة</span></div></div>
       <div class="pl"><section class="card pad"><h3 class="pl-h">${ic("layers", "sm")} 1. الصفوف</h3>
         <div class="pl-g">${GRADES.map(([g, n]) => `<label class="pl-c ${PL.grades.includes(g) ? "on" : ""}"><input type="checkbox" class="plG" value="${g}" ${PL.grades.includes(g) ? "checked" : ""}><b>${g}</b><span>${n}</span></label>`).join("")}
           <label class="pl-c all ${PL.grades.length === 6 ? "on" : ""}"><input type="checkbox" id="plGA" ${PL.grades.length === 6 ? "checked" : ""}><b>${ic("check", "sm")}</b><span>كل الصفوف</span></label></div>
