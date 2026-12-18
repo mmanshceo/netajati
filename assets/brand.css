@@ -77,7 +77,8 @@ a:hover{text-decoration:underline}
 .brand .wm{display:flex;flex-direction:column;line-height:1.2}
 .brand .wm b{font-family:var(--f-disp);font-size:17px;font-weight:800;letter-spacing:-.01em}
 .brand .wm span{font-size:11.5px;color:var(--ink-2);font-weight:500}
-.mark .m-bg{fill:var(--accent)} .mark .m-fg{stroke:var(--accent-ink)} .mark .m-dot{fill:var(--gold)}
+.mark{display:inline-grid;place-items:center}.mark img{width:100%;height:100%;object-fit:contain;display:block}.mark .lg-w{display:none}
+:root[data-skin="night"] .mark .lg-c,:root[data-theme="dark"] .mark .lg-c{display:none}:root[data-skin="night"] .mark .lg-w,:root[data-theme="dark"] .mark .lg-w{display:block}
 
 /* ---------- أزرار وحقول ---------- */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:var(--r-sm);

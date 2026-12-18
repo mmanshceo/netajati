@@ -49,13 +49,11 @@
     Object.keys(P).map((k) => `<symbol id="i-${k}" viewBox="0 0 24 24">${P[k]}</symbol>`).join("") + "</svg>";
   const host = document.createElement("div"); host.innerHTML = svg; document.body.prepend(host.firstChild);
 
-  // الشعار: سهم ينطلق من مركز الهدف
-  window.LOGO = '<svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><rect class="m-bg" width="48" height="48" rx="13"/>' +
-    '<circle class="m-fg" cx="20" cy="28" r="11" fill="none" stroke-width="2.4" opacity=".55"/>' +
-    '<circle class="m-fg" cx="20" cy="28" r="5.5" fill="none" stroke-width="2.4" opacity=".85"/>' +
-    '<circle class="m-dot" cx="20" cy="28" r="2.6"/>' +
-    '<path class="m-fg" d="M20 28 36.5 11.5" stroke-width="3.2" stroke-linecap="round" fill="none"/>' +
-    '<path class="m-fg" d="M28.5 10.5h9v9" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+  // الشعار: رمز «نتاجاتي» (نسخة ملوّنة للوضع الفاتح، ونسخة فاتحة للوضع الليلي)
+  const cs = document.currentScript, base = cs && cs.src ? new URL(".", cs.src).href : "assets/";
+  window.LOGO_SRC = { color: base + "logo-symbol.webp", light: base + "logo-symbol-light.webp" };
+  window.LOGO = '<span class="mark" role="img" aria-label="نتاجاتي"><img class="lg-c" src="' + window.LOGO_SRC.color + '" alt="" decoding="async">' +
+    '<img class="lg-w" src="' + window.LOGO_SRC.light + '" alt="" decoding="async"></span>';
   window.ic = (n, cls) => `<svg class="ic ${cls || ""}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   document.querySelectorAll("[data-logo]").forEach((el) => (el.innerHTML = window.LOGO));
   document.querySelectorAll("[data-ic]").forEach((el) => (el.outerHTML = window.ic(el.dataset.ic, el.className)));
