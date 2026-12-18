@@ -129,17 +129,13 @@
         await T.loadAll(); T.route(); } catch (e) { toast(e.message, true); }
     };
   }
-  // بطاقات الدخول: لكل طالب رمز ربط لمرة واحدة يربط حسابه بسجله عند المعلّم
+  // بطاقات الدخول: رابط المنصة وطريقة الدخول بالحساب
   async function printCards(studs, sec) {
-    let items = [];
-    try { const r = await T.rpc("t_student_link_codes", { p_section: sec.id }); items = r.items || []; }
-    catch (e) { toast(e.message, true); return; }
-    const byId = {}; items.forEach((x) => (byId[x.id] = x));
+    const byId = {};
     const url = new URL("index.html", location.href).href.replace(/index\.html$/, "");
     const html = `<div class="cards">${studs.map((s) => { const x = byId[s.id] || {}; return `<div class="lc"><div class="lt">نتاجاتي</div><b>${esc(s.full_name)}</b>
       <div>الشعبة: ${esc(sec.name)} · الرقم التسلسلي: ${s.serial_no}</div><div class="u">${esc(url)}</div>
-      ${x.linked ? '<div class="hint">✓ حسابك مربوط. ادخل ببريدك أو بحساب جوجل.</div>'
-        : `<div class="hint">١) أنشئ حساب «طالب» ببريدك أو بحساب جوجل. ٢) اكتب رمزك مرة واحدة:</div><div class="code">${esc(x.code || "—")}</div>`}</div>`; }).join("")}</div>`;
+      <div class="hint">ادخل بحسابك (بريدك الإلكتروني أو حساب جوجل).</div></div>`; }).join("")}</div>`;
     T.printDoc("بطاقات الدخول — " + sec.name, html, "portrait",
       `.cards{display:grid;grid-template-columns:1fr 1fr;gap:6mm}.lc{border:1px dashed #555;border-radius:3mm;padding:4mm;font-size:10.5pt;line-height:1.7;break-inside:avoid}
        .lc b{font-size:13pt;display:block}.lt{font-family:Tajawal,sans-serif;font-weight:800;color:#06402a}.u{direction:ltr;text-align:right;font-family:monospace;font-size:9.5pt}.hint{font-size:9pt;color:#444}

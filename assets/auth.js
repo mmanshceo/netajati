@@ -17,8 +17,7 @@
   function home(a) {
     if (!a || !a.role) return "index.html";
     if (a.role === "teacher") return "teacher.html";
-    if (a.role === "student") return "students.html";
-    return "hub.html";
+        return "hub.html";
   }
 
   // صفحة تحتاج حسابًا: بدون جلسة نرجع لصفحة الدخول

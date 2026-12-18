@@ -1109,6 +1109,7 @@
     const a = await NA.guard(["student"]); if (!a) return;
     if (TOKEN) { try { await loadDash(); return; } catch (e) { setToken(null); } }
     const r = await sessionFromAccount().catch(() => ({ ok: false }));
-    if (r.ok) { await loadDash(true); show("vHome"); } else showSite();
+    // بدون ربط بمعلّم: التعلّم الذاتي (الربط بالمعلّم مؤجَّل حاليًا)
+    if (r.ok) { await loadDash(true); show("vHome"); } else location.replace("hub.html");
   })();
 })();
