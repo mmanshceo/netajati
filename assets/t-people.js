@@ -136,7 +136,7 @@
       <div class="hint">ادخل برقمك الوطني وتاريخ ميلادك${s.national_id && s.birth_date ? "" : " — <b>بياناتك غير مكتملة، راجع المعلّم</b>"}</div></div>`).join("")}</div>`;
     T.printDoc("بطاقات الدخول — " + sec.name, html, "portrait",
       `.cards{display:grid;grid-template-columns:1fr 1fr;gap:6mm}.lc{border:1px dashed #555;border-radius:3mm;padding:4mm;font-size:10.5pt;line-height:1.7;break-inside:avoid}
-       .lc b{font-size:13pt;display:block}.lt{font-family:Amiri,serif;font-weight:700;color:#16325a}.u{direction:ltr;text-align:right;font-family:monospace;font-size:9.5pt}.hint{font-size:9pt;color:#444}`);
+       .lc b{font-size:13pt;display:block}.lt{font-family:Tajawal,sans-serif;font-weight:700;color:#16325a}.u{direction:ltr;text-align:right;font-family:monospace;font-size:9.5pt}.hint{font-size:9pt;color:#444}`);
   }
 
   // ================= ملف الطالب =================

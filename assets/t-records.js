@@ -20,20 +20,20 @@
 
   // ---------- أنماط الورقة (للمعاينة والطباعة معًا) ----------
   const PCSS = `
-  .paper{background:#fff;color:#111827;font-family:"IBM Plex Sans Arabic",Arial,sans-serif;direction:rtl}
+  .paper{background:#fff;color:#111827;font-family:Tajawal,Arial,sans-serif;direction:rtl}
   .paper .doc{padding:14px 16px;min-width:max-content}
   .paper .doc+.doc{border-top:2px dashed #cbd5e1}
   .rh{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;margin-bottom:10px;border-bottom:2px solid #16325a;padding-bottom:8px}
-  .rh .side{font-family:Amiri,serif;font-size:14.5px;font-weight:700;line-height:1.6;color:#1f2937}
+  .rh .side{font-family:Tajawal,sans-serif;font-size:14.5px;font-weight:700;line-height:1.6;color:#1f2937}
   .rh .l{text-align:left}
-  .rh .t{text-align:center;font-family:Amiri,serif;font-size:25px;font-weight:700;color:#16325a;line-height:1.25}
+  .rh .t{text-align:center;font-family:Tajawal,sans-serif;font-size:25px;font-weight:700;color:#16325a;line-height:1.25}
   .rh .t span{display:block;font-size:16px;color:#7c2d12}
   table.r{border-collapse:collapse;font-size:12px;margin-inline:auto}
   table.r th,table.r td{border:1px solid #94a3b8;padding:3px 6px;text-align:center;vertical-align:middle}
-  table.r th{font-family:Amiri,serif;font-weight:700;font-size:13.5px;color:#fff;line-height:1.3}
+  table.r th{font-family:Tajawal,sans-serif;font-weight:700;font-size:13.5px;color:#fff;line-height:1.3}
   table.r th small{display:block;font-size:11px;font-weight:400;opacity:.92}
   table.r th.vt{padding:6px 1px;width:24px;max-width:28px;vertical-align:bottom}
-  table.r th.vt div{writing-mode:vertical-rl;transform:rotate(180deg);font-family:"IBM Plex Sans Arabic",Arial,sans-serif;font-size:10.5px;font-weight:500;line-height:1.3;max-height:190px;text-align:start;white-space:normal;margin:0 auto}
+  table.r th.vt div{writing-mode:vertical-rl;transform:rotate(180deg);font-family:Tajawal,Arial,sans-serif;font-size:10.5px;font-weight:500;line-height:1.3;max-height:190px;text-align:start;white-space:normal;margin:0 auto}
   table.r td.nm{text-align:right;white-space:nowrap;min-width:170px}
   table.r td.wrap{text-align:right;white-space:normal;max-width:420px;font-size:11.5px}
   table.r td.b{font-weight:700}
@@ -42,9 +42,9 @@
   table.r thead{display:table-header-group}
   table.r tr{break-inside:avoid}
   .rn{font-size:11px;color:#374151;margin-top:8px;line-height:1.7;max-width:1100px}
-  .rs{display:flex;justify-content:space-around;margin-top:20px;font-family:Amiri,serif;font-size:14.5px;font-weight:700;color:#1f2937;gap:20px}
+  .rs{display:flex;justify-content:space-around;margin-top:20px;font-family:Tajawal,sans-serif;font-size:14.5px;font-weight:700;color:#1f2937;gap:20px}
   .sr .blk{border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;margin-top:10px;break-inside:avoid}
-  .sr h4{font-family:Amiri,serif;font-size:16px;margin:0 0 6px;color:#16325a}
+  .sr h4{font-family:Tajawal,sans-serif;font-size:16px;margin:0 0 6px;color:#16325a}
   .sr .kv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:12px}
   .sr .kv div{background:#f4f6fa;border-radius:6px;padding:6px;text-align:center}
   .sr .kv b{display:block;font-size:16px}
@@ -57,7 +57,7 @@
     if (!w) { toast("اسمح للمتصفح بفتح نافذة جديدة للطباعة", true); return; }
     const land = orient === "landscape";
     w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
-      <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+      <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
       <style>${PCSS}${extraCss || ""}
       @page{size:A4 ${land ? "landscape" : "portrait"};margin:8mm}
       html,body{margin:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -227,7 +227,7 @@
   async function modelsXlsx(models, name) {
     await T.loadScript(T.XLSX_URL); const X = window.XLSX;
     const border = { top: { style: "thin", color: { rgb: "94A3B8" } }, bottom: { style: "thin", color: { rgb: "94A3B8" } }, left: { style: "thin", color: { rgb: "94A3B8" } }, right: { style: "thin", color: { rgb: "94A3B8" } } };
-    const hs = (fill, rot) => ({ font: { name: "Amiri", bold: true, sz: rot ? 9 : 12, color: { rgb: "FFFFFF" } }, fill: { patternType: "solid", fgColor: { rgb: fill } }, border,
+    const hs = (fill, rot) => ({ font: { name: "Tajawal", bold: true, sz: rot ? 9 : 12, color: { rgb: "FFFFFF" } }, fill: { patternType: "solid", fgColor: { rgb: fill } }, border,
       alignment: { horizontal: "center", vertical: "center", wrapText: true, readingOrder: 2, textRotation: rot ? 90 : 0 } });
     const ds = (x, c) => ({ font: { name: "Arial", sz: 11, bold: !!(x.b || c.b), color: { rgb: x.color || (x.dim ? "9CA3AF" : "111827") } }, fill: { patternType: "solid", fgColor: { rgb: x.fill || c.light || "FFFFFF" } }, border,
       alignment: { horizontal: c.nm || x.wrap || c.wrap ? "right" : "center", vertical: "center", wrapText: !!(x.wrap || c.wrap), readingOrder: 2 } });
@@ -235,8 +235,8 @@
     models.forEach((M, mi) => {
       const aoa = [], st = [], merges = [], n = M.cols.length, hasG = M.cols.some((x) => x.g);
       const put = (r, c, v, s) => { aoa[r] = aoa[r] || []; aoa[r][c] = v; st.push([r, c, s]); };
-      put(0, 0, M.title + " — " + M.sub, { font: { name: "Amiri", bold: true, sz: 18, color: { rgb: "16325A" } }, alignment: { horizontal: "center", readingOrder: 2 } }); merges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: n - 1 } });
-      put(1, 0, M.right.concat(M.left).join("   |   "), { font: { name: "Amiri", sz: 12, color: { rgb: "374151" } }, alignment: { horizontal: "center", readingOrder: 2, wrapText: true } }); merges.push({ s: { r: 1, c: 0 }, e: { r: 1, c: n - 1 } });
+      put(0, 0, M.title + " — " + M.sub, { font: { name: "Tajawal", bold: true, sz: 18, color: { rgb: "16325A" } }, alignment: { horizontal: "center", readingOrder: 2 } }); merges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: n - 1 } });
+      put(1, 0, M.right.concat(M.left).join("   |   "), { font: { name: "Tajawal", sz: 12, color: { rgb: "374151" } }, alignment: { horizontal: "center", readingOrder: 2, wrapText: true } }); merges.push({ s: { r: 1, c: 0 }, e: { r: 1, c: n - 1 } });
       const r1 = 3, r2 = hasG ? 4 : 3;
       for (let i = 0; i < n;) {
         const c = M.cols[i];
@@ -248,7 +248,7 @@
       M.rows.forEach((row, ri) => row.forEach((x, ci) => put(r2 + 1 + ri, ci, typeof x.v === "number" ? x.v : String(x.v), ds(x, M.cols[ci]))));
       const last = r2 + M.rows.length + 2;
       put(last, 0, M.note, { font: { name: "Arial", sz: 10, color: { rgb: "374151" } }, alignment: { horizontal: "right", wrapText: true, readingOrder: 2 } }); merges.push({ s: { r: last, c: 0 }, e: { r: last, c: n - 1 } });
-      put(last + 2, 0, "معلم المبحث: " + (S.me.full_name || "") + "        مدير المدرسة: ..................        المشرف التربوي: ..................", { font: { name: "Amiri", sz: 12 }, alignment: { horizontal: "center", readingOrder: 2 } });
+      put(last + 2, 0, "معلم المبحث: " + (S.me.full_name || "") + "        مدير المدرسة: ..................        المشرف التربوي: ..................", { font: { name: "Tajawal", sz: 12 }, alignment: { horizontal: "center", readingOrder: 2 } });
       merges.push({ s: { r: last + 2, c: 0 }, e: { r: last + 2, c: n - 1 } });
       for (let r = 0; r <= last + 2; r++) { aoa[r] = aoa[r] || []; for (let k = 0; k < n; k++) if (aoa[r][k] === undefined) aoa[r][k] = ""; }
       const ws = X.utils.aoa_to_sheet(aoa);

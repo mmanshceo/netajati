@@ -46,7 +46,7 @@
         <ol class="tiny" style="padding-inline-start:18px;margin:0">${cur[t].map((q) => `<li style="margin-bottom:4px;white-space:pre-line">${esc(q.stem)} <span class="pill">${esc(q.difficulty)}</span></li>`).join("") || "<li>لا أسئلة كافية لهذا الدرس في البنك</li>"}</ol></div>`).join("") + "</div>"; };
     b.querySelector("#gL").onchange = draw; b.querySelector("#gNew").onclick = draw; draw();
     b.querySelector("#gPrint").onclick = () => { const L = ["أ", "ب", "ج", "د"], les = S.L[b.querySelector("#gL").value];
-      const html = ["S", "C", "E"].map((t) => `<div class="doc" style="font-family:'IBM Plex Sans Arabic',Arial;font-size:13px"><h2 style="font-family:Amiri,serif;margin:0 0 4px">نشاط المجموعة ${T.TIER[t].sym}</h2>
+      const html = ["S", "C", "E"].map((t) => `<div class="doc" style="font-family:Tajawal,Arial;font-size:13px"><h2 style="font-family:Tajawal,sans-serif;margin:0 0 4px">نشاط المجموعة ${T.TIER[t].sym}</h2>
         <div style="color:#475569;margin-bottom:8px">${esc(S.subject.name || "")} — ${esc(les ? "الدرس " + les.seq + ": " + les.title : "")} — ${esc(T.sec().name)}</div>
         <div style="border:1px solid #cbd5e1;border-radius:8px;padding:6px 10px;margin-bottom:10px">أفراد المجموعة: ${G[t].map((s) => esc(s.full_name)).join("، ")}</div>
         <ol>${cur[t].map((q) => `<li style="margin-bottom:10px;break-inside:avoid"><div style="font-weight:600;white-space:pre-line">${esc(q.stem)}</div>${q.options.map((o, i) => `<div style="white-space:pre-line">${L[i]}) ${esc(o)}</div>`).join("")}</li>`).join("")}</ol></div>`).join("");

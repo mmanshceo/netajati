@@ -114,10 +114,10 @@
     const w = window.open("", "_blank"); if (!w) { U.toast("اسمح للمتصفح بفتح نافذة جديدة للطباعة", true); return; }
     const pages = recordsHtml(kinds, ctx);
     w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>السجلات — ${esc(ctx.section || "")}</title>
-      <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Amiri:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><style>
-      @page{size:A4;margin:8mm;@bottom-center{content:"أُعدّ عبر نتاجاتي للاختبارات الذكية وتقويم الأداء";font:7pt "IBM Plex Sans Arabic",sans-serif;color:#777}}
+      <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><style>
+      @page{size:A4;margin:8mm;@bottom-center{content:"أُعدّ عبر نتاجاتي للاختبارات الذكية وتقويم الأداء";font:7pt Tajawal,sans-serif;color:#777}}
       @page land{size:A4 landscape;margin:7mm}
-      *{box-sizing:border-box}body{margin:0;background:#e6e8de;font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;color:#141a0c;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      *{box-sizing:border-box}body{margin:0;background:#e6e8de;font-family:Tajawal,Tahoma,sans-serif;color:#141a0c;-webkit-print-color-adjust:exact;print-color-adjust:exact}
       .tb{position:sticky;top:0;z-index:9;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:${OL};color:#fff}
       .tb button{background:${GD};color:#fff;border:0;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer}.tb .lk{background:#fff3d6;color:#5a3d00;border-radius:8px;padding:6px 10px;font-weight:700}
       .pg{background:#fff;margin:14px auto;padding:8mm;box-shadow:0 10px 30px -18px rgba(0,0,0,.4);width:210mm}.pg.l{width:297mm;padding:7mm}
@@ -125,14 +125,14 @@
       ${locked ? "@media print{body *{display:none!important}body:after{content:'نسخة معاينة — اطلب الطباعة من المنصة';display:block;font:700 22px sans-serif;text-align:center;margin-top:40mm}}" : ""}
       .lockwm{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:50}.lockwm span{font:800 70px sans-serif;color:rgba(168,119,31,.22);transform:rotate(-26deg)}
       .rh{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;border-bottom:2.5px solid ${OL};padding-bottom:6px;margin-bottom:8px}
-      .rs{font-size:11.5px;font-weight:600;line-height:1.7}.rs.l{text-align:left}.rt{text-align:center}.rt h1{font-family:Amiri,serif;font-size:23px;margin:0;color:${OL}}.rt span{font-size:12px;color:#7a5410;font-weight:700}
+      .rs{font-size:11.5px;font-weight:600;line-height:1.7}.rs.l{text-align:left}.rt{text-align:center}.rt h1{font-family:Tajawal,sans-serif;font-size:23px;margin:0;color:${OL}}.rt span{font-size:12px;color:#7a5410;font-weight:700}
       table{border-collapse:collapse;width:100%;font-size:11px}th,td{border:1px solid #6e7660;padding:3px 5px;text-align:center}
       th{background:${OL};color:#fff;font-weight:600;line-height:1.3}th small{display:block;font-weight:400;opacity:.9}
       td.nm{text-align:right;white-space:nowrap;min-width:150px;font-weight:600}td.c{width:26px}tbody tr:nth-child(even) td{background:#f4f5ee}tbody td{height:21px}
       thead{display:table-header-group}tr{break-inside:avoid}
       .vtab th.vt{padding:4px 1px;vertical-align:bottom;width:24px}.vtab th.vt div{writing-mode:vertical-rl;transform:rotate(180deg);font-size:9.5px;font-weight:500;max-height:200px;white-space:normal;line-height:1.25;margin:0 auto}
       .vtab th.dy{width:22px;font-size:10px}td.sq{width:22px}
-      .nt{font-size:10.5px;color:#333;margin:6px 0 0}.sg{display:flex;justify-content:space-around;margin-top:16px;font-family:Amiri,serif;font-weight:700;font-size:13.5px}
+      .nt{font-size:10.5px;color:#333;margin:6px 0 0}.sg{display:flex;justify-content:space-around;margin-top:16px;font-family:Tajawal,sans-serif;font-weight:700;font-size:13.5px}
       </style></head><body><div class="tb"><span>${pages.length} صفحات · ${ctx.names.length} طالبًا</span>${locked ? `<span class="lk">${esc(locked)}</span>` : '<button onclick="window.print()">طباعة / حفظ PDF</button>'}</div>
       ${locked ? '<div class="lockwm"><span>نسخة معاينة</span></div>' : ""}${pages.map(([o, h]) => `<section class="pg ${o === "l" ? "l" : ""}"><div class="pi">${h}</div></section>`).join("")}</body></html>`);
     w.document.close();

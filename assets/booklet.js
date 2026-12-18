@@ -58,7 +58,7 @@
   .bk-tbl td{padding:6px 9px;border-top:1px solid var(--bk-line);vertical-align:top;white-space:pre-wrap}
   .bk-tbl tr:nth-child(even) td{background:var(--bk-soft)}
   .bk-ex{background:repeating-linear-gradient(135deg,#fff,#fff 12px,#fbf7ec 12px,#fbf7ec 24px)}
-  .bk-fx{text-align:center;font:700 17px "IBM Plex Sans Arabic",sans-serif;border:2px dashed var(--h);border-radius:12px;padding:10px;margin-bottom:8px;background:#fff}
+  .bk-fx{text-align:center;font:700 17px Tajawal,sans-serif;border:2px dashed var(--h);border-radius:12px;padding:10px;margin-bottom:8px;background:#fff}
   .bk-note{display:flex;gap:10px;align-items:flex-start;border-radius:14px;padding:10px 14px;margin:0 0 14px;border:1.8px dashed var(--h);background:color-mix(in srgb,var(--h) 7%,#fff);break-inside:avoid}
   .bk-note b{color:var(--h);white-space:nowrap}.bk-note .bk-txt{font-size:14.5px}
   .bk-qa{display:grid;gap:8px}.bk-qa details,.bk-qa .it{border:1.3px solid var(--bk-line);border-radius:12px;padding:8px 12px;background:var(--bk-soft)}
@@ -121,14 +121,14 @@
     const lessons = items.map((x) => `<section class="pg">${render(x.d, x.meta, true)}</section>`).join("");
     const answers = `<section class="pg"><h2 class="th">${svg("check", 22)} إجابات «أختبر نفسي»</h2>${items.map((x) => `<div class="ans"><b>${esc(x.d.title)}</b><ol>${((x.d.booklet || {}).check || []).map((c) => `<li>${esc(c.a)}</li>`).join("")}</ol></div>`).join("")}</section>`;
     w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ملزمة ${esc(ctx.gradeName)} — ${PLATFORM}</title>
-      <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700;800&family=Amiri:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-      <style>@page{size:A4;margin:10mm 10mm 13mm;@bottom-center{content:"© ${PLATFORM} للاختبارات الذكية وتقويم الأداء — يُمنع النسخ لغير الاستخدام الشخصي";font:7.5pt "IBM Plex Sans Arabic",sans-serif;color:#666}@bottom-left{content:counter(page);font:8pt Arial,sans-serif;color:#666}}
-      body{margin:0;background:#e6e8de;font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:14px}
+      <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+      <style>@page{size:A4;margin:10mm 10mm 13mm;@bottom-center{content:"© ${PLATFORM} للاختبارات الذكية وتقويم الأداء — يُمنع النسخ لغير الاستخدام الشخصي";font:7.5pt Tajawal,sans-serif;color:#666}@bottom-left{content:counter(page);font:8pt Arial,sans-serif;color:#666}}
+      body{margin:0;background:#e6e8de;font-family:Tajawal,Tahoma,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:14px}
       .tb{position:sticky;top:0;z-index:9;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:#2f3c18;color:#fff}
       .tb button{background:#a8771f;color:#fff;border:0;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer}.tb .lk{background:#fff3d6;color:#5a3d00;border-radius:8px;padding:6px 10px;font-weight:700}
       .pg{background:#fff;width:210mm;min-height:297mm;margin:14px auto;padding:10mm;box-shadow:0 10px 30px -18px rgba(0,0,0,.4)}
       .cover{display:grid;place-items:center;text-align:center;background:linear-gradient(160deg,#2f3c18,#4d6229 55%,#6d7f3c);color:#fff}
-      .cv h1{font:700 44px Amiri,serif;margin:26px 0 6px}.cv h2{font-size:22px;margin:0 0 18px;color:#f1d48a}.cv .pl{font-size:20px;font-weight:800;margin-top:10px}.cv .pl span{display:block;font-size:13px;opacity:.85;font-weight:500}
+      .cv h1{font:700 44px Tajawal,sans-serif;margin:26px 0 6px}.cv h2{font-size:22px;margin:0 0 18px;color:#f1d48a}.cv .pl{font-size:20px;font-weight:800;margin-top:10px}.cv .pl span{display:block;font-size:13px;opacity:.85;font-weight:500}
       .cvl{max-width:140mm;margin:0 auto;line-height:2;opacity:.95}.ow{margin-top:26px;border:1.5px solid #f1d48a;border-radius:999px;padding:6px 18px;display:inline-block}
       .th{display:flex;gap:10px;align-items:center;color:#2f3c18;font-size:22px}.toc{width:100%;border-collapse:collapse;font-size:15px}.toc td{padding:8px;border-bottom:1px dotted #999}.toc td:first-child{width:30px;font:700 14px Arial}
       .ans{margin-bottom:10px}.ans ol{margin:4px 0;padding-inline-start:22px;line-height:1.9}

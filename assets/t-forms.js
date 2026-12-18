@@ -34,8 +34,8 @@
     return { P, headH, rowH, ok: rowH >= 15 };
   }
   const PCSS = `
-    .fm{min-width:0;font-family:'IBM Plex Sans Arabic',Arial,sans-serif;color:#111;box-sizing:border-box;overflow:hidden}
-    .fm .ttl{background:#16325a;color:#fff;text-align:center;font:700 18px Amiri,serif;padding:3px;border-radius:4px 4px 0 0;height:24px;line-height:24px}
+    .fm{min-width:0;font-family:Tajawal,Arial,sans-serif;color:#111;box-sizing:border-box;overflow:hidden}
+    .fm .ttl{background:#16325a;color:#fff;text-align:center;font:700 18px Tajawal,sans-serif;padding:3px;border-radius:4px 4px 0 0;height:24px;line-height:24px}
     .fm .inf{display:flex;flex-wrap:wrap;gap:2px 18px;border:1px solid #64748b;border-top:0;padding:3px 8px;font-size:11.5px;background:#fff8e6;line-height:1.55}
     .fm table{border-collapse:collapse;width:100%;margin-top:5px;table-layout:fixed}
     .fm th,.fm td{border:1px solid #475569;text-align:center;padding:0;overflow:hidden}

@@ -15,9 +15,9 @@
   --sh:0 1px 2px rgba(20,24,32,.05), 0 10px 30px -18px rgba(20,24,32,.25);
   --sh-lg:0 24px 60px -24px rgba(20,24,32,.35);
   --r:16px; --r-sm:11px; --r-xs:8px;
-  --f-body:"IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --f-disp:"Noto Kufi Arabic", "IBM Plex Sans Arabic", sans-serif;
-  --f-serif:"Amiri", "Noto Naskh Arabic", serif;
+  --f-body:Tajawal, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-disp:Tajawal, sans-serif;
+  --f-serif:Tajawal, sans-serif;
   --safe-b: env(safe-area-inset-bottom, 0px);
   color-scheme: light;
 }
@@ -533,7 +533,7 @@ table.t .num{text-align:center;font-variant-numeric:tabular-nums}
 .ppr-h{display:grid;grid-template-columns:96px 1fr 96px;gap:12px;align-items:center;border-bottom:3px double #2f3c18;padding-bottom:10px}
 .ppr-lg{display:grid;place-items:center;height:92px}.ppr-lg img{max-width:92px;max-height:92px;object-fit:contain}
 .ppr-c{text-align:center;display:grid;gap:2px;font-size:14.5px;line-height:1.7}.ppr-c b{font-size:16px}
-.ppr-t{text-align:center;margin:12px 0 8px}.ppr-t h2{font-family:Amiri,var(--f-disp),serif;font-size:26px;margin:0;color:#2f3c18}
+.ppr-t{text-align:center;margin:12px 0 8px}.ppr-t h2{font-family:var(--f-disp);font-size:26px;margin:0;color:#2f3c18}
 .ppr-t span{display:inline-block;margin-top:4px;border:1.5px solid #a8771f;border-radius:999px;padding:1px 14px;font-size:13.5px;font-weight:600}
 .ppr-i{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 14px;border:1.3px solid #9aa386;border-radius:12px;padding:8px 12px;font-size:13.5px}
 .ppr-n{margin:10px 0 4px;background:#faf6ea;border:1.3px dashed #a8771f;border-radius:10px;padding:7px 12px;font-size:13.5px;line-height:1.8}

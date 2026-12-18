@@ -522,9 +522,9 @@
   function printSheets(keys) {
     const x = R.x, sh = R.sheets || [], me = S.me || {}, sub = S.subject || {};
     const css = `.paper .doc.ws{width:735px;min-width:0;max-width:735px;margin:0 auto;box-sizing:border-box}.paper .doc.ws.land{width:1060px;max-width:1060px}
-      .ws{font-family:'IBM Plex Sans Arabic',Arial,sans-serif;font-size:12.6px;color:#111;padding:0}
+      .ws{font-family:Tajawal,Arial,sans-serif;font-size:12.6px;color:#111;padding:0}
       .ws .hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;border-bottom:2px solid #16325a;padding-bottom:6px;margin-bottom:8px}
-      .ws .hd .c{text-align:center}.ws .hd h1{font-family:Amiri,serif;font-size:19px;margin:0;color:#16325a}.ws .hd .l{text-align:left}
+      .ws .hd .c{text-align:center}.ws .hd h1{font-family:Tajawal,sans-serif;font-size:19px;margin:0;color:#16325a}.ws .hd .l{text-align:left}
       .ws .who{display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px;margin-bottom:8px}.ws .who div{border:1px solid #94a3b8;border-radius:6px;padding:5px 8px}
       .ws .sym{font-size:13px;color:#475569}.ws ol{margin:0;padding-inline-start:22px}.ws li{margin:0 0 7px;break-inside:avoid}
       .ws .st{font-weight:600;white-space:pre-line}.ws .op{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;margin-top:3px}

@@ -15,19 +15,19 @@
 
   function css(o) {
     const brand = !o.wl;
-    const foot = brand ? `@bottom-center{content:"© ${PLATFORM} ${PLATFORM2} — جميع الحقوق محفوظة";font-family:"IBM Plex Sans Arabic",sans-serif;font-size:7.5pt;color:#555}` : "";
-    return `@page{size:A4;margin:8mm 9mm 12mm;${foot}@bottom-left{content:counter(page) " / " counter(pages);font-family:"IBM Plex Sans Arabic",sans-serif;font-size:8pt;color:#555}}
+    const foot = brand ? `@bottom-center{content:"© ${PLATFORM} ${PLATFORM2} — جميع الحقوق محفوظة";font-family:Tajawal,sans-serif;font-size:7.5pt;color:#555}` : "";
+    return `@page{size:A4;margin:8mm 9mm 12mm;${foot}@bottom-left{content:counter(page) " / " counter(pages);font-family:Tajawal,sans-serif;font-size:8pt;color:#555}}
     *{box-sizing:border-box}:root{--s:1}
-    html,body{margin:0;background:#e6e8de}body{font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;color:${INK};font-size:calc(12.2px*var(--s));-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    html,body{margin:0;background:#e6e8de}body{font-family:Tajawal,Tahoma,sans-serif;color:${INK};font-size:calc(12.2px*var(--s));-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .tb{position:sticky;top:0;z-index:9;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 16px;background:${OL};color:#fff;font-size:14px}
-    .tb button{background:${GD};color:#fff;border:0;border-radius:10px;padding:9px 16px;font:700 14px "IBM Plex Sans Arabic",sans-serif;cursor:pointer}
+    .tb button{background:${GD};color:#fff;border:0;border-radius:10px;padding:9px 16px;font:700 14px Tajawal,sans-serif;cursor:pointer}
     .tb .lk{background:#fff3d6;color:#5a3d00;border-radius:8px;padding:6px 10px;font-weight:700}
     .sheet{width:210mm;min-height:297mm;margin:14px auto;background:#fff;padding:8mm 9mm 14mm;position:relative;box-shadow:0 10px 40px -18px rgba(0,0,0,.35);overflow:hidden}
     @media print{html,body{background:#fff}.tb{display:none}.sheet{width:auto;min-height:0;margin:0;padding:0;box-shadow:none;overflow:visible}.sheet+.sheet{break-before:page}}
     .wm{position:absolute;left:0;right:0;top:85mm;display:grid;place-items:center;pointer-events:none;opacity:.055;z-index:0}.wm svg{width:105mm;height:105mm}
     @media print{.wm{position:fixed;top:70mm}}
     .lockwm{position:fixed;inset:0;pointer-events:none;z-index:50;display:grid;place-items:center}
-    .lockwm span{font:800 64px "IBM Plex Sans Arabic",sans-serif;color:rgba(168,119,31,.22);transform:rotate(-28deg);white-space:nowrap}
+    .lockwm span{font:800 64px Tajawal,sans-serif;color:rgba(168,119,31,.22);transform:rotate(-28deg);white-space:nowrap}
     ${o.locked ? "@media print{body *{display:none!important}body:after{content:'هذه نسخة معاينة — اطلب الطباعة من المنصة';display:block;font:700 22px sans-serif;text-align:center;margin-top:40mm}}" : ""}
     .in{position:relative;z-index:1}
     /* ترويسة المنصة */
@@ -36,7 +36,7 @@
     .band .sp{flex:1}.band .tag{background:#fff;color:${OL};border:2px solid ${GD};font-weight:800;font-size:12px;padding:3px 12px;border-radius:999px;white-space:nowrap}
     .band .meta{text-align:left;font-size:10px;line-height:1.55}
     .title{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:calc(9px*var(--s)) 2px 6px}
-    .title h1{font-family:Amiri,serif;font-size:calc(24px*var(--s));line-height:1.15;margin:0;color:${OL}}.title h2{margin:2px 0 0;font-size:11.5px;font-weight:600;color:#3d452c}
+    .title h1{font-family:Tajawal,sans-serif;font-size:calc(24px*var(--s));line-height:1.15;margin:0;color:${OL}}.title h2{margin:2px 0 0;font-size:11.5px;font-weight:600;color:#3d452c}
     .title .sc{font-size:10.5px;color:#444;text-align:left;line-height:1.55}
     .rule{height:3px;border-radius:3px;background:linear-gradient(90deg,${GD},${GD2} 70%,transparent);margin:0 0 8px}
     .info{display:grid;grid-template-columns:2.3fr 1.2fr 1fr 1fr;gap:6px;margin-bottom:8px}
@@ -45,14 +45,14 @@
     .note{background:#faf6ea;border:1.3px dashed ${GD};border-radius:9px;padding:5px 10px;font-size:10.5px;line-height:1.7;margin-bottom:8px;color:#3b331c}
     /* ترويسة المعلّم الخاصة (بلا اسم المنصة) */
     .wl{border:2.5px double ${OL};border-radius:10px;padding:8px 12px;display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:10px;align-items:center}
-    .wl .r{font-size:11.5px;line-height:1.75;font-weight:600}.wl .c{text-align:center}.wl .c h1{font-family:Amiri,serif;font-size:26px;margin:0;color:${OL}}
+    .wl .r{font-size:11.5px;line-height:1.75;font-weight:600}.wl .c{text-align:center}.wl .c h1{font-family:Tajawal,sans-serif;font-size:26px;margin:0;color:${OL}}
     .wl .c .sb{display:inline-block;margin-top:4px;border:1.5px solid ${GD};border-radius:999px;padding:1px 12px;font-size:11.5px;font-weight:700}
     .wl .l{font-size:11px;line-height:1.85}.wl .l b{display:inline-block;min-width:78px;color:${OL}}
     .wl-st{display:flex;gap:10px;margin:8px 0;font-size:11.5px}.wl-st span{flex:1;border-bottom:1.3px dotted #444;padding-bottom:3px}.wl-st span.s{flex:.6}
     .end{margin-top:10px;display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;color:${OL};border-top:1.5px solid ${OL};padding-top:6px}
     /* الأسئلة */
     .q{break-inside:avoid;display:grid;grid-template-columns:auto 1fr;gap:calc(2px*var(--s)) 9px;padding:calc(6px*var(--s)) 9px calc(6px*var(--s));margin:0 0 calc(5px*var(--s));border-radius:10px;border:1.2px solid #c9cfba;position:relative}
-    .q .n{width:calc(24px*var(--s));height:calc(24px*var(--s));border-radius:8px;display:grid;place-items:center;background:${OL};color:#fff;font:700 calc(12.5px*var(--s)) Arial,"IBM Plex Sans Arabic",sans-serif;grid-row:span 2;border-bottom:3px solid ${GD};direction:ltr}
+    .q .n{width:calc(24px*var(--s));height:calc(24px*var(--s));border-radius:8px;display:grid;place-items:center;background:${OL};color:#fff;font:700 calc(12.5px*var(--s)) Arial,Tajawal,sans-serif;grid-row:span 2;border-bottom:3px solid ${GD};direction:ltr}
     .q .s{white-space:pre-wrap;line-height:1.75;font-weight:600}
     .q .oc{position:absolute;top:4px;left:7px;font-size:9px;color:#555;border:1px solid #bbb;border-radius:999px;padding:0 6px;background:#fff}
     .o{display:grid;gap:calc(2px*var(--s)) 12px}.o.o4{grid-template-columns:repeat(4,1fr)}.o.o2{grid-template-columns:1fr 1fr}.o.o1{grid-template-columns:1fr}
@@ -65,14 +65,14 @@
     /* المفتاح */
     .kgrid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:6px 0 10px}
     .kgrid div{border:1.3px solid #9aa386;border-radius:9px;text-align:center;padding:3px 0 4px;font:10px Arial,sans-serif;color:#333}
-    .kgrid b{display:block;margin:2px auto 0;width:21px;height:21px;border-radius:50%;background:${OL};color:#fff;line-height:21px;font:700 12px "IBM Plex Sans Arabic",sans-serif}
+    .kgrid b{display:block;margin:2px auto 0;width:21px;height:21px;border-radius:50%;background:${OL};color:#fff;line-height:21px;font:700 12px Tajawal,sans-serif}
     table{width:100%;border-collapse:separate;border-spacing:0;font-size:10.5px;border:1.2px solid #9aa386;border-radius:10px;overflow:hidden;margin-bottom:10px}
     th{background:${OL};color:#fff;font-weight:600;padding:5px 7px;text-align:right}td{padding:4px 7px;border-top:1px solid #d5d9c8;vertical-align:top;line-height:1.65}
     td.c{text-align:center;white-space:nowrap}td.num{font-family:Arial,sans-serif;direction:ltr}.dots{letter-spacing:2px;color:${GD}}
     .q .tb2{grid-column:2;margin:2px 0 4px;width:auto;min-width:55%;font-size:calc(10.5px*var(--s))}.q .tb2 th{padding:3px 8px}.q .tb2 td{padding:2px 8px;text-align:center}
     .ftag{display:inline-block;border:1.5px solid ${GD};color:${OL};border-radius:999px;padding:0 10px;font-weight:800;font-size:11px;margin-inline-start:6px;vertical-align:middle}
-    table.ck td,table.ck th{text-align:center;padding:3px 4px;font-family:Arial,"IBM Plex Sans Arabic",sans-serif}table.ck td.nm{text-align:right;white-space:nowrap;font-family:"IBM Plex Sans Arabic",sans-serif}
-    h3.sec{font-family:Amiri,serif;font-size:17px;color:${OL};margin:6px 0 4px;display:flex;align-items:center;gap:8px}h3.sec:before{content:"";width:5px;height:16px;border-radius:3px;background:${GD}}`;
+    table.ck td,table.ck th{text-align:center;padding:3px 4px;font-family:Arial,Tajawal,sans-serif}table.ck td.nm{text-align:right;white-space:nowrap;font-family:Tajawal,sans-serif}
+    h3.sec{font-family:Tajawal,sans-serif;font-size:17px;color:${OL};margin:6px 0 4px;display:flex;align-items:center;gap:8px}h3.sec:before{content:"";width:5px;height:16px;border-radius:3px;background:${GD}}`;
   }
 
   // يرتّب البدائل ويصغّر الورقة حتى تتسع (يُشغَّل داخل نافذة الطباعة)
@@ -141,7 +141,7 @@
     const lockBar = o.locked ? `<span class="lk">${esc(o.locked)}</span>` : `<button onclick="window.print()">طباعة / حفظ PDF</button>`;
     const keys = o.noKey ? "" : forms.length > 4 ? keyCombined() : forms.map(keyFull).join("");
     const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-      <title>${esc(wl ? (wl.exam || o.title) : o.title + " — " + PLATFORM)}</title><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&family=Amiri:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all';window.__gfOK=1;window.__gfl&&window.__gfl()"><style>${css(o)}</style></head><body>
+      <title>${esc(wl ? (wl.exam || o.title) : o.title + " — " + PLATFORM)}</title><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all';window.__gfOK=1;window.__gfl&&window.__gfl()"><style>${css(o)}</style></head><body>
       <div class="tb"><span>${esc(kindName)} — ${n} سؤالًا${forms.length > 1 ? " · " + forms.length + " نماذج" : ""} · A4 <span class="fitinfo" id="fitInfo"></span></span>${lockBar}</div>
       ${o.locked ? '<div class="lockwm"><span>نسخة معاينة</span></div>' : ""}
       ${forms.map(stuSheet).join("")}${keys}${fitScript(maxPages)}<script>window.__autoPrint=${o.autoPrint !== false && !o.locked};<\/script></body></html>`;
