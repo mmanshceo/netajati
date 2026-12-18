@@ -4,7 +4,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const P = window.ICON_PATHS || {};
   const svg = (n, s) => `<svg class="bk-i" width="${s || 20}" height="${s || 20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || P.spark || ""}</svg>`;
-  const HUES = ["#3d5a1e", "#a8771f", "#1f6f6b", "#7a3b69", "#9a4a1c", "#2b5797"];
+  const HUES = ["#3d5a1e", "#bf902a", "#1f6f6b", "#7a3b69", "#9a4a1c", "#2b5797"];
   const NOTE = { tip: ["spark", "فكرة"], remember: ["flag", "تذكّر"], warn: ["alert", "انتبه"], advice: ["chat", "نصيحة"], info: ["book", "معلومة"] };
   const ICONS = ["target", "layers", "bolt", "chart", "users", "key", "book", "award", "shield", "trend", "home", "flag"];
 
@@ -21,7 +21,7 @@
   .bk-box{border:1.5px solid var(--bk-line);border-radius:16px;padding:12px 14px;background:#fff}
   .bk-box h4{display:flex;gap:8px;align-items:center;margin:0 0 6px;font-size:15px;color:#2f3c18}
   .bk-box ol{margin:0;padding-inline-start:20px}.bk-box li{margin:2px 0}
-  .bk-pills{display:flex;flex-wrap:wrap;gap:6px}.bk-pills span{border:1.5px solid #a8771f;color:#5a3d00;background:#fbf5e6;border-radius:999px;padding:1px 12px;font-size:13px;font-weight:600}
+  .bk-pills{display:flex;flex-wrap:wrap;gap:6px}.bk-pills span{border:1.5px solid #bf902a;color:#5a3d00;background:#fbf5e6;border-radius:999px;padding:1px 12px;font-size:13px;font-weight:600}
   .bk-blk{position:relative;margin:0 0 14px;border-radius:18px;border:1.5px solid var(--bk-line);background:#fff;padding:14px 16px 14px;break-inside:avoid}
   .bk-blk>h3{display:flex;gap:10px;align-items:center;margin:0 0 10px;font-size:17px;line-height:1.5}
   .bk-blk>h3 .bk-ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#fff;background:var(--h);flex:none}
@@ -46,7 +46,7 @@
   .bk-side{border-radius:14px;padding:10px 12px;border:1.5px solid var(--c);background:color-mix(in srgb,var(--c) 7%,#fff)}
   .bk-side h5{margin:0 0 6px;font-size:15.5px;color:var(--c);text-align:center;border-bottom:1.5px dashed var(--c);padding-bottom:4px}
   .bk-side ul{margin:0;padding-inline-start:18px;font-size:14px}.bk-side li{margin:3px 0}
-  .bk-vs{align-self:center;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#2f3c18;color:#f1d48a;font:800 14px Arial,sans-serif}
+  .bk-vs{align-self:center;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#2f3c18;color:#d6ab3c;font:800 14px Arial,sans-serif}
   .bk-mind{display:grid;grid-template-columns:1fr auto 1fr;gap:8px 18px;align-items:center}
   .bk-mind .col{display:grid;gap:8px}
   .bk-mind .ctr{width:140px;min-height:140px;border-radius:50%;display:grid;place-items:center;text-align:center;padding:12px;background:radial-gradient(circle at 30% 30%,#6d7f3c,#2f3c18);color:#fff;font-weight:800;font-size:16px;box-shadow:0 0 0 6px #f1e4c4}
@@ -63,7 +63,7 @@
   .bk-note b{color:var(--h);white-space:nowrap}.bk-note .bk-txt{font-size:14.5px}
   .bk-qa{display:grid;gap:8px}.bk-qa details,.bk-qa .it{border:1.3px solid var(--bk-line);border-radius:12px;padding:8px 12px;background:var(--bk-soft)}
   .bk-qa summary{cursor:pointer;font-weight:700}.bk-qa .a{margin-top:6px;color:#2f3c18;white-space:pre-wrap}
-  .bk-sum{border-radius:18px;padding:14px 16px;background:linear-gradient(120deg,#fbf5e6,#fff);border:2px solid #a8771f;margin-bottom:14px;break-inside:avoid}
+  .bk-sum{border-radius:18px;padding:14px 16px;background:linear-gradient(120deg,#fbf5e6,#fff);border:2px solid #bf902a;margin-bottom:14px;break-inside:avoid}
   .bk-sum h3{margin:0 0 8px;color:#7a5410;display:flex;gap:8px;align-items:center}
   .bk-sum ol{margin:0;padding-inline-start:22px}.bk-sum li{margin:3px 0}
   .bk-terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
@@ -88,7 +88,7 @@
       case "table": return `<section class="bk-blk" ${st}>${head(b, i, "grid")}<div style="overflow:auto"><table class="bk-tbl"><thead><tr>${b.head.map((x) => `<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>`;
       case "example": return `<section class="bk-blk bk-ex" ${st}>${head(b, i, "chart")}<div class="bk-txt">${esc(b.text)}</div></section>`;
       case "formula": return `<section class="bk-blk" ${st}>${head(b, i, "bolt")}<div class="bk-fx">${esc(b.text)}</div>${b.example ? `<div class="bk-txt">${esc(b.example)}</div>` : ""}</section>`;
-      case "note": { const [n, t] = NOTE[b.kind] || NOTE.info; return `<div class="bk-note" style="--h:${b.kind === "warn" ? "#9a4a1c" : b.kind === "advice" ? "#1f6f6b" : b.kind === "remember" ? "#7a3b69" : "#a8771f"}">${svg(n, 22)}<div><b>${t}:</b> <span class="bk-txt">${esc(b.text)}</span></div></div>`; }
+      case "note": { const [n, t] = NOTE[b.kind] || NOTE.info; return `<div class="bk-note" style="--h:${b.kind === "warn" ? "#9a4a1c" : b.kind === "advice" ? "#1f6f6b" : b.kind === "remember" ? "#7a3b69" : "#bf902a"}">${svg(n, 22)}<div><b>${t}:</b> <span class="bk-txt">${esc(b.text)}</span></div></div>`; }
       case "qa": return `<section class="bk-blk" ${st}>${head(b, i, "help")}<div class="bk-qa">${b.items.map((x) => printMode ? `<div class="it"><b>${esc(x.q)}</b><div class="a">${esc(x.a)}</div></div>` : `<details><summary>${esc(x.q)}</summary><div class="a">${esc(x.a)}</div></details>`).join("")}</div></section>`;
       default: return "";
     }
@@ -113,7 +113,7 @@
   function print(items, ctx, locked) {
     const w = window.open("", "_blank"); if (!w) { window.U && U.toast("اسمح للمتصفح بفتح نافذة جديدة للطباعة", true); return null; }
     const PLATFORM = "نتاجاتي", logo = window.PrintPro ? PrintPro.logo : () => "";
-    const cover = `<section class="pg cover"><div class="cv">${logo(90, "#ffffff", "#2f3c18", "#a8771f")}<div class="pl">${PLATFORM}<span>للاختبارات الذكية وتقويم الأداء</span></div>
+    const cover = `<section class="pg cover"><div class="cv">${logo(90, "#ffffff", "#2f3c18", "#bf902a")}<div class="pl">${PLATFORM}<span>للاختبارات الذكية وتقويم الأداء</span></div>
       <h1>ملزمة ${esc(ctx.subject || "الثقافة المالية")}</h1><h2>${esc(ctx.gradeName)} — ${esc(ctx.term || "الفصل الدراسي الأول")}</h2>
       <div class="cvl">تلخيص كامل للدروس بالمخططات والخرائط الذهنية والأمثلة · النتاجات والمفاهيم · مسرد المصطلحات · أختبر نفسي</div>
       ${ctx.owner ? `<div class="ow">هذه النسخة لـ: <b>${esc(ctx.owner)}</b></div>` : ""}</div></section>`;
@@ -125,11 +125,11 @@
       <style>@page{size:A4;margin:10mm 10mm 13mm;@bottom-center{content:"© ${PLATFORM} للاختبارات الذكية وتقويم الأداء — يُمنع النسخ لغير الاستخدام الشخصي";font:7.5pt Tajawal,sans-serif;color:#666}@bottom-left{content:counter(page);font:8pt Arial,sans-serif;color:#666}}
       body{margin:0;background:#e6e8de;font-family:Tajawal,Tahoma,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:14px}
       .tb{position:sticky;top:0;z-index:9;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:#2f3c18;color:#fff}
-      .tb button{background:#a8771f;color:#fff;border:0;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer}.tb .lk{background:#fff3d6;color:#5a3d00;border-radius:8px;padding:6px 10px;font-weight:700}
+      .tb button{background:#bf902a;color:#fff;border:0;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer}.tb .lk{background:#fff3d6;color:#5a3d00;border-radius:8px;padding:6px 10px;font-weight:700}
       .pg{background:#fff;width:210mm;min-height:297mm;margin:14px auto;padding:10mm;box-shadow:0 10px 30px -18px rgba(0,0,0,.4)}
       .cover{display:grid;place-items:center;text-align:center;background:linear-gradient(160deg,#2f3c18,#4d6229 55%,#6d7f3c);color:#fff}
-      .cv h1{font:700 44px Tajawal,sans-serif;margin:26px 0 6px}.cv h2{font-size:22px;margin:0 0 18px;color:#f1d48a}.cv .pl{font-size:20px;font-weight:800;margin-top:10px}.cv .pl span{display:block;font-size:13px;opacity:.85;font-weight:500}
-      .cvl{max-width:140mm;margin:0 auto;line-height:2;opacity:.95}.ow{margin-top:26px;border:1.5px solid #f1d48a;border-radius:999px;padding:6px 18px;display:inline-block}
+      .cv h1{font:700 44px Tajawal,sans-serif;margin:26px 0 6px}.cv h2{font-size:22px;margin:0 0 18px;color:#d6ab3c}.cv .pl{font-size:20px;font-weight:800;margin-top:10px}.cv .pl span{display:block;font-size:13px;opacity:.85;font-weight:500}
+      .cvl{max-width:140mm;margin:0 auto;line-height:2;opacity:.95}.ow{margin-top:26px;border:1.5px solid #d6ab3c;border-radius:999px;padding:6px 18px;display:inline-block}
       .th{display:flex;gap:10px;align-items:center;color:#2f3c18;font-size:22px}.toc{width:100%;border-collapse:collapse;font-size:15px}.toc td{padding:8px;border-bottom:1px dotted #999}.toc td:first-child{width:30px;font:700 14px Arial}
       .ans{margin-bottom:10px}.ans ol{margin:4px 0;padding-inline-start:22px;line-height:1.9}
       ${CSS}

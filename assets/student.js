@@ -659,15 +659,15 @@
     if (!k || !k.band) return "linear-gradient(135deg,#9aa4b2,#5b6575)";
     if (k.band === "low") return "linear-gradient(135deg,#fdba74,#f97316 55%,#c2410c)";
     const r = k.rank;
-    if (r === 1) return "linear-gradient(135deg,#fff1b8,#fbbf24 45%,#b7791f)";
+    if (r === 1) return "linear-gradient(135deg,#faf0d2,#d6ab3c 45%,#9c7420)";
     if (r === 2) return "linear-gradient(135deg,#ffffff,#cbd5e1 45%,#64748b)";
     if (r === 3) return "linear-gradient(135deg,#ffe4c7,#e08a3c 50%,#8a4a14)";
     if (k.band === "top") { const h = 258 - (r - 4) * 8; return `linear-gradient(135deg,hsl(${h} 85% 70%),hsl(${h} 62% 46%) 55%,hsl(${h + 8} 70% 30%))`; }
     const lowStart = k.n - Math.floor(k.n / 3), p = Math.min(1, Math.max(0, (r - 11) / Math.max(1, lowStart - 11))), h = 166 + p * 46;
     return `linear-gradient(135deg,hsl(${h} 70% 58%),hsl(${h} 72% 38%) 55%,hsl(${h + 10} 75% 26%))`;
   }
-  const STAR = '<svg class="rk-star" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="stg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7c2"/><stop offset=".5" stop-color="#fbbf24"/><stop offset="1" stop-color="#b45309"/></linearGradient></defs><path d="M12 1.8l3 6.6 7.2.7-5.4 4.8 1.6 7.1L12 17.3 5.6 21l1.6-7.1L1.8 9.1 9 8.4z" fill="url(#stg)" stroke="#92400e" stroke-width=".7" stroke-linejoin="round"/></svg>';
-  const CONF_C = ["#fbbf24", "#f59e0b", "#fde68a", "#60a5fa", "#f472b6", "#34d399", "#a78bfa", "#ffffff"];
+  const STAR = '<svg class="rk-star" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="stg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#faf0d2"/><stop offset=".5" stop-color="#d6ab3c"/><stop offset="1" stop-color="#8a6618"/></linearGradient></defs><path d="M12 1.8l3 6.6 7.2.7-5.4 4.8 1.6 7.1L12 17.3 5.6 21l1.6-7.1L1.8 9.1 9 8.4z" fill="url(#stg)" stroke="#6e5113" stroke-width=".7" stroke-linejoin="round"/></svg>';
+  const CONF_C = ["#d6ab3c", "#bf902a", "#f0dca4", "#60a5fa", "#f472b6", "#34d399", "#a78bfa", "#ffffff"];
   function confetti(n) {
     let h = '<span class="confetti" aria-hidden="true">';
     for (let i = 0; i < (n || 22); i++) {
