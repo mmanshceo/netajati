@@ -126,5 +126,6 @@
 .pl-tot{display:flex;align-items:baseline;gap:6px;margin:4px 0 8px}.pl-tot b{font:800 46px var(--f-disp);color:var(--accent);line-height:1}
 .pl-save{margin:10px 0 4px;padding:8px 10px;border-radius:10px;background:var(--ok-bg);color:var(--ok);font-size:13px;font-weight:700}
 .pl-nudge{margin:10px 0 4px;padding:10px;border-radius:12px;background:var(--gold-soft);border:1px dashed var(--gold);font-size:13px;line-height:1.9}
+.pl-nudge.hot{border:2px solid var(--gold);font-size:14px;font-weight:600}.pl-nudge.hot .btn{display:flex;width:100%;justify-content:center;margin-top:8px}
 .pl-sum .btn.block{margin-top:12px}.pl-f{margin:12px 0 0;padding-inline-start:18px;font-size:12.5px;color:var(--ink-3);line-height:2}
 @media (max-width:900px){.pl{grid-template-columns:1fr}.pl-sum{position:static}.pl-g{grid-template-columns:repeat(4,1fr)}.up-g{grid-template-columns:1fr}}

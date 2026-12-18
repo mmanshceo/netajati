@@ -51,7 +51,9 @@
     const recs = items.filter((i) => i.startsWith("rec:")).length;
     const per = Math.min(PR.capGrade, (recs === 0 ? 0 : recs === 1 ? PR.rec1 : PR.recAll) + (items.includes("ws") ? PR.ws : 0) + (items.includes("wl") ? PR.wl : 0) + (items.includes("book") ? PR.book : 0));
     const raw = ((recs === 0 ? 0 : recs === 1 ? PR.rec1 : PR.recAll) + (items.includes("ws") ? PR.ws : 0) + (items.includes("wl") ? PR.wl : 0) + (items.includes("book") ? PR.book : 0)) * grades.length;
-    return { total: Math.min(PR.capAll, per * grades.length), raw, per };
+    // بلا سقف للمجموع، إلا عند اختيار الصفوف الستة كلها فيصير السعر 5 (عرض «كل شيء»)
+    const n = new Set(grades).size;
+    return { total: n >= 6 ? Math.min(PR.capAll, per * 6) : per * grades.length, raw, per };
   }
   const jd = (v) => (v === 0.5 ? "½" : String(+(+v).toFixed(2)).replace(/\.5$/, "½").replace(/^0½$/, "½"));
 
@@ -542,7 +544,9 @@
           <div class="pl-tot"><b class="num">${jd(p.total)}</b><span>دينار</span></div>
           <div class="tiny" style="line-height:1.9">${PL.grades.length ? describe(PL.grades, PL.items.concat(recSel.length >= 2 ? LR.REC.map((r) => "rec:" + r[0]) : [])) : "اختر صفًّا واحدًا على الأقل."}</div>
           ${p.raw > p.total ? `<div class="pl-save">${ic("spark", "sm")} وفّرت ${jd(+(p.raw - p.total).toFixed(2))} دينار بالحد الأقصى للسعر</div>` : ""}
-          ${p.total >= 3 && p.total < all && PL.grades.length < 6 ? `<div class="pl-nudge">بإضافة ${jd(+(all - p.total).toFixed(2))} فقط تأخذ <b>كل شيء لكل الصفوف</b>. <button class="btn gold sm" id="plUp">خذ الكل بـ${all}</button></div>` : ""}
+          ${PL.grades.length < 6 && p.total > all ? `<div class="pl-nudge hot">اختيارك بـ<b class="num">${jd(p.total)}</b> دنانير، بينما <b>كل شيء لكل الصفوف</b> بـ<b class="num">${all}</b> فقط — وفّر ${jd(+(p.total - all).toFixed(2))} دينار. <button class="btn gold sm" id="plUp">خذ الكل بـ${all}</button></div>`
+            : PL.grades.length < 6 && p.total >= 3 && p.total < all ? `<div class="pl-nudge">بإضافة ${jd(+(all - p.total).toFixed(2))} فقط تأخذ <b>كل شيء لكل الصفوف</b>. <button class="btn gold sm" id="plUp">خذ الكل بـ${all}</button></div>`
+            : PL.grades.length < 6 && p.total === all ? `<div class="pl-nudge">بنفس السعر تأخذ <b>كل شيء لكل الصفوف</b>. <button class="btn gold sm" id="plUp">خذ الكل بـ${all}</button></div>` : ""}
           <button class="btn primary block lg" id="plGo" ${PL.grades.length && PL.items.length ? "" : "disabled"}>اشترك الآن · ${jd(p.total)} دينار</button>
           <ul class="pl-f"><li>الدفع عبر CliQ إلى <b dir="ltr">${esc(C.CLIQ || "sahm1990")}</b></li><li>التفعيل بعد التأكد من التحويل، وغالبًا خلال وقت قصير</li><li>صالح حتى نهاية الفصل، على 3 أجهزة لك</li><li>للاستفسار: <a href="https://wa.me/962${String(C.CONTACT_PHONE || "").replace(/^0/, "")}" target="_blank" rel="noopener">واتساب ${esc(C.CONTACT_PHONE || "")}</a></li></ul></aside></div>`;
     if (ord.length) h += `<div class="lbl" style="margin:20px 0 8px">طلباتي واشتراكاتي</div>` + ord.map((o) => `<div class="card pad row sp wrap" style="margin-bottom:8px"><span><b>طلب ${o.no}</b> · ${o.kind === "sub" || o.kind === "book" ? esc(describe(o.grades || [], o.items || [])) : o.kind === "wl" ? "اختبار بترويسة خاصة" : "سجلات " + esc(o.section)}</span>
