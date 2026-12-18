@@ -136,7 +136,7 @@ label{display:block;font-weight:700;margin-bottom:6px}
 
   <form class="pane" id="verify" data-side="L" novalidate>
     <h1>أكّد بريدك</h1>
-    <p class="sub">أرسلنا رمزًا إلى <b id="vEmail" dir="ltr"></b>. اكتبه هنا لتفعيل حسابك.</p>
+    <p class="sub">أرسلنا رسالة تأكيد إلى <b id="vEmail" dir="ltr"></b>. اضغط رابط التأكيد فيها، أو اكتب الرمز هنا إن وصلك رمز.</p>
     <div><label for="vCode">رمز التأكيد</label><div class="field code"><input id="vCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" dir="ltr" required></div></div>
     <button class="main" type="submit">تأكيد</button>
     <p class="msg" role="alert"></p>
@@ -156,8 +156,8 @@ label{display:block;font-weight:700;margin-bottom:6px}
 
   <form class="pane" id="reset" data-side="R" novalidate>
     <h1>كلمة مرور جديدة</h1>
-    <p class="sub">إذا كان البريد مسجّلًا عندنا فقد وصلك رمز. اكتبه مع كلمة المرور الجديدة.</p>
-    <div><label for="rCode">الرمز</label><div class="field code"><input id="rCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" dir="ltr" required></div></div>
+    <p class="sub" id="rSub">إذا كان البريد مسجّلًا عندنا فقد وصلتك رسالة. اضغط الرابط فيها، أو اكتب الرمز هنا مع كلمة المرور الجديدة.</p>
+    <div id="rCodeBox"><label for="rCode">الرمز</label><div class="field code"><input id="rCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" dir="ltr" required></div></div>
     <div><label for="rPass">كلمة المرور الجديدة</label>
       <div class="field"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><input id="rPass" type="password" placeholder="8 أحرف على الأقل" autocomplete="new-password" required><button class="eye" type="button" data-eye="rPass" aria-label="إظهار كلمة المرور"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
     <button class="main" type="submit">حفظ والدخول</button>
@@ -360,10 +360,9 @@ $("#forgot").addEventListener("submit", (e) => { e.preventDefault(); working(e.t
 }); });
 $("#reset").addEventListener("submit", (e) => { e.preventDefault(); working(e.target, async () => {
   const token = $("#rCode").value.replace(/\D/g, ""), password = $("#rPass").value;
-  if (token.length < 6) return msg("reset", "اكتب الرمز كاملًا كما وصلك.", true);
+  if (!viaLink && token.length < 6) return msg("reset", "اكتب الرمز كاملًا كما وصلك.", true);
   if (password.length < 8) return msg("reset", "كلمة المرور 8 أحرف على الأقل.", true);
-  const v = await sb.auth.verifyOtp({ email: pendingEmail, token, type: "recovery" });
-  if (v.error) return msg("reset", arabic(v.error), true);
+  if (!viaLink) { const v = await sb.auth.verifyOtp({ email: pendingEmail, token, type: "recovery" }); if (v.error) return msg("reset", arabic(v.error), true); }
   const u = await sb.auth.updateUser({ password });
   if (u.error) return msg("reset", arabic(u.error), true);
   await finish();
@@ -393,17 +392,28 @@ const applyMode = () => { root.classList.toggle("m-dark", pick === "dark"); root
 $("#theme").onclick = () => { pick = isDark() ? "light" : "dark"; try { localStorage.setItem("mode", pick); } catch (_) {} applyMode(); };
 applyMode();
 
+/* ---------- رابط استعادة كلمة المرور من الإيميل ---------- */
+let viaLink = false;
+sb.auth.onAuthStateChange((ev) => { if (ev === "PASSWORD_RECOVERY") viaLink = true; });
+function linkRecoveryMode() {
+  $("#rCodeBox").classList.add("hide");
+  $("#rSub").textContent = "اكتب كلمة المرور الجديدة لحسابك.";
+}
+
 /* ---------- البداية ---------- */
 const ro = new ResizeObserver(size); ro.observe(card);
 W = card.clientWidth; H = card.clientHeight; svg.setAttribute("viewBox", `0 0 ${W} ${H}`); place();
 (async () => {
   const q = new URLSearchParams(location.search + "&" + location.hash.replace(/^#/, ""));
   const oauthErr = q.get("error_description");
-  if (await NA.session().catch(() => null)) { if (await finish()) { draw(rest()); side.style.opacity = 1; return; } }
+  const s0 = await NA.session().catch(() => null);
+  if (s0 && !viaLink) { if (await finish()) { draw(rest()); side.style.opacity = 1; return; } }
   busy = true;
   await run(intro, 900);
   side.style.opacity = 1; busy = false; size();
-  cur = null; await to("login");
+  cur = null;
+  if (viaLink) { linkRecoveryMode(); await to("reset"); return; }
+  await to("login");
   if (oauthErr) msg("login", "تعذّر الدخول بجوجل: " + oauthErr, true);
 })();
 }
