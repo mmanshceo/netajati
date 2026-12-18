@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-skin="olive">
+<html lang="ar" dir="rtl" data-skin="green">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
@@ -18,7 +18,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/brand.css?v=5">
+<script>(function(){try{var m=localStorage.getItem("mode"),d=m?m==="dark":matchMedia("(prefers-color-scheme: dark)").matches,r=document.documentElement;r.setAttribute("data-skin",d?"night":"green");r.setAttribute("data-theme",d?"dark":"light")}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/brand.css?v=6">
 <link rel="stylesheet" href="assets/learn.css?v=4.1">
 </head>
 <body>
@@ -27,7 +28,7 @@
     <button class="btn outline sm hide" id="lnG" aria-label="تغيير الصف"></button>
     <div class="who hide" id="lnWho"><b id="lnName">—</b><span class="pill" id="lnRole"></span></div>
     <button class="btn outline sm" id="lnOut" onclick="NA.signOut()">خروج</button>
-    <button class="iconbtn" id="lnSkin" title="المظهر" aria-label="تغيير المظهر"><i data-ic="palette"></i></button>
+    <button class="iconbtn" id="lnSkin" data-mode-btn title="فاتح / داكن" aria-label="الوضع الداكن"><i data-ic="moon"></i></button>
   </div></header>
   <main class="dash container" id="ln"></main>
   <footer class="ln-foot"><div class="container">© <span id="lnYr"></span> نتاجاتي للاختبارات الذكية وتقويم الأداء — جميع الحقوق محفوظة. المحتوى مبني على كتب الثقافة المالية الصادرة عن المركز الوطني لتطوير المناهج.
@@ -37,12 +38,12 @@
 <script src="assets/config.js?v=4.1"></script>
 <script src="assets/auth.js?v=2"></script>
 <script>NA.guard();</script>
-<script src="assets/icons.js?v=5"></script>
-<script src="assets/common.js?v=4.1"></script>
+<script src="assets/icons.js?v=6"></script>
+<script src="assets/common.js?v=6"></script>
 <script src="assets/print-pro.js?v=5"></script>
 <script src="assets/booklet.js?v=4.1"></script>
 <script src="assets/learn-records.js?v=4.1"></script>
 <script src="assets/calc.js?v=4.2"></script>
-<script src="assets/learn.js?v=4.2"></script>
+<script src="assets/learn.js?v=5"></script>
 </body>
 </html>

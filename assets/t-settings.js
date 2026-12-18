@@ -14,7 +14,7 @@
           <label class="field"><span>المديرية</span><input class="input" id="sDir" value="${esc(me.directorate || "")}"></label>
           <label class="field"><span>الهاتف</span><input class="input" id="sPhone" dir="ltr" value="${esc(me.phone || "")}"></label></div></div>
         <div class="card pad"><h3 style="font-size:16px;margin:0 0 10px">${ic("key", "sm")} الحساب</h3><p class="tiny">${esc(email)}</p>
-          <div class="row wrap" style="margin-top:8px"><button class="btn outline" id="sPass">تغيير كلمة السر</button><button class="btn outline" id="sSkin">${ic("palette", "sm")}المظهر</button></div></div>
+          <div class="row wrap" style="margin-top:8px"><button class="btn outline" id="sPass">تغيير كلمة السر</button><button class="btn outline" id="sSkin" data-mode-btn>${ic("moon", "sm")}<span data-mode-txt>${U.modeLabel()}</span></button></div></div>
         <div class="card pad"><h3 style="font-size:16px;margin-bottom:14px">${ic("award", "sm")} المبحث وتقسيمة العلامة</h3><div class="fields">
           <div class="fields two"><label class="field"><span>اسم المبحث</span><input class="input" id="sSubj" value="${esc(sj.name || "")}"></label><label class="field"><span>الصف</span><input class="input" id="sGrade" value="${esc(sj.grade_label || "")}"></label></div>
           <div class="fields four"><label class="field"><span>العلامة العظمى</span><input class="input mono" type="number" id="sMax" value="${sj.max_mark || 100}"></label>

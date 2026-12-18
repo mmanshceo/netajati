@@ -93,7 +93,6 @@
     if (t) document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme");
     try { localStorage.setItem("nitajati_theme", t || ""); } catch (e) {}
   }
-  try { const t0 = localStorage.getItem("nitajati_theme"); if (t0) setTheme(t0); } catch (e) {}
   function cycleTheme() {
     const c = document.documentElement.getAttribute("data-theme");
     setTheme(c === "dark" ? "light" : c === "light" ? "" : "dark");
@@ -111,37 +110,26 @@
     }).join(",")).join("\r\n");
   }
 
-  // ---------- السمات (لكل دور سمته المحفوظة على الجهاز) ----------
-  const SKINS = {
-    white: { n: "أبيض رسمي", c: ["#ffffff", "#16325a", "#a3742a"], m: "#16325a" },
-    navy:  { n: "كحلي ملكي", c: ["#fffdf8", "#0d2340", "#b3842f"], m: "#0d2340" },
-    olive: { n: "زيتي", c: ["#fffdf6", "#4b5a2a", "#a57a2b"], m: "#3d4a22" },
-    night: { n: "ليلي", c: ["#171b1e", "#b9c37f", "#d2a95b"], m: "#0e1113" }
-  };
+  // ---------- الوضع الفاتح/الداكن (نفس زر صفحة الدخول، ومحفوظ بنفس المفتاح "mode") ----------
+  const SKINS = { green: { m: "#06402a" }, night: { m: "#101513" } };
+  const MQ = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
   let ROLE = "student";
-  function applySkin(s) {
-    if (!SKINS[s]) s = "white";
-    document.documentElement.setAttribute("data-skin", s);
-    document.documentElement.setAttribute("data-theme", s === "night" ? "dark" : "light");
+  function savedMode() { try { const m = localStorage.getItem("mode"); return m === "dark" || m === "light" ? m : null; } catch (e) { return null; } }
+  function isDark() { const m = savedMode(); return m ? m === "dark" : !!(MQ && MQ.matches); }
+  function modeLabel() { return isDark() ? "الوضع الفاتح" : "الوضع الداكن"; }
+  function applySkin() {
+    const d = isDark(), r = document.documentElement;
+    r.setAttribute("data-skin", d ? "night" : "green"); r.setAttribute("data-theme", d ? "dark" : "light");
     let m = document.querySelector('meta[name="theme-color"]');
     if (!m) { m = document.createElement("meta"); m.name = "theme-color"; document.head.appendChild(m); }
-    m.content = SKINS[s].m;
+    m.content = SKINS[d ? "night" : "green"].m;
+    document.querySelectorAll("[data-mode-txt]").forEach((e) => (e.textContent = modeLabel()));
+    document.querySelectorAll("[data-mode-btn]").forEach((e) => e.setAttribute("aria-label", modeLabel()));
   }
-  function initSkin(role, def) {
-    ROLE = role; let s = null;
-    try { s = localStorage.getItem("nitajati_skin_" + role); } catch (e) {}
-    applySkin(s || def); return s || def;
-  }
-  function skinPicker() {
-    const cur = document.documentElement.getAttribute("data-skin");
-    const b = openSheet('<h3>مظهر المنصة</h3><p class="muted" style="margin-bottom:16px">اختر السمة التي تريحك؛ تُحفظ على هذا الجهاز.</p><div class="skins">' +
-      Object.keys(SKINS).map((k) => `<button class="skin ${k === cur ? "on" : ""}" data-skin="${k}"><span class="sw">${SKINS[k].c.map((c) => `<i style="background:${c}"></i>`).join("")}</span><b>${SKINS[k].n}</b></button>`).join("") +
-      "</div>");
-    b.querySelectorAll("[data-skin]").forEach((x) => (x.onclick = () => {
-      applySkin(x.dataset.skin); try { localStorage.setItem("nitajati_skin_" + ROLE, x.dataset.skin); } catch (e) {}
-      b.querySelectorAll(".skin").forEach((y) => y.classList.toggle("on", y === x));
-    }));
-  }
+  if (MQ && MQ.addEventListener) MQ.addEventListener("change", () => { if (!savedMode()) applySkin(); });
+  function initSkin(role) { ROLE = role; applySkin(); return document.documentElement.getAttribute("data-skin"); }
+  // كان يفتح نافذة اختيار السمات؛ صار زر تبديل مباشر مثل صفحة الدخول
+  function skinPicker() { try { localStorage.setItem("mode", isDark() ? "light" : "dark"); } catch (e) {} applySkin(); }
   function spin(btn, on, label) {
     if (on) { btn.dataset.l = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spin"></span>' + (label ? esc(label) : ""); }
     else { btn.disabled = false; if (btn.dataset.l) btn.innerHTML = btn.dataset.l; }
@@ -199,5 +187,5 @@
   };
 
   window.U = { $, esc, L, fmtDT, fmtTime, toLocalInput, fromLocalInput, mmss, digits, toast, openSheet, closeSheet,
-               confirmSheet, rpcFetch, cycleTheme, download, csv, SKINS, applySkin, initSkin, skinPicker, spin, greet, firstName, ago, TZ, HONOR, RK };
+               confirmSheet, rpcFetch, cycleTheme, download, csv, SKINS, applySkin, initSkin, skinPicker, isDark, modeLabel, spin, greet, firstName, ago, TZ, HONOR, RK };
 })();

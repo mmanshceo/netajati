@@ -1,7 +1,7 @@
 // التشغيل: السمة، الهيكل، الدخول، تحميل البيانات الموحّد، ثم التوجيه
 (function () {
   const { $, toast } = U;
-  U.initSkin("teacher", "white");
+  U.initSkin("teacher");
   T.buildShell();
   async function boot() {
     $("vLogin").classList.add("hide"); $("app").classList.remove("hide");

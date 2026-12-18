@@ -3,7 +3,7 @@
 (function () {
   const { $, esc, L, toast, rpcFetch, initSkin, skinPicker, spin, firstName } = U;
   const C = window.APP_CONFIG || {};
-  initSkin("learn", "olive");
+  initSkin("learn");
   $("lnYr").textContent = new Date().getFullYear();
   $("lnSkin").onclick = skinPicker;
 

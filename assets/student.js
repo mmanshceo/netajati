@@ -7,7 +7,7 @@
   const MONTHS = ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"];
   const LV = { 1: "مبتدئ", 2: "نامٍ", 3: "متمكّن", 4: "متميّز" };
 
-  initSkin("student", "olive");
+  initSkin("student");
   let TOKEN = null;
   try { TOKEN = sessionStorage.getItem("nitajati_st_token"); } catch (e) {}
   const X = { a: null, i: 0, ans: {}, flags: {}, offset: 0, timer: null, saveT: null, dirty: false, fsExits: 0, submitting: false };
@@ -165,7 +165,7 @@
       ["ask", "chat", "اسأل معلّمي", "اسأل عن أي درس — زملاؤك لا يعرفون من سأل", null],
       ["rank", "award", "ترتيبي وبطاقة الشرف", D.rank ? rankLine(D.rank) : "ترتيبك داخل شعبتك يتحدّث لحظيًّا", null],
       ["me", "user", "ملفّي", "صورتك وبياناتك وشعبتك ومعلّمك", null],
-      ["", "palette", "المظهر", "اختر السمة التي تريح عينيك", null, false, true]
+      ["", "moon", "فاتح / داكن", "بدّل بين الوضع الفاتح والوضع الداكن", null, false, true]
     ];
     out += '<div class="tiles">' + tiles.map(([k, i, t, s, c, hot, skin]) =>
       `<button class="tile" ${skin ? "data-skin-open" : `data-go="${k}"`}><div class="ibox ${k === "outcomes" ? "gold" : ""}">${ic(i)}</div>

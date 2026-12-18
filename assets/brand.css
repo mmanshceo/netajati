@@ -1,15 +1,15 @@
 /* =====================================================================
    نتاجاتي للاختبارات الذكية وتقويم الأداء — نظام التصميم
-   السمات: white (رسمي أبيض) · navy (كحلي) · olive (زيتي) · night (ليلي)
+   الوضعان: green (فاتح، ألوان صفحة الدخول) · night (داكن)
    ===================================================================== */
-:root, :root[data-skin="white"]{
-  --bg:#f6f5f1; --bg-2:#efede6; --surface:#ffffff; --surface-2:#f3f1ec; --line:#e3dfd6; --line-2:#d3cec2;
-  --ink:#141820; --ink-2:#4b5361; --ink-3:#868d98;
-  --accent:#16325a; --accent-2:#22477c; --accent-ink:#ffffff; --accent-soft:#e7ecf4; --accent-line:#c5d1e3;
-  --gold:#a3742a; --gold-soft:#f5ecdc;
-  --hero:#16325a; --hero-ink:#ffffff; --hero-2:#1f3f6d;
-  --ok:#2c6a3b; --ok-bg:#e5f0e6; --warn:#946414; --warn-bg:#f7eedb; --danger:#a1302a; --danger-bg:#f8e6e4;
-  --l1:#a1302a; --l1-bg:#f8e6e4; --l2:#946414; --l2-bg:#f7eedb; --l3:#22477c; --l3-bg:#e7ecf4; --l4:#2c6a3b; --l4-bg:#e5f0e6;
+:root, :root[data-skin="green"]{
+  --bg:#ede7dd; --bg-2:#e5ded2; --surface:#fffdf9; --surface-2:#f5f0e7; --line:#ddd5c7; --line-2:#c3c9c6;
+  --ink:#151a18; --ink-2:#4f5955; --ink-3:#7f8884;
+  --accent:#06402a; --accent-2:#0b5a3c; --accent-ink:#ffffff; --accent-soft:#e2eee7; --accent-line:#bdd5c6;
+  --gold:#a8791f; --gold-soft:#f4ead3;
+  --hero:#06402a; --hero-ink:#fffdf9; --hero-2:#0b4a33;
+  --ok:#1f6b45; --ok-bg:#e2efe6; --warn:#946414; --warn-bg:#f7eedb; --danger:#a1302a; --danger-bg:#f8e6e4;
+  --l1:#a1302a; --l1-bg:#f8e6e4; --l2:#946414; --l2-bg:#f7eedb; --l3:#22477c; --l3-bg:#e7ecf4; --l4:#1f6b45; --l4-bg:#e2efe6;
   /* جسور لملف app.css القديم */
   --brand:var(--accent); --brand-2:var(--accent-2); --brand-ink:var(--accent-ink); --brand-soft:var(--accent-soft);
   --sh:0 1px 2px rgba(20,24,32,.05), 0 10px 30px -18px rgba(20,24,32,.25);
@@ -21,27 +21,13 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
   color-scheme: light;
 }
-:root[data-skin="navy"]{
-  --bg:#f3f0e8; --bg-2:#e9e4d8; --surface:#fffdf8; --surface-2:#f1ece1; --line:#e0d9c8; --line-2:#cfc6b1;
-  --ink:#101826; --ink-2:#47505f; --ink-3:#858b93;
-  --accent:#0d2340; --accent-2:#173661; --accent-ink:#fffaf0; --accent-soft:#e4e8ef; --accent-line:#c2cad8;
-  --gold:#b3842f; --gold-soft:#f4e9d2; --hero:#0d2340; --hero-ink:#fffaf0; --hero-2:#173661;
-  --l3:#173661; --l3-bg:#e4e8ef;
-}
-:root[data-skin="olive"]{
-  --bg:#f4f2ea; --bg-2:#ebe8dc; --surface:#fffdf6; --surface-2:#f0ede2; --line:#e1dccb; --line-2:#cec7b1;
-  --ink:#1d2214; --ink-2:#51573f; --ink-3:#8a8e7b;
-  --accent:#4b5a2a; --accent-2:#5f7135; --accent-ink:#fbfaf2; --accent-soft:#e9ecda; --accent-line:#cdd4b2;
-  --gold:#a57a2b; --gold-soft:#f3ead6; --hero:#3d4a22; --hero-ink:#fbfaf2; --hero-2:#4b5a2a;
-  --l3:#4b6a8a; --l3-bg:#e6edf3; --l4:#4b5a2a; --l4-bg:#e9ecda;
-}
 :root[data-skin="night"]{
-  --bg:#0e1113; --bg-2:#131719; --surface:#171b1e; --surface-2:#1e2326; --line:#2a3034; --line-2:#363d42;
-  --ink:#ebe8e1; --ink-2:#a9a8a0; --ink-3:#73766f;
-  --accent:#b9c37f; --accent-2:#cbd396; --accent-ink:#171a0d; --accent-soft:#252a1c; --accent-line:#3c4429;
-  --gold:#d2a95b; --gold-soft:#2a2316; --hero:#171b1e; --hero-ink:#ebe8e1; --hero-2:#1e2326;
-  --ok:#86c08f; --ok-bg:#16241a; --warn:#e0b45c; --warn-bg:#2a2214; --danger:#e48a80; --danger-bg:#2c1716;
-  --l1:#e48a80; --l1-bg:#2c1716; --l2:#e0b45c; --l2-bg:#2a2214; --l3:#8fb3e0; --l3-bg:#162130; --l4:#86c08f; --l4-bg:#16241a;
+  --bg:#101513; --bg-2:#141a17; --surface:#18201c; --surface-2:#1f2924; --line:#2c3631; --line-2:#3a443f;
+  --ink:#eef1ef; --ink-2:#a3aca8; --ink-3:#737d78;
+  --accent:#8dcba9; --accent-2:#a4d8bb; --accent-ink:#0b1f16; --accent-soft:#1a2b23; --accent-line:#2f4a3c;
+  --gold:#d2a95b; --gold-soft:#2a2316; --hero:#0b4a33; --hero-ink:#eef1ef; --hero-2:#0e5a3e;
+  --ok:#86c08f; --ok-bg:#16241a; --warn:#e0b45c; --warn-bg:#2a2214; --danger:#ff8a80; --danger-bg:#2c1716;
+  --l1:#ff8a80; --l1-bg:#2c1716; --l2:#e0b45c; --l2-bg:#2a2214; --l3:#8fb3e0; --l3-bg:#162130; --l4:#86c08f; --l4-bg:#16241a;
   --sh:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -18px rgba(0,0,0,.7); --sh-lg:0 24px 60px -24px rgba(0,0,0,.8);
   color-scheme: dark;
 }

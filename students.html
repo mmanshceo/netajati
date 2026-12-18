@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-skin="olive">
+<html lang="ar" dir="rtl" data-skin="green">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
@@ -13,7 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/brand.css?v=5">
+<script>(function(){try{var m=localStorage.getItem("mode"),d=m?m==="dark":matchMedia("(prefers-color-scheme: dark)").matches,r=document.documentElement;r.setAttribute("data-skin",d?"night":"green");r.setAttribute("data-theme",d?"dark":"light")}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/brand.css?v=6">
 </head>
 <body>
 
@@ -25,7 +26,7 @@
       <a href="hub.html" class="nav-free">تعلّم مجانًا</a><a href="#how">كيف تعمل</a><a href="#features">المزايا</a><a href="#teachers">للمعلّم</a><a href="#contact">تواصل</a>
     </nav>
     <div class="end">
-      <button class="iconbtn" id="skinBtnL" title="المظهر" aria-label="تغيير المظهر"><i data-ic="palette"></i></button>
+      <button class="iconbtn" id="skinBtnL" data-mode-btn title="فاتح / داكن" aria-label="الوضع الداكن"><i data-ic="moon"></i></button>
       <a class="btn outline sm hide-sm" href="teacher.html"><i data-ic="key" class="sm"></i>دخول المعلّم</a>
     </div>
   </div></header>
@@ -118,7 +119,7 @@
     <a class="brand" href="#" id="homeLink"><span data-logo></span><span class="wm"><b>نتاجاتي</b><span>صفحة الطالب</span></span></a>
     <div class="who"><b id="hName">—</b><span class="avatar" id="hAv">—</span></div>
     <button class="iconbtn" id="refreshBtn" title="تحديث" aria-label="تحديث"><i data-ic="refresh"></i></button>
-    <button class="iconbtn" id="skinBtn" title="المظهر" aria-label="تغيير المظهر"><i data-ic="palette"></i></button>
+    <button class="iconbtn" id="skinBtn" data-mode-btn title="فاتح / داكن" aria-label="الوضع الداكن"><i data-ic="moon"></i></button>
     <button class="iconbtn" id="logoutBtn" title="خروج" aria-label="تسجيل الخروج"><i data-ic="logout"></i></button>
   </div></header>
   <main class="dash container" id="dash"></main>
@@ -168,9 +169,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="assets/config.js?v=4.1"></script>
 <script src="assets/auth.js?v=2"></script>
-<script src="assets/icons.js?v=5"></script>
-<script src="assets/common.js?v=4.1"></script>
+<script src="assets/icons.js?v=6"></script>
+<script src="assets/common.js?v=6"></script>
 <script src="assets/calc.js?v=4.2"></script>
-<script src="assets/student.js?v=4.4"></script>
+<script src="assets/student.js?v=5"></script>
 </body>
 </html>
