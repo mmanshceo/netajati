@@ -456,13 +456,13 @@
     if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => (deferredInstall = null)); return; }
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
     openSheet(`<h3>${ic("phone", "sm")} ثبّت المنصة كتطبيق على هاتفك</h3>
-      <p class="muted">تظهر أيقونة «السهم العلمي» على شاشة هاتفك وتفتح مباشرة دون متصفح.</p>
+      <p class="muted">تظهر أيقونة «نتاجاتي» على شاشة هاتفك وتفتح مباشرة دون متصفح.</p>
       <div class="hsteps"><div class="${ios ? "on" : ""}"><b>آيفون (Safari)</b><ol><li>اضغط زر المشاركة <b>⬆︎</b> أسفل الشاشة.</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.</li><li>اضغط <b>«إضافة»</b>.</li></ol></div>
         <div class="${ios ? "" : "on"}"><b>أندرويد (Chrome)</b><ol><li>اضغط القائمة <b>⋮</b> أعلى الشاشة.</li><li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</li><li>اضغط <b>«تثبيت»</b>.</li></ol></div></div>`);
   }
   function loginHelp() {
     const C = window.APP_CONFIG || {}, ph = String(C.CONTACT_PHONE || "").replace(/\D/g, ""), intl = ph.startsWith("0") ? "962" + ph.slice(1) : ph;
-    const msg = encodeURIComponent("مرحبًا أستاذ، لا أستطيع الدخول إلى منصة السهم العلمي.\nاسمي: \nشعبتي: \nالرسالة التي تظهر لي: ");
+    const msg = encodeURIComponent("مرحبًا أستاذ، لا أستطيع الدخول إلى نتاجاتي.\nاسمي: \nشعبتي: \nالرسالة التي تظهر لي: ");
     openSheet(`<h3>${ic("help", "sm")} لا أستطيع الدخول</h3>
       <ol class="hlist"><li><b>الرقم الوطني:</b> ١٠ أرقام كما في بطاقتك أو دفتر العائلة، دون مسافات.</li>
         <li><b>تاريخ الميلاد:</b> اختر اليوم والشهر والسنة كما في شهادة ميلادك تمامًا.</li>

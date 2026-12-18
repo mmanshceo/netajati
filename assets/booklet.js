@@ -112,7 +112,7 @@
   // طباعة ملزمة كاملة (غلاف + فهرس + الدروس + إجابات «أختبر نفسي») — locked: معاينة بعلامة مائية دون طباعة
   function print(items, ctx, locked) {
     const w = window.open("", "_blank"); if (!w) { window.U && U.toast("اسمح للمتصفح بفتح نافذة جديدة للطباعة", true); return null; }
-    const PLATFORM = "منصة السهم العلمي", logo = window.PrintPro ? PrintPro.logo : () => "";
+    const PLATFORM = "نتاجاتي", logo = window.PrintPro ? PrintPro.logo : () => "";
     const cover = `<section class="pg cover"><div class="cv">${logo(90, "#ffffff", "#2f3c18", "#a8771f")}<div class="pl">${PLATFORM}<span>للاختبارات الذكية وتقويم الأداء</span></div>
       <h1>ملزمة ${esc(ctx.subject || "الثقافة المالية")}</h1><h2>${esc(ctx.gradeName)} — ${esc(ctx.term || "الفصل الدراسي الأول")}</h2>
       <div class="cvl">تلخيص كامل للدروس بالمخططات والخرائط الذهنية والأمثلة · النتاجات والمفاهيم · مسرد المصطلحات · أختبر نفسي</div>

@@ -48,7 +48,7 @@
     b.querySelector("#pyCp").onclick = () => { try { navigator.clipboard.writeText(alias); } catch (e) {} U.toast("نُسخ الاسم المستعار"); };
     let poll = null;
     const waitFor = (no, id) => {
-      const msg = encodeURIComponent(`مرحبًا، ${cfg.kind === "sub" ? "طلب اشتراك" : "طلب طباعة"} رقم ${no} على منصة السهم العلمي${cfg.label ? " (" + cfg.label + ")" : ""}.\nحوّلت ${cfg.amount} دينار عبر CliQ باسم: ${b.querySelector("#pyN").value.trim()}\nالاسم: ${(cfg.me && cfg.me.name) || ""} — ${(cfg.me && cfg.me.school) || ""}`);
+      const msg = encodeURIComponent(`مرحبًا، ${cfg.kind === "sub" ? "طلب اشتراك" : "طلب طباعة"} رقم ${no} على نتاجاتي${cfg.label ? " (" + cfg.label + ")" : ""}.\nحوّلت ${cfg.amount} دينار عبر CliQ باسم: ${b.querySelector("#pyN").value.trim()}\nالاسم: ${(cfg.me && cfg.me.name) || ""} — ${(cfg.me && cfg.me.school) || ""}`);
       b.querySelector("#pySt").innerHTML = `<div class="pay-wait"><b>طلبك رقم ${no} — بانتظار تأكيد التحويل</b><span class="tiny">تُفتح الطباعة هنا تلقائيًّا بعد التأكيد. لتسريعه أرسل صورة التحويل:</span>
         ${intl ? `<a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/${intl}?text=${msg}">${ic("chat", "sm")}أرسل صورة التحويل على واتساب</a>` : ""}</div>`;
       clearInterval(poll); poll = setInterval(async () => { if (!document.getElementById("pySt")) { clearInterval(poll); return; }
@@ -115,7 +115,7 @@
     const pages = recordsHtml(kinds, ctx);
     w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>السجلات — ${esc(ctx.section || "")}</title>
       <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Amiri:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><style>
-      @page{size:A4;margin:8mm;@bottom-center{content:"أُعدّ عبر منصة السهم العلمي للاختبارات الذكية وتقويم الأداء";font:7pt "IBM Plex Sans Arabic",sans-serif;color:#777}}
+      @page{size:A4;margin:8mm;@bottom-center{content:"أُعدّ عبر نتاجاتي للاختبارات الذكية وتقويم الأداء";font:7pt "IBM Plex Sans Arabic",sans-serif;color:#777}}
       @page land{size:A4 landscape;margin:7mm}
       *{box-sizing:border-box}body{margin:0;background:#e6e8de;font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;color:#141a0c;-webkit-print-color-adjust:exact;print-color-adjust:exact}
       .tb{position:sticky;top:0;z-index:9;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:${OL};color:#fff}

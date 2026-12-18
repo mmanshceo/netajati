@@ -218,7 +218,7 @@
         return `<div class="row sp wrap"><h3 style="font-size:16px">${ic("printer", "sm")} طلبات الطباعة المدفوعة</h3><span class="tiny">بانتظار التأكيد: <b>${pend.length}</b> · المُفعّل: <b>${T.nf(sumAct)}</b> دينار · الاسم المستعار CliQ: <b dir="ltr">${esc(C.CLIQ || "")}</b></span></div>
           <p class="tiny">تأكّد من وصول التحويل في تطبيق بنكك (اسم المحوِّل والمبلغ)، ثم اضغط «تفعيل» فتُفتح الطباعة عند المعلّم تلقائيًّا. الرمز الاحتياطي لمن يطبع من جهاز آخر.</p>` +
           (orders.length ? `<div class="tw"><table class="t"><thead><tr><th>#</th><th>المعلّم</th><th>الطلب</th><th class="num">المبلغ</th><th>اسم المحوِّل</th><th>التاريخ</th><th>الحالة</th><th></th></tr></thead><tbody>` + orders.map((o) => { const v = vmap[o.visitor_id] || {};
-            const ph = String(v.phone || "").replace(/\D/g, ""), wa = ph ? "https://wa.me/962" + ph.slice(1) + "?text=" + encodeURIComponent("مرحبًا " + (v.name || "") + "، تم تفعيل طلبك رقم " + o.no + " على منصة السهم العلمي. يمكنك الطباعة الآن. وإن طبعت من جهاز آخر فرمز التفعيل: " + o.code) : "";
+            const ph = String(v.phone || "").replace(/\D/g, ""), wa = ph ? "https://wa.me/962" + ph.slice(1) + "?text=" + encodeURIComponent("مرحبًا " + (v.name || "") + "، تم تفعيل طلبك رقم " + o.no + " على نتاجاتي. يمكنك الطباعة الآن. وإن طبعت من جهاز آخر فرمز التفعيل: " + o.code) : "";
             return `<tr><td class="num">${o.no}</td><td>${esc(v.name || "—")}<div class="tiny" dir="ltr" style="text-align:right">${esc(v.phone || "")} · ${esc(v.school || "")}</div></td>
               <td>${o.kind === "sub" || o.kind === "book" ? (o.kind === "book" ? "ملزمة طالب" : "اشتراك معلّم") + ": " + esc(subTxt(o)) + "<div class='tiny'>الصفوف: " + esc((o.grades || []).slice().sort((x, y) => x - y).join("، ")) + "</div>"
                 : o.kind === "wl" ? "اختبار بترويسة خاصة: " + esc(o.section) : (o.records.length === 8 ? "كل السجلات" : o.records.map((r) => RN[r] || r).join("، ")) + "<div class='tiny'>" + esc(o.section) + " · " + o.n + " طالبًا</div>"}</td>
@@ -244,7 +244,7 @@
             new Date(r.created_at).toLocaleString("en-GB"), new Date(r.last_seen).toLocaleString("en-GB")])));
           ws["!cols"] = [{ wch: 28 }, { wch: 14 }, { wch: 30 }, { wch: 8 }, { wch: 20 }, { wch: 20 }]; ws["!views"] = [{ RTL: true }];
           const wb = X.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }; X.utils.book_append_sheet(wb, ws, "الزوّار");
-          X.writeFile(wb, "زوّار منصة السهم العلمي - " + new Date().toISOString().slice(0, 10) + ".xlsx"); toast("نُزّل ملف Excel"); }
+          X.writeFile(wb, "زوّار نتاجاتي - " + new Date().toISOString().slice(0, 10) + ".xlsx"); toast("نُزّل ملف Excel"); }
         catch (e) { toast(e.message, true); }
       };
       const svg = el.querySelector("#vChart svg"), tip = el.querySelector("#vTip");

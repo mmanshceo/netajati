@@ -541,7 +541,7 @@
       const html = `<div class="doc ws ${n > 14 ? "land" : ""}">${head(null)}<b>مفاتيح الإجابة — لكل طالب نموذجه</b>
         <table class="k" style="margin-top:6px"><thead><tr><th>م</th><th>الطالب</th><th>النموذج</th>${Array.from({ length: n }, (_, i) => `<th>${i + 1}</th>`).join("")}<th>العلامة</th></tr></thead><tbody>` +
         sh.map((z) => `<tr><td>${z.serial}</td><td class="n">${esc(z.name)}</td><td>${T.TIER[z.tier] ? T.TIER[z.tier].sym : ""}</td>${z.items.map((it) => `<td>${AL[it.key]}</td>`).join("")}${Array.from({ length: n - z.items.length }, () => "<td></td>").join("")}<td></td></tr>`).join("") +
-        `</tbody></table><div class="ft"><span>${x.differentiated ? "◆ دعم · ● أساسي · ▲ إثراء — العلامة موزونة: سهل ١، متوسط ٢، صعب ٣ من مرجع ٢ لكل سؤال" : ""}</span><span>منصة السهم العلمي</span></div></div>`;
+        `</tbody></table><div class="ft"><span>${x.differentiated ? "◆ دعم · ● أساسي · ▲ إثراء — العلامة موزونة: سهل ١، متوسط ٢، صعب ٣ من مرجع ٢ لكل سؤال" : ""}</span><span>نتاجاتي</span></div></div>`;
       return T.printDoc("مفاتيح " + T.exTitle(x), html, n > 14 ? "landscape" : "portrait", css);
     }
     const html = sh.map((z) => `<div class="doc ws">${head(z)}

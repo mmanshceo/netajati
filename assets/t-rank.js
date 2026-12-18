@@ -62,7 +62,7 @@
         <p>العشرة الأوائل في ${KINDS[R.kind]} · ${esc(new Date().toLocaleDateString("ar-JO", { day: "numeric", month: "long", year: "numeric" }))}</p></div>
       <div class="hw-g">${top.map((x) => `<div class="hw-c r${Math.min(x.rank, 4)}"><div class="hw-ph">${T.avBox(x.s, x.rank <= 3 ? 120 : 92)}${badge(x, K.n, true)}</div>
         <b>${esc(x.s.full_name)}</b><span>${RK.star} المركز ${RK.ordinal(x.rank)}</span></div>`).join("") || '<p style="grid-column:1/-1;text-align:center">لا ترتيب بعد.</p>'}</div>
-      <div class="hw-f">معلّم المادة: ${esc(S.me.full_name || "")} · منصة السهم العلمي</div>`;
+      <div class="hw-f">معلّم المادة: ${esc(S.me.full_name || "")} · نتاجاتي</div>`;
     document.body.appendChild(box);
     const close = () => { document.removeEventListener("keydown", esc_); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); box.remove(); };
     const esc_ = (e) => { if (e.key === "Escape") close(); };

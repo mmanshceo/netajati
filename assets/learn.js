@@ -1,4 +1,4 @@
-// الموقع التجاري «منصة السهم العلمي» — الثقافة المالية للصفوف 7–12: قسم المعلّم وقسم الطالب
+// الموقع التجاري «نتاجاتي» — الثقافة المالية للصفوف 7–12: قسم المعلّم وقسم الطالب
 // المحتوى ملفات ثابتة (pub/g<الصف>/...) منفصلة تمامًا عن بنك المعلّم الخاص، والتقدّم يُحفظ على جهاز الزائر.
 (function () {
   const { $, esc, L, toast, rpcFetch, initSkin, skinPicker, spin, firstName } = U;
@@ -90,7 +90,7 @@
     let role = ME && ME.role === "teacher" ? "teacher" : ME ? "student" : "";
     const draw = () => {
       $("ln").innerHTML = `<section class="hub-hero"><div class="hh-t"><span class="pill gold">الثقافة المالية · الصفوف 7–12 · مناهج المركز الوطني</span>
-          <h1>منصة <em>السهم العلمي</em><br>للمعلّم والطالب</h1>
+          <h1>منصة <em>نتاجاتي</em><br>للمعلّم والطالب</h1>
           <p>كل ما يحتاجه معلّم الثقافة المالية في مكان واحد: أوراق عمل واختبارات احترافية بنماذج متعددة، وسجلات رسمية بنتاجات الكتاب، وملزمة لكل درس — ولطالبه: شرح مصمّم، وتدريب ذكي، وتشخيص يخبره من أين يبدأ.</p>
           <div class="hh-stats"><div><b class="num">6</b><span>صفوف</span></div><div><b class="num">63</b><span>درسًا</span></div><div><b class="num">+3100</b><span>سؤال بشرح</span></div><div><b class="num">8</b><span>سجلات رسمية</span></div></div></div>
         <div class="hh-roles"><button class="role-card ${role === "teacher" ? "on" : ""}" data-r="teacher"><span class="rc-i">${ic("key", "lg")}</span><b>أنا معلّم</b><span>أوراق عمل واختبارات وسجلات وملزمة لصفّك</span></button>
@@ -100,7 +100,7 @@
           <label class="field"><span>رقم الهاتف</span><input class="input" id="rgP" inputmode="tel" dir="ltr" maxlength="16" placeholder="07XXXXXXXX" autocomplete="tel" value="${esc((ME && ME.phone) || "")}" required></label></div>
           <div class="fields two"><label class="field"><span>اسم المدرسة</span><input class="input" id="rgS" maxlength="80" value="${esc((ME && ME.school) || "")}" required></label>
           <label class="field"><span>${role === "teacher" ? "الصف الذي تبدأ به" : "صفّك"}</span><select class="input" id="rgG">${GRADES.map(([g, n]) => `<option value="${g}" ${g === G ? "selected" : ""}>الصف ${n}</option>`).join("")}</select></label></div>
-          <label class="check" style="margin-top:10px;align-items:flex-start"><input type="checkbox" id="rgC" ${ME ? "checked" : ""}> <span class="tiny">أوافق على حفظ بياناتي لدى «منصة السهم العلمي» واستخدامها للتواصل معي بخصوص خدماتها التعليمية، ولا تُعطى لأي جهة أخرى.</span></label>
+          <label class="check" style="margin-top:10px;align-items:flex-start"><input type="checkbox" id="rgC" ${ME ? "checked" : ""}> <span class="tiny">أوافق على حفظ بياناتي لدى «نتاجاتي» واستخدامها للتواصل معي بخصوص خدماتها التعليمية، ولا تُعطى لأي جهة أخرى.</span></label>
           <div id="rgE" class="err hide" role="alert"></div>
           <button class="btn primary block lg" id="rgGo" type="submit">ادخل ${ic("left", "sm")}</button>
           ${role === "teacher" ? `<p class="tiny" style="text-align:center;margin-top:8px">${GRADES.length} صفوف مفتوحة لك للتصفّح والتجربة مجانًا · الاشتراك اختياري ويبدأ من ½ دينار</p>` : ""}</form>` : ""}`;
