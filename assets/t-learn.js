@@ -203,7 +203,7 @@
         <div class="g2" style="margin-top:14px"><div class="card pad"><h3 style="font-size:16px;margin-bottom:10px">${ic("users", "sm")} أكثر المدارس</h3>
             ${(st.schools || []).length ? `<div class="tw"><table class="t"><thead><tr><th>المدرسة</th><th class="num">طلبة</th><th class="num">معلمون</th></tr></thead><tbody>${st.schools.map((x) => `<tr><td>${esc(x.school)}</td><td class="num">${x.st}</td><td class="num">${x.te}</td></tr>`).join("")}</tbody></table></div>` : '<p class="tiny">لا تسجيلات بعد.</p>'}</div>
           <div class="card pad"><h3 style="font-size:16px;margin-bottom:10px">${ic("spark", "sm")} رابط القسم العام</h3><p class="tiny">شاركه في قناتك ومع زملائك:</p>
-            <div class="row" style="gap:6px"><input class="input mono" id="vUrl" dir="ltr" readonly value="${esc(location.href.split("#")[0].replace(/teacher\.html.*$/, "index.html"))}"><button class="btn outline sm" id="vCopy">نسخ</button></div></div></div>
+            <div class="row" style="gap:6px"><input class="input mono" id="vUrl" dir="ltr" readonly value="${esc(location.href.split("#")[0].replace(/teacher\.html.*$/, "hub.html"))}"><button class="btn outline sm" id="vCopy">نسخ</button></div></div></div>
         <div class="card pad" style="margin-top:14px" id="vOrd"></div>
         <div class="card pad" style="margin-top:14px"><div class="row sp wrap"><h3 style="font-size:16px">${ic("list", "sm")} المسجّلون (${rows.length})</h3>
             <div class="row wrap" style="gap:6px"><input class="input sm" id="vQ" placeholder="بحث بالاسم أو المدرسة أو الهاتف" value="${esc(VF.q)}" style="width:220px">

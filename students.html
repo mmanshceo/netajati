@@ -21,7 +21,7 @@
   <header class="site-nav" id="siteNav"><div class="container">
     <a class="brand" href="#top"><span data-logo></span><span class="wm"><b>نتاجاتي</b><span>للاختبارات الذكية وتقويم الأداء</span></span></a>
     <nav aria-label="أقسام الموقع">
-      <a href="index.html?home=1" class="nav-free">تعلّم مجانًا</a><a href="#how">كيف تعمل</a><a href="#features">المزايا</a><a href="#teachers">للمعلّم</a><a href="#contact">تواصل</a>
+      <a href="hub.html" class="nav-free">تعلّم مجانًا</a><a href="#how">كيف تعمل</a><a href="#features">المزايا</a><a href="#teachers">للمعلّم</a><a href="#contact">تواصل</a>
     </nav>
     <div class="end">
       <button class="iconbtn" id="skinBtnL" title="المظهر" aria-label="تغيير المظهر"><i data-ic="palette"></i></button>
@@ -29,7 +29,7 @@
     </div>
   </div></header>
 
-  <section class="free-strip"><div class="container"><a href="index.html?home=1">
+  <section class="free-strip"><div class="container"><a href="hub.html">
     <span class="fs-ic"><i data-ic="spark"></i></span><span class="fs-t"><b>جديد: تعلّم الثقافة المالية مجانًا — لكل طلاب المملكة ومعلّميها</b>
     <span>اختبار تشخيصي ذكي، ٤٢٠ سؤالًا بشرح فوري، فيديو لكل درس، وأوراق عمل للطباعة</span></span><span class="btn gold sm">ابدأ مجانًا <i data-ic="left" class="sm"></i></span></a></div></section>
   <section class="hero" id="top"><div class="container">
@@ -47,24 +47,16 @@
     <div class="portal reveal" id="portal">
       <div class="seg" role="tablist"><button class="on" role="tab" aria-selected="true"><i data-ic="user" class="sm"></i>طالب</button><a href="teacher.html" role="tab"><i data-ic="key" class="sm"></i>معلّم</a></div>
       <div id="loginBox">
-        <div class="p-head"><div class="badge"><i data-ic="id"></i></div><div><h2>دخول الطالب</h2><div class="tiny">بالرقم الوطني وتاريخ الميلاد</div></div></div>
+        <div class="p-head"><div class="badge"><i data-ic="key"></i></div><div><h2>اربط حسابك بمعلّمك</h2><div class="tiny">مرة واحدة فقط، بالرمز الموجود في بطاقتك</div></div></div>
         <form id="loginForm" autocomplete="off" novalidate>
           <div id="loginErr" class="err hide" role="alert"></div>
-          <label class="field"><span>الرقم الوطني</span>
-            <div class="nid-wrap" id="nidWrap">
-              <input class="input mono" id="nid" inputmode="numeric" maxlength="10" required placeholder="٠٠٠٠٠٠٠٠٠٠" dir="ltr" aria-describedby="nidCount">
-              <span class="count" id="nidCount">0/10</span><span class="tick"><i data-ic="checkc"></i></span>
-            </div></label>
-          <div class="field"><span>تاريخ الميلاد</span>
-            <div class="dob">
-              <select class="input" id="dobD" aria-label="اليوم" required></select>
-              <select class="input" id="dobM" aria-label="الشهر" required></select>
-              <select class="input" id="dobY" aria-label="السنة" required></select>
-            </div></div>
-          <label class="check"><input type="checkbox" id="remember"> تذكّر رقمي الوطني على هذا الجهاز</label>
-          <button class="btn primary block lg" id="loginBtn" type="submit">دخول إلى صفحتي <i data-ic="left"></i></button>
-          <div class="login-help"><button type="button" class="btn ghost sm" id="helpBtn"><i data-ic="help" class="sm"></i>لا أستطيع الدخول؟</button>
-            <button type="button" class="btn outline sm hide" id="installBtn"><i data-ic="phone" class="sm"></i>ثبّت المنصة على هاتفك</button></div>
+          <label class="field"><span>رمز الربط</span>
+            <input class="input mono" id="code" maxlength="8" required placeholder="XXXXXXXX" dir="ltr" autocapitalize="characters" style="letter-spacing:.3em;text-align:center;font-weight:700"></label>
+          <button class="btn primary block lg" id="loginBtn" type="submit">ربط حسابي <i data-ic="left"></i></button>
+          <p class="tiny" style="text-align:center;margin:10px 0 0">ما عندك رمز؟ <a href="hub.html">تدرّب على دروسك بدون معلّم</a></p>
+          <div class="login-help"><button type="button" class="btn ghost sm" id="helpBtn"><i data-ic="help" class="sm"></i>لا أستطيع الربط؟</button>
+            <button type="button" class="btn outline sm hide" id="installBtn"><i data-ic="phone" class="sm"></i>ثبّت المنصة على هاتفك</button>
+            <button type="button" class="btn ghost sm" onclick="NA.signOut()">خروج</button></div>
         </form>
       </div>
       <div id="welcomeBox" class="welcome hide" aria-live="polite">
@@ -76,9 +68,9 @@
   </div></section>
 
   <section class="sec alt" id="how"><div class="container">
-    <div class="sec-head reveal"><span class="eyebrow">ثلاث خطوات</span><h2>من الدخول إلى معرفة مستواك</h2><p>لا تطبيقات ولا كلمات سر تحفظها؛ رقمك الوطني وتاريخ ميلادك يكفيان.</p></div>
+    <div class="sec-head reveal"><span class="eyebrow">ثلاث خطوات</span><h2>من الدخول إلى معرفة مستواك</h2><p>حساب واحد ببريدك أو بحساب جوجل، تربطه بمعلّمك مرة واحدة، ثم تجد اختباراتك ونتائجك في مكان واحد.</p></div>
     <div class="steps">
-      <div class="card reveal"><div class="ibox"><i data-ic="id"></i></div><h3>ادخل بهويتك</h3><p>الرقم الوطني وتاريخ الميلاد، كما سجّلهما معلّمك.</p></div>
+      <div class="card reveal"><div class="ibox"><i data-ic="id"></i></div><h3>ادخل بحسابك</h3><p>ببريدك أو بحساب جوجل، واربطه بمعلّمك برمز مرة واحدة.</p></div>
       <div class="card reveal"><div class="ibox"><i data-ic="file"></i></div><h3>قدّم اختبارك</h3><p>يظهر الاختبار في موعده فقط، وتُحفظ إجاباتك تلقائيًّا حتى لو انقطع الإنترنت.</p></div>
       <div class="card reveal"><div class="ibox gold"><i data-ic="chart"></i></div><h3>اعرف مستواك</h3><p>علامتك، ومستواك في كل نتاج، ونصيحة بما يجب أن تراجعه قبل الاختبار القادم.</p></div>
     </div>
@@ -100,7 +92,7 @@
     <div class="band reveal">
       <div><span class="eyebrow" style="color:var(--gold)">للمعلّم</span><h2 style="margin-top:10px">لوحة تحكّم كاملة لصفّك</h2>
         <p>بنك أسئلة على النتاجات، واختبارات بسحب ذكي، وسجلات علامات جانبية جاهزة للطباعة على A4، وكشف بحالات الغش.</p>
-        <ul><li><i data-ic="check"></i>دخول بالرقم الوطني</li><li><i data-ic="check"></i>تقارير لحظية لكل شعبة</li>
+        <ul><li><i data-ic="check"></i>دخول بالبريد أو بحساب جوجل</li><li><i data-ic="check"></i>تقارير لحظية لكل شعبة</li>
             <li><i data-ic="check"></i>سجلّ تجميعي وتفصيلي</li><li><i data-ic="check"></i>ربط مباشر بالدفتر الجانبي</li></ul></div>
       <div style="text-align:center"><a class="btn gold lg" href="teacher.html"><i data-ic="key"></i>دخول المعلّم</a></div>
     </div>
@@ -113,7 +105,7 @@
     </div>
     <div class="cols">
       <div><b>تواصل</b><a href="tel:0777478595" dir="ltr" style="text-align:right">0777 478 595</a><a href="https://whatsapp.com/channel/0029VbDEOn26hENv5mIE1m0L" target="_blank" rel="noopener">قناة الواتساب</a></div>
-      <div><b>الدخول</b><a href="#portal">الطالب</a><a href="teacher.html">المعلّم</a><a href="index.html?home=1">تعلّم مجانًا</a></div>
+      <div><b>الدخول</b><a href="#portal">الطالب</a><a href="teacher.html">المعلّم</a><a href="hub.html">تعلّم مجانًا</a></div>
     </div>
     <div class="copy">© <span id="yr"></span> نتاجاتي للاختبارات الذكية وتقويم الأداء · الإصدار 3.5</div>
   </div></footer>
@@ -172,10 +164,12 @@
   <button class="btn primary lg" id="fsBack" style="margin-top:16px">متابعة الاختبار</button>
 </div></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="assets/config.js?v=4.1"></script>
+<script src="assets/auth.js?v=1"></script>
 <script src="assets/icons.js?v=4.1"></script>
 <script src="assets/common.js?v=4.1"></script>
 <script src="assets/calc.js?v=4.2"></script>
-<script src="assets/student.js?v=4.2"></script>
+<script src="assets/student.js?v=4.3"></script>
 </body>
 </html>

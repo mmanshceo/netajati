@@ -129,14 +129,21 @@
         await T.loadAll(); T.route(); } catch (e) { toast(e.message, true); }
     };
   }
-  function printCards(studs, sec) {
-    const url = new URL("students.html", location.href).href;
-    const html = `<div class="cards">${studs.map((s) => `<div class="lc"><div class="lt">نتاجاتي للاختبارات الذكية</div><b>${esc(s.full_name)}</b>
+  // بطاقات الدخول: لكل طالب رمز ربط لمرة واحدة يربط حسابه بسجله عند المعلّم
+  async function printCards(studs, sec) {
+    let items = [];
+    try { const r = await T.rpc("t_student_link_codes", { p_section: sec.id }); items = r.items || []; }
+    catch (e) { toast(e.message, true); return; }
+    const byId = {}; items.forEach((x) => (byId[x.id] = x));
+    const url = new URL("index.html", location.href).href.replace(/index\.html$/, "");
+    const html = `<div class="cards">${studs.map((s) => { const x = byId[s.id] || {}; return `<div class="lc"><div class="lt">نتاجاتي</div><b>${esc(s.full_name)}</b>
       <div>الشعبة: ${esc(sec.name)} · الرقم التسلسلي: ${s.serial_no}</div><div class="u">${esc(url)}</div>
-      <div class="hint">ادخل برقمك الوطني وتاريخ ميلادك${s.national_id && s.birth_date ? "" : " — <b>بياناتك غير مكتملة، راجع المعلّم</b>"}</div></div>`).join("")}</div>`;
+      ${x.linked ? '<div class="hint">✓ حسابك مربوط. ادخل ببريدك أو بحساب جوجل.</div>'
+        : `<div class="hint">١) أنشئ حساب «طالب» ببريدك أو بحساب جوجل. ٢) اكتب رمزك مرة واحدة:</div><div class="code">${esc(x.code || "—")}</div>`}</div>`; }).join("")}</div>`;
     T.printDoc("بطاقات الدخول — " + sec.name, html, "portrait",
       `.cards{display:grid;grid-template-columns:1fr 1fr;gap:6mm}.lc{border:1px dashed #555;border-radius:3mm;padding:4mm;font-size:10.5pt;line-height:1.7;break-inside:avoid}
-       .lc b{font-size:13pt;display:block}.lt{font-family:Tajawal,sans-serif;font-weight:700;color:#16325a}.u{direction:ltr;text-align:right;font-family:monospace;font-size:9.5pt}.hint{font-size:9pt;color:#444}`);
+       .lc b{font-size:13pt;display:block}.lt{font-family:Tajawal,sans-serif;font-weight:800;color:#06402a}.u{direction:ltr;text-align:right;font-family:monospace;font-size:9.5pt}.hint{font-size:9pt;color:#444}
+       .code{direction:ltr;text-align:center;font:800 18pt monospace;letter-spacing:.25em;border:1.5px solid #06402a;border-radius:2mm;padding:1mm;margin-top:1.5mm;color:#06402a}`);
   }
 
   // ================= ملف الطالب =================

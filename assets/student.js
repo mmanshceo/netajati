@@ -17,7 +17,12 @@
   function setToken(t) { TOKEN = t; try { t ? sessionStorage.setItem("nitajati_st_token", t) : sessionStorage.removeItem("nitajati_st_token"); } catch (e) {} }
   async function call(fn, args) {
     const r = await rpcFetch(fn, Object.assign({ p_token: TOKEN }, args || {}));
-    if (r && r.ok === false && r.code === "SESSION") { setToken(null); stopExam(); showSite(); throw new Error(r.error); }
+    if (r && r.ok === false && r.code === "SESSION") {
+      setToken(null);
+      const n = await sessionFromAccount().catch(() => ({ ok: false }));
+      if (n.ok) return rpcFetch(fn, Object.assign({}, args || {}, { p_token: TOKEN }));
+      stopExam(); showSite(); throw new Error(r.error);
+    }
     return r;
   }
 
@@ -32,52 +37,42 @@
     document.querySelectorAll(".reveal").forEach((el) => el.classList.add("in"));
   }
 
-  // ===================== الدخول =====================
-  (function fillDob() {
-    $("dobD").innerHTML = '<option value="">اليوم</option>' + Array.from({ length: 31 }, (_, i) => `<option>${i + 1}</option>`).join("");
-    $("dobM").innerHTML = '<option value="">الشهر</option>' + MONTHS.map((m, i) => `<option value="${i + 1}">${i + 1} · ${m}</option>`).join("");
-    const y = new Date().getFullYear();
-    let ys = ""; for (let k = y - 14; k >= y - 24; k--) ys += `<option>${k}</option>`;
-    $("dobY").innerHTML = '<option value="">السنة</option>' + ys;
-  })();
-  function nidUi() {
-    const v = $("nid").value; $("nidCount").textContent = v.length + "/10";
-    $("nidWrap").classList.toggle("full", v.length === 10); $("nid").classList.remove("bad");
-  }
-  $("nid").addEventListener("input", (e) => {
-    const v = digits(e.target.value).replace(/\D/g, "").slice(0, 10);
-    if (v !== e.target.value) e.target.value = v;
-    nidUi(); if (v.length === 10 && !$("dobD").value) $("dobD").focus();
-  });
-  try { const r = localStorage.getItem("nitajati_st_nid"); if (r) { $("nid").value = r; $("remember").checked = true; nidUi(); } } catch (e) {}
-
+  // ===================== الدخول بالحساب + الربط بالمعلّم =====================
   function loginErr(msg) {
     const err = $("loginErr"); err.innerHTML = ic("alert", "sm") + "<span>" + esc(msg) + "</span>"; err.classList.remove("hide");
     $("portal").classList.remove("shake"); void $("portal").offsetWidth; $("portal").classList.add("shake");
   }
+  // جلسة بوابة الطالب تُؤخذ من حسابه (بدل الرقم الوطني وتاريخ الميلاد)
+  async function sessionFromAccount() {
+    const r = await NA.rpc("student_session_from_auth");
+    if (r && r.ok) { setToken(r.token); return r; }
+    return r || { ok: false };
+  }
+  async function enter(name) {
+    $("wName").textContent = "أهلًا، " + firstName(name || "");
+    $("loginBox").classList.add("hide"); $("welcomeBox").classList.remove("hide");
+    await Promise.all([loadDash(true), new Promise((ok) => setTimeout(ok, 900))]);
+    show("vHome");
+  }
+  $("code").addEventListener("input", (e) => { const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8); if (v !== e.target.value) e.target.value = v; });
   $("loginForm").addEventListener("submit", async (e) => {
     e.preventDefault(); $("loginErr").classList.add("hide");
-    const nid = $("nid").value, d = $("dobD").value, m = $("dobM").value, y = $("dobY").value;
-    if (nid.length !== 10) { $("nid").classList.add("bad"); $("nid").focus(); return loginErr("الرقم الوطني يتكوّن من ١٠ أرقام."); }
-    if (!d || !m || !y) return loginErr("اختر يوم ميلادك وشهره وسنته.");
-    const b = $("loginBtn"); spin(b, true, "جارٍ التحقق…");
+    const code = $("code").value.trim();
+    if (code.length !== 8) { $("code").focus(); return loginErr("الرمز يتكوّن من ٨ خانات كما في بطاقتك."); }
+    const b = $("loginBtn"); spin(b, true, "جارٍ الربط…");
     try {
-      const dob = y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
-      const r = await rpcFetch("student_login", { p_nid: nid, p_dob: dob });
+      const r = await NA.rpc("student_link", { p_code: code });
       if (!r.ok) throw new Error(r.error);
-      try { $("remember").checked ? localStorage.setItem("nitajati_st_nid", nid) : localStorage.removeItem("nitajati_st_nid"); } catch (x) {}
-      setToken(r.token);
-      $("wName").textContent = "أهلًا، " + firstName(r.name);
-      $("loginBox").classList.add("hide"); $("welcomeBox").classList.remove("hide");
-      await Promise.all([loadDash(true), new Promise((ok) => setTimeout(ok, 900))]);
-      show("vHome");
+      const s = await sessionFromAccount();
+      if (!s.ok) throw new Error(s.error);
+      await enter(s.name);
     } catch (ex) { loginErr(ex.message); }
     finally { spin(b, false); }
   });
 
   $("logoutBtn").onclick = async () => {
     try { await rpcFetch("student_logout", { p_token: TOKEN }); } catch (e) {}
-    setToken(null); clearInterval(D.cdT); history.replaceState(null, "", location.pathname); showSite();
+    setToken(null); clearInterval(D.cdT); NA.signOut();
   };
   $("refreshBtn").onclick = () => loadDash().then(() => toast("تم التحديث"));
   $("homeLink").onclick = (e) => { e.preventDefault(); location.hash = ""; };
@@ -464,10 +459,10 @@
     const C = window.APP_CONFIG || {}, ph = String(C.CONTACT_PHONE || "").replace(/\D/g, ""), intl = ph.startsWith("0") ? "962" + ph.slice(1) : ph;
     const msg = encodeURIComponent("مرحبًا أستاذ، لا أستطيع الدخول إلى نتاجاتي.\nاسمي: \nشعبتي: \nالرسالة التي تظهر لي: ");
     openSheet(`<h3>${ic("help", "sm")} لا أستطيع الدخول</h3>
-      <ol class="hlist"><li><b>الرقم الوطني:</b> ١٠ أرقام كما في بطاقتك أو دفتر العائلة، دون مسافات.</li>
-        <li><b>تاريخ الميلاد:</b> اختر اليوم والشهر والسنة كما في شهادة ميلادك تمامًا.</li>
-        <li>إذا ظهر «لم نجد بياناتك» فمعلّمك لم يُدخل بياناتك بعد أو فيها خطأ — راسله ليصحّحها.</li>
-        <li>بعد عدة محاولات خاطئة يتوقف الدخول مؤقتًا لحمايتك؛ انتظر قليلًا ثم حاول.</li>
+      <ol class="hlist"><li><b>رمز الربط:</b> ٨ خانات من حروف وأرقام، تجده في البطاقة التي أعطاك إياها معلّمك.</li>
+        <li>تكتب الرمز <b>مرة واحدة فقط</b>؛ بعدها تدخل دائمًا ببريدك أو بحساب جوجل.</li>
+        <li>إذا ظهر «الرمز غير صحيح» فتأكّد من الحروف (لا يوجد حرف O ولا رقم 0)، أو اطلب من معلّمك بطاقة جديدة.</li>
+        <li>بعد عدة محاولات خاطئة يتوقف الربط مؤقتًا لحمايتك؛ انتظر ساعة ثم حاول.</li>
         <li>استخدم متصفحًا محدّثًا (Chrome أو Safari)، وتأكد من اتصال الإنترنت.</li></ol>
       <div class="row wrap" style="margin-top:14px">${intl ? `<a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/${intl}?text=${msg}">${ic("chat", "sm")}راسل معلّمك على واتساب</a>` : ""}
         ${C.WHATSAPP ? `<a class="btn outline" target="_blank" rel="noopener" href="${esc(C.WHATSAPP)}">قناة المنصة على واتساب</a>` : ""}</div>`);
@@ -1110,5 +1105,10 @@
   $("rBack").onclick = () => { location.hash = "#/results"; loadDash(); };
 
   // ===================== التشغيل =====================
-  if (TOKEN) loadDash().catch(() => showSite()); else showSite();
+  (async () => {
+    const a = await NA.guard(["student"]); if (!a) return;
+    if (TOKEN) { try { await loadDash(); return; } catch (e) { setToken(null); } }
+    const r = await sessionFromAccount().catch(() => ({ ok: false }));
+    if (r.ok) { await loadDash(true); show("vHome"); } else showSite();
+  })();
 })();

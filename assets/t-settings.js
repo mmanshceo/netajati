@@ -1,4 +1,4 @@
-// الإعدادات: بيانات المعلّم والرقم الوطني، المبحث وتقسيمة العلامة وقاعدة الاحتساب، الإشعارات، الحساب، النسخ الاحتياطي
+// الإعدادات: بيانات المعلّم، المبحث وتقسيمة العلامة وقاعدة الاحتساب، الإشعارات، الحساب، النسخ الاحتياطي
 (function () {
   const { esc, toast, openSheet, closeSheet, digits } = U, S = T.S;
 
@@ -13,12 +13,7 @@
           <label class="field"><span>المدرسة</span><input class="input" id="sSchool" value="${esc(me.school || "")}"></label>
           <label class="field"><span>المديرية</span><input class="input" id="sDir" value="${esc(me.directorate || "")}"></label>
           <label class="field"><span>الهاتف</span><input class="input" id="sPhone" dir="ltr" value="${esc(me.phone || "")}"></label></div></div>
-        <div class="card pad"><h3 style="font-size:16px;margin-bottom:14px">${ic("id", "sm")} الدخول بالرقم الوطني</h3>
-          <p class="tiny" style="margin-bottom:10px">بعد الربط تدخل برقمك الوطني ثم كلمة السر، دون كتابة البريد.</p>
-          <div class="row"><input class="input mono grow" id="sNid" inputmode="numeric" maxlength="10" dir="ltr" value="${esc(me.national_id || "")}" placeholder="٠٠٠٠٠٠٠٠٠٠" style="letter-spacing:.12em">
-            <button class="btn primary" id="sNidGo">ربط</button></div>
-          ${me.national_id ? '<div class="note ok" style="margin-top:10px">مربوط — يمكنك الدخول به الآن.</div>' : '<div class="note warn" style="margin-top:10px">لم يُربط بعد.</div>'}
-          <h3 style="font-size:16px;margin:20px 0 10px">${ic("key", "sm")} الحساب</h3><p class="tiny">${esc(email)}</p>
+        <div class="card pad"><h3 style="font-size:16px;margin:0 0 10px">${ic("key", "sm")} الحساب</h3><p class="tiny">${esc(email)}</p>
           <div class="row wrap" style="margin-top:8px"><button class="btn outline" id="sPass">تغيير كلمة السر</button><button class="btn outline" id="sSkin">${ic("palette", "sm")}المظهر</button></div></div>
         <div class="card pad"><h3 style="font-size:16px;margin-bottom:14px">${ic("award", "sm")} المبحث وتقسيمة العلامة</h3><div class="fields">
           <div class="fields two"><label class="field"><span>اسم المبحث</span><input class="input" id="sSubj" value="${esc(sj.name || "")}"></label><label class="field"><span>الصف</span><input class="input" id="sGrade" value="${esc(sj.grade_label || "")}"></label></div>
@@ -65,10 +60,6 @@
         try { await T.q(T.sb.from("subjects").update(u).eq("id", S.subject.id)); Object.assign(S.subject, u); T.brain.invalidate(); toast("حُفظ المبحث"); } catch (e) { toast(e.message, true); } }, 400); };
       ["sSubj", "sGrade", "sMax", "sP1", "sP2", "sP3"].forEach((id) => { el.querySelector("#" + id).oninput = cap; el.querySelector("#" + id).onchange = () => saveS(); });
       el.querySelectorAll("#sRule button").forEach((b) => (b.onclick = () => { el.querySelectorAll("#sRule button").forEach((z) => z.setAttribute("aria-pressed", z === b)); saveS({ outcome_rule: b.dataset.r }); }));
-      const nid = el.querySelector("#sNid"); nid.oninput = () => (nid.value = digits(nid.value).replace(/\D/g, "").slice(0, 10));
-      el.querySelector("#sNidGo").onclick = async () => {
-        try { const r = await T.rpc("t_set_my_nid", { p_nid: nid.value }); S.me.national_id = r.nid; try { localStorage.setItem("nitajati_t_nid", r.nid); } catch (e) {} toast("رُبط رقمك الوطني"); T.route(); } catch (e) { toast(e.message, true); }
-      };
       el.querySelector("#sSkin").onclick = U.skinPicker;
       el.querySelector("#sPass").onclick = () => {
         const b = openSheet(`<h3>تغيير كلمة السر</h3><label class="field"><span>كلمة السر الجديدة (٨ أحرف على الأقل)</span><input class="input" type="password" id="np" autocomplete="new-password" dir="ltr"></label>

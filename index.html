@@ -1,43 +1,412 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-skin="olive">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#3d4a22">
-<meta name="description" content="نتاجاتي — الثقافة المالية للصفوف 7–12: أوراق عمل واختبارات احترافية بنماذج متعددة، سجلات رسمية بنتاجات الكتاب، ملزمة لكل درس، وتدريب وتشخيص ذكي للطلبة.">
-<title>نتاجاتي — الثقافة المالية للصفوف 7–12</title>
+<meta name="theme-color" content="#06402a">
+<title>نتاجاتي — تسجيل الدخول</title>
+<meta name="description" content="نتاجاتي: كل ما يحتاجه المعلّم والطالب… في مكان واحد. سجلات النتاجات، والاختبارات الذكية، وتدريب الطالب.">
 <script>
-  // طلبة المدارس المشتركة (رمز QR لبطاقة الخروج، أو من سجّل دخوله سابقًا على هذا الجهاز) ← صفحة الطلبة
-  (function () { try { var h = location.hash || "", q = location.search || "";
-    if (q.indexOf("home") < 0 && (h.indexOf("#/go/") === 0 || h === "#portal" || localStorage.getItem("nitajati_st_nid"))) location.replace("students.html" + h); } catch (e) {} })();
+  // رابط بطاقة الخروج (QR) أو بوابة الطالب ← صفحة الطلبة
+  (function () { try { var h = location.hash || ""; if (h.indexOf("#/go/") === 0 || h === "#portal") location.replace("students.html" + h); } catch (e) {} })();
 </script>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="assets/icon.svg?v=4.1" type="image/svg+xml">
+<link rel="icon" href="assets/logo-icon.webp" type="image/webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/brand.css?v=4.1">
-<link rel="stylesheet" href="assets/learn.css?v=4.1">
+<style>
+:root{--fs:clamp(16px,calc(14.6px + .35vw),19px);--bg:#ede7dd;--card:#fffdf9;--panel:#06402a;--ink:#151a18;--sub:#5e6763;--line:#c3c9c6;--field:#ffffff;--brand:#06402a;--brand-ink:#06402a;--err:#b42318;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not(.m-light){--bg:#101513;--card:#18201c;--panel:#0b4a33;--ink:#eef1ef;--sub:#a3aca8;--line:#3a443f;--field:#121715;--brand:#2e7d5e;--brand-ink:#8dcba9;--err:#ff8a80;color-scheme:dark}}
+:root.m-dark{--bg:#101513;--card:#18201c;--panel:#0b4a33;--ink:#eef1ef;--sub:#a3aca8;--line:#3a443f;--field:#121715;--brand:#2e7d5e;--brand-ink:#8dcba9;--err:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{font-size:var(--fs)}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 Tajawal,"Noto Sans Arabic",Tahoma,sans-serif;overflow-x:clip;min-height:100vh}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
-  <header class="appbar"><div class="container">
-    <a class="brand" href="#" id="lnHome"><span data-logo></span><span class="wm"><b>نتاجاتي</b><span>الثقافة المالية · الصفوف 7–12</span></span></a>
-    <button class="btn outline sm hide" id="lnG" aria-label="تغيير الصف"></button>
-    <div class="who hide" id="lnWho"><b id="lnName">—</b><span class="pill" id="lnRole"></span></div>
-    <button class="iconbtn" id="lnSkin" title="المظهر" aria-label="تغيير المظهر"><i data-ic="palette"></i></button>
-  </div></header>
-  <main class="dash container" id="ln"></main>
-  <footer class="ln-foot"><div class="container">© <span id="lnYr"></span> نتاجاتي للاختبارات الذكية وتقويم الأداء — جميع الحقوق محفوظة. المحتوى مبني على كتب الثقافة المالية الصادرة عن المركز الوطني لتطوير المناهج.
-    <br><a href="teacher.html">دخول المدارس المشتركة</a> · <a href="https://wa.me/962777478595" target="_blank" rel="noopener">تواصل معنا</a></div></footer>
 
+<style>
+.top{max-width:1120px;margin:0 auto;padding:20px 20px 0;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ic{height:52px;width:auto;display:block}.ic-d{display:none}
+:root.m-dark .ic-l{display:none}:root.m-dark .ic-d{display:block}
+@media (prefers-color-scheme:dark){:root:not(.m-light) .ic-l{display:none}:root:not(.m-light) .ic-d{display:block}}
+.tools button{height:48px;min-width:48px;padding:0 12px;border:1px solid var(--line);background:var(--card);border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:6px}
+@media (max-width:760px){.ic{height:44px}#themeTxt{display:none}}
+</style>
+<header class="top">
+  <a href="index.html" aria-label="نتاجاتي"><img class="ic ic-l" src="assets/logo-icon.webp" alt="نتاجاتي"><img class="ic ic-d" src="assets/logo-icon-light.webp" alt="نتاجاتي"></a>
+  <div class="tools"><button id="theme" type="button" aria-label="تبديل الوضع"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span id="themeTxt">داكن</span></button></div>
+</header>
+
+<style>
+.wrap{max-width:1120px;margin:16px auto 24px;padding:0 20px}
+.card{position:relative;height:820px;border-radius:12px;background:var(--card);box-shadow:0 18px 50px rgba(20,30,25,.14);overflow:hidden}
+#art{position:absolute;inset:0;width:100%;height:100%;z-index:1;display:block;transition:opacity .35s}
+#art .fill{fill:var(--panel)}
+.side{position:absolute;z-index:2;top:0;bottom:0;width:38%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:40px 28px;text-align:center;transition:opacity .3s;pointer-events:none}
+.side.L{left:0}.side.R{right:0}
+.side img{width:min(170px,52%);height:auto;display:block}
+.side .wm{color:#f6f1e6;font-weight:800;font-size:3.4rem;line-height:1;margin-top:-6px}
+.side p{margin:0;color:#f6f1e6;font-weight:800;font-size:1.45rem;line-height:1.5;max-width:13em}
+.pane{position:absolute;z-index:2;top:0;bottom:0;width:44%;padding:40px 48px;display:flex;flex-direction:column;justify-content:center;gap:14px;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .3s,transform .3s,visibility 0s .3s}
+.pane>*{flex:none}
+.pane.on{opacity:1;visibility:visible;transform:none;transition:opacity .35s,transform .35s,visibility 0s}
+.pane[data-side=R]{right:0}.pane[data-side=L]{left:0}
+.busy{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:var(--card);font-weight:700;color:var(--brand-ink)}
+@media (max-width:760px){
+  .wrap{padding:0 12px}
+  .card{height:auto;min-height:980px}
+  .pane,.pane[data-side=R],.pane[data-side=L]{width:auto;left:0;right:0;top:285px;bottom:auto;padding:12px 20px 28px;justify-content:flex-start}
+  .side,.side.L,.side.R{left:0;right:0;width:auto;bottom:auto;height:240px;padding:14px 16px 26px;gap:10px}
+  .side img{width:72px}
+  .side .wm{font-size:2rem}
+  .side p{font-size:1.05rem}
+}
+h1{margin:0;font-size:1.85rem;line-height:1.2;font-weight:800}
+.sub{margin:-6px 0 4px;color:var(--sub)}
+label{display:block;font-weight:700;margin-bottom:6px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.field{display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--field)}
+.field:focus-within{border-color:var(--brand)}
+.field input{flex:1;border:0;outline:0;background:transparent;font-size:1rem;height:100%}
+.field svg{flex:none;color:var(--sub)}
+.code input{letter-spacing:.5em;text-align:center;font-weight:700;font-size:1.3rem}
+.eye{border:0;background:none;padding:6px;cursor:pointer;color:var(--sub);display:flex}
+.link{color:var(--brand-ink);background:none;border:0;padding:0;cursor:pointer;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+.link:disabled{color:var(--sub);text-decoration:none;cursor:default}
+.main{height:52px;border:0;border-radius:8px;background:var(--brand);color:#fff;font-weight:700;cursor:pointer}
+.main:hover{filter:brightness(1.08)}.main:disabled{opacity:.6;cursor:wait}
+.or{display:flex;align-items:center;gap:12px;color:var(--sub);font-size:.85rem}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.gbtn{height:52px;border:1px solid var(--line);border-radius:8px;background:var(--field);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700}
+.switch{text-align:center;color:var(--sub);font-size:.9rem;margin:0}
+.roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:10px;background:color-mix(in srgb,var(--line) 45%,transparent)}
+.roles label{margin:0;font-weight:500}
+.roles input{position:absolute;opacity:0;pointer-events:none}
+.roles span{display:flex;height:46px;align-items:center;justify-content:center;border-radius:7px;cursor:pointer;color:var(--sub)}
+.roles input:checked+span{background:var(--card);color:var(--brand-ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.roles input:focus-visible+span{outline:3px solid var(--brand)}
+.msg{min-height:1.3em;margin:0;font-size:.9rem;color:var(--brand-ink);text-align:center}
+.msg.bad{color:var(--err);font-weight:700}
+.legal{text-align:center;color:var(--sub);font-size:.8rem;margin:0 auto 28px;padding:0 20px}
+.legal a{color:inherit}
+</style>
+<main class="wrap">
+<section class="card" id="card">
+  <svg id="art" aria-hidden="true"><defs><clipPath id="clip"><path id="wave"/></clipPath></defs><g clip-path="url(#clip)"><rect class="fill" x="0" y="0" width="100%" height="100%"/></g></svg>
+  <div class="side L" id="side" style="opacity:0"><img src="assets/logo-symbol-light.webp" alt=""><b class="wm">نتاجاتي</b><p>كل ما يحتاجه المعلّم والطالب… في مكان واحد</p></div>
+
+  <form class="pane" id="login" data-side="R" novalidate>
+    <h1>أهلًا بك</h1>
+    <p class="sub">سجّل الدخول لمتابعة عملك</p>
+    <div><label for="lEmail">البريد الإلكتروني</label>
+      <div class="field"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><input id="lEmail" type="email" placeholder="name@example.com" dir="ltr" autocomplete="email" required></div></div>
+    <div><div class="row"><label for="lPass">كلمة المرور</label><button class="link" type="button" data-go="forgot">نسيت كلمة المرور؟</button></div>
+      <div class="field"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><input id="lPass" type="password" placeholder="••••••••" dir="ltr" autocomplete="current-password" required><button class="eye" type="button" data-eye="lPass" aria-label="إظهار كلمة المرور"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+    <button class="main" type="submit">دخول</button>
+    <p class="msg" role="alert"></p>
+    <div class="or">أو</div>
+    <button class="gbtn" type="button" data-google></button>
+    <p class="switch">ما عندك حساب؟ <button class="link" type="button" data-go="signup">أنشئ حسابًا</button></p>
+  </form>
+
+  <form class="pane" id="signup" data-side="L" novalidate>
+    <h1>حساب جديد</h1>
+    <p class="sub">أنشئ حسابك خلال دقيقة</p>
+    <div><label>أنا</label>
+      <div class="roles"><label><input type="radio" name="sRole" value="teacher" checked><span>معلم</span></label><label><input type="radio" name="sRole" value="student"><span>طالب</span></label><label><input type="radio" name="sRole" value="parent"><span>ولي أمر</span></label></div></div>
+    <div><label for="sName">الاسم</label>
+      <div class="field"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><input id="sName" type="text" placeholder="اسمك كما تحب أن يظهر" autocomplete="name" maxlength="60" required></div></div>
+    <div><label for="sEmail">البريد الإلكتروني</label>
+      <div class="field"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><input id="sEmail" type="email" placeholder="name@example.com" dir="ltr" autocomplete="email" required></div></div>
+    <div><label for="sPass">كلمة المرور</label>
+      <div class="field"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><input id="sPass" type="password" placeholder="8 أحرف على الأقل" autocomplete="new-password" required><button class="eye" type="button" data-eye="sPass" aria-label="إظهار كلمة المرور"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+    <button class="main" type="submit">إنشاء الحساب</button>
+    <p class="msg" role="alert"></p>
+    <div class="or">أو</div>
+    <button class="gbtn" type="button" data-google></button>
+    <p class="switch">عندك حساب؟ <button class="link" type="button" data-go="login">سجّل الدخول</button></p>
+  </form>
+
+  <form class="pane" id="verify" data-side="L" novalidate>
+    <h1>أكّد بريدك</h1>
+    <p class="sub">أرسلنا رمزًا إلى <b id="vEmail" dir="ltr"></b>. اكتبه هنا لتفعيل حسابك.</p>
+    <div><label for="vCode">رمز التأكيد</label><div class="field code"><input id="vCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" dir="ltr" required></div></div>
+    <button class="main" type="submit">تأكيد</button>
+    <p class="msg" role="alert"></p>
+    <p class="switch">ما وصلك؟ تأكّد من مجلد الرسائل غير المرغوبة، أو <button class="link" type="button" id="vResend">أرسل الرمز مرة ثانية</button></p>
+    <p class="switch"><button class="link" type="button" data-go="signup">رجوع</button></p>
+  </form>
+
+  <form class="pane" id="forgot" data-side="R" novalidate>
+    <h1>نسيت كلمة المرور؟</h1>
+    <p class="sub">اكتب بريدك، وسنرسل لك رمزًا لتعيين كلمة مرور جديدة.</p>
+    <div><label for="fEmail">البريد الإلكتروني</label>
+      <div class="field"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><input id="fEmail" type="email" placeholder="name@example.com" dir="ltr" autocomplete="email" required></div></div>
+    <button class="main" type="submit">أرسل الرمز</button>
+    <p class="msg" role="alert"></p>
+    <p class="switch"><button class="link" type="button" data-go="login">رجوع لتسجيل الدخول</button></p>
+  </form>
+
+  <form class="pane" id="reset" data-side="R" novalidate>
+    <h1>كلمة مرور جديدة</h1>
+    <p class="sub">إذا كان البريد مسجّلًا عندنا فقد وصلك رمز. اكتبه مع كلمة المرور الجديدة.</p>
+    <div><label for="rCode">الرمز</label><div class="field code"><input id="rCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" dir="ltr" required></div></div>
+    <div><label for="rPass">كلمة المرور الجديدة</label>
+      <div class="field"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><input id="rPass" type="password" placeholder="8 أحرف على الأقل" autocomplete="new-password" required><button class="eye" type="button" data-eye="rPass" aria-label="إظهار كلمة المرور"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+    <button class="main" type="submit">حفظ والدخول</button>
+    <p class="msg" role="alert"></p>
+    <p class="switch"><button class="link" type="button" data-go="forgot">رجوع</button></p>
+  </form>
+
+  <form class="pane" id="role" data-side="R" novalidate>
+    <h1>خطوة أخيرة</h1>
+    <p class="sub">اختر نوع حسابك. لا يمكن تغييره لاحقًا.</p>
+    <div class="roles"><label><input type="radio" name="gRole" value="teacher" checked><span>معلم</span></label><label><input type="radio" name="gRole" value="student"><span>طالب</span></label><label><input type="radio" name="gRole" value="parent"><span>ولي أمر</span></label></div>
+    <button class="main" type="submit">متابعة</button>
+    <p class="msg" role="alert"></p>
+    <p class="switch"><button class="link" type="button" id="roleOut">الخروج من هذا الحساب</button></p>
+  </form>
+
+  <div class="busy hide" id="busy">جارٍ الدخول…</div>
+</section>
+</main>
+<p class="legal">© <span id="yr"></span> نتاجاتي · بالدخول فإنك توافق على الشروط وسياسة الخصوصية · <a href="https://wa.me/962777478595" target="_blank" rel="noopener">تواصل معنا</a></p>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="assets/config.js?v=4.1"></script>
-<script src="assets/icons.js?v=4.1"></script>
-<script src="assets/common.js?v=4.1"></script>
-<script src="assets/print-pro.js?v=4.1"></script>
-<script src="assets/booklet.js?v=4.1"></script>
-<script src="assets/learn-records.js?v=4.1"></script>
-<script src="assets/calc.js?v=4.2"></script>
-<script src="assets/learn.js?v=4.2"></script>
+<script src="assets/auth.js?v=1"></script>
+<script>
+{
+const $ = (s) => document.querySelector(s), sb = NA.sb;
+const svg = $("#art"), wave = $("#wave"), side = $("#side"), card = $("#card");
+$("#yr").textContent = new Date().getFullYear();
+const BASE = location.origin + location.pathname;
+const G_ICON = '<svg width="22" height="22" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53" fill="#EA4335"/></svg>';
+document.querySelectorAll("[data-google]").forEach((b) => (b.innerHTML = G_ICON + "<span>المتابعة بحساب جوجل</span>"));
+
+/* ---------- رسائل الأخطاء بالعربي ---------- */
+function arabic(e) {
+  const m = String((e && e.message) || e || "");
+  if (/Invalid login credentials/i.test(m)) return "البريد أو كلمة المرور غير صحيحة.";
+  if (/Email not confirmed/i.test(m)) return "لم يُؤكَّد بريدك بعد.";
+  if (/already registered|already been registered/i.test(m)) return "هذا البريد مسجّل مسبقًا. سجّل الدخول به.";
+  if (/Password should be|at least 8|weak/i.test(m)) return "كلمة المرور ضعيفة. استعمل 8 أحرف على الأقل، مع أرقام وحروف.";
+  if (/(expired|invalid).*(otp|token)|Token has expired|otp/i.test(m)) return "الرمز غير صحيح أو انتهت صلاحيته. اطلب رمزًا جديدًا.";
+  if (/rate limit|security purposes|too many/i.test(m)) return "محاولات كثيرة. انتظر دقيقة ثم حاول مرة ثانية.";
+  if (/valid email|invalid format|email address/i.test(m)) return "اكتب بريدًا إلكترونيًا صحيحًا.";
+  if (/Failed to fetch|NetworkError|network/i.test(m)) return "تعذّر الاتصال. تأكّد من الإنترنت ثم حاول مرة ثانية.";
+  if (/provider is not enabled|Unsupported provider/i.test(m)) return "الدخول بجوجل غير مفعّل بعد. استعمل البريد الإلكتروني الآن.";
+  return m || "حدث خطأ غير متوقع. حاول مرة ثانية.";
+}
+const msg = (pane, t, bad) => { const p = $("#" + pane + " .msg"); p.textContent = t || ""; p.classList.toggle("bad", !!bad); };
+const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+async function working(form, fn) {
+  const b = form.querySelector(".main"); b.disabled = true;
+  try { await fn(); } finally { b.disabled = false; }
+}
+
+/* ---------- الموجة: شريط بين حافتين متموّجتين ---------- */
+const N = 56, TAU = Math.PI * 2, SS = [...Array(N + 1)].map((_, i) => i / N);
+const Rd = (y) => .47 + .06 * Math.sin(TAU * 1.15 * y + .6) + .02 * Math.sin(TAU * 2.3 * y);
+const Tm = (x) => .27 + .025 * Math.sin(TAU * 1.2 * x + .5);
+let cur = null, panel = "L", busy = false, W = 0, H = 0;
+const mobile = () => innerWidth <= 760;
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const ease = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const lerp = (a, b, t) => a + (b - a) * t;
+const rest = () => mobile() ? { l: SS.map(() => -.06), r: SS.map(Tm) }
+  : panel === "L" ? { l: SS.map(() => -.06), r: SS.map(Rd) } : { l: SS.map((y) => 1 - Rd(y)), r: SS.map(() => 1.06) };
+function draw(e) {
+  const v = mobile(), P = (d, k) => (v ? `${(k * W).toFixed(1)},${(d * H).toFixed(1)}` : `${(d * W).toFixed(1)},${(k * H).toFixed(1)}`);
+  let p = "M" + P(e.r[0], 0);
+  for (let i = 1; i <= N; i++) p += " L" + P(e.r[i], SS[i]);
+  for (let i = N; i >= 0; i--) p += " L" + P(e.l[i], SS[i]);
+  wave.setAttribute("d", p + " Z");
+}
+function travel(t) {
+  const a = ease(clamp(t / .78)), b = ease(clamp((t - .22) / .78)), A = .15 * Math.sin(Math.PI * t), l = [], r = [];
+  SS.forEach((y) => {
+    const rr = lerp(Rd(y), 1.06, a) + A * Math.sin(TAU * 1.1 * y - TAU * 1.5 * t);
+    const ll = lerp(-.06, 1 - Rd(y), b) + A * .9 * Math.sin(TAU * 1.1 * y - TAU * 1.5 * t - .9);
+    r.push(rr); l.push(Math.min(ll, rr));
+  });
+  return { l, r };
+}
+const mirror = (e) => ({ l: e.r.map((x) => 1 - x), r: e.l.map((x) => 1 - x) });
+function sweep(t) { const p = Math.sin(Math.PI * t), A = .1 * p; return { l: SS.map(() => -.06), r: SS.map((x) => lerp(Tm(x), 1.06, ease(p)) + A * Math.sin(TAU * 1.1 * x - TAU * 1.5 * t)) }; }
+function intro(t) { const A = .12 * Math.sin(Math.PI * t), e = ease(t); return { l: SS.map(() => -.06), r: SS.map((y) => lerp(1.06, mobile() ? Tm(y) : Rd(y), e) + A * Math.sin(TAU * 1.1 * y + TAU * 1.5 * t)) }; }
+function place() { side.classList.toggle("L", panel === "L"); side.classList.toggle("R", panel !== "L"); }
+function size() { W = card.clientWidth; H = card.clientHeight; svg.setAttribute("viewBox", `0 0 ${W} ${H}`); if (!busy) { place(); draw(rest()); } }
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+function run(fn, ms, onT) {
+  return new Promise((res) => {
+    if (still()) { onT && onT(1); return res(); }
+    const t0 = performance.now();
+    const step = (now) => { const t = Math.min(1, (now - t0) / ms); draw(fn(t)); onT && onT(t); t < 1 ? requestAnimationFrame(step) : res(); };
+    requestAnimationFrame(step);
+  });
+}
+const panelFor = (id) => ($("#" + id).dataset.side === "R" ? "L" : "R");
+
+/* الانتقال بين الشاشات: إذا تغيّرت الجهة تمشي الموجة، وإلا تتبدّل الشاشة بهدوء */
+async function to(id) {
+  if (busy || id === cur) return;
+  const next = $("#" + id), from = cur && $("#" + cur), np = panelFor(id), m = mobile();
+  msg(id, "");
+  if (!from || np === panel) {
+    if (from) { from.classList.remove("on"); await wait(still() ? 0 : 200); }
+    cur = id; next.classList.add("on"); focusFirst(next); return;
+  }
+  busy = true;
+  from.classList.remove("on"); side.style.opacity = 0;
+  if (!still()) await wait(m ? 120 : 230);
+  if (m) {
+    let sw = false;
+    await run(sweep, 900, (t) => { if (!sw && t > .5) { sw = true; cur = id; next.classList.add("on"); } });
+  } else {
+    await run((t) => (np === "R" ? travel(t) : mirror(travel(t))), 780);
+  }
+  panel = np; place(); cur = id; next.classList.add("on");
+  draw(rest()); side.style.opacity = 1;
+  await wait(still() ? 0 : 280); busy = false; focusFirst(next);
+}
+function focusFirst(p) { const f = p.querySelector("input:not([type=radio])"); if (f && !mobile()) f.focus({ preventScroll: true }); }
+
+document.addEventListener("click", (e) => {
+  const g = e.target.closest("[data-go]"); if (g) to(g.dataset.go);
+  const eye = e.target.closest("[data-eye]"); if (eye) { const i = $("#" + eye.dataset.eye); i.type = i.type === "password" ? "text" : "password"; }
+  const gg = e.target.closest("[data-google]"); if (gg) google();
+});
+
+/* ---------- بعد الدخول: حدّد الدور ثم انتقل لصفحته ---------- */
+function pending(v) { try { if (v === undefined) return localStorage.getItem("nitajati_pending_role"); v ? localStorage.setItem("nitajati_pending_role", v) : localStorage.removeItem("nitajati_pending_role"); } catch (e) {} }
+async function finish() {
+  $("#busy").classList.remove("hide");
+  try {
+    let a = await NA.account();
+    if (!a) { $("#busy").classList.add("hide"); return false; }
+    if (!a.role) {
+      const pr = pending();
+      if (pr) { await NA.rpc("set_my_role", { p_role: pr }); a = await NA.account(); }
+    }
+    pending(null);
+    if (!a.role) { $("#busy").classList.add("hide"); await to("role"); return true; }
+    location.replace(NA.home(a)); return true;
+  } catch (e) { $("#busy").classList.add("hide"); msg(cur || "login", arabic(e), true); return false; }
+}
+
+/* ---------- تسجيل الدخول ---------- */
+let pendingEmail = "";
+$("#login").addEventListener("submit", (e) => { e.preventDefault(); working(e.target, async () => {
+  const email = $("#lEmail").value.trim(), password = $("#lPass").value;
+  if (!isEmail(email)) return msg("login", "اكتب بريدًا إلكترونيًا صحيحًا.", true);
+  if (!password) return msg("login", "اكتب كلمة المرور.", true);
+  msg("login", "");
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) {
+    if (/Email not confirmed/i.test(error.message)) { pendingEmail = email; await sb.auth.resend({ type: "signup", email }).catch(() => {}); $("#vEmail").textContent = email; return to("verify"); }
+    return msg("login", arabic(error), true);
+  }
+  await finish();
+}); });
+
+/* ---------- حساب جديد ---------- */
+$("#signup").addEventListener("submit", (e) => { e.preventDefault(); working(e.target, async () => {
+  const role = (document.querySelector("input[name=sRole]:checked") || {}).value || "teacher";
+  const full_name = $("#sName").value.trim(), email = $("#sEmail").value.trim(), password = $("#sPass").value;
+  if (full_name.length < 3) return msg("signup", "اكتب اسمك (3 أحرف على الأقل).", true);
+  if (!isEmail(email)) return msg("signup", "اكتب بريدًا إلكترونيًا صحيحًا.", true);
+  if (password.length < 8) return msg("signup", "كلمة المرور 8 أحرف على الأقل.", true);
+  msg("signup", "");
+  const { data, error } = await sb.auth.signUp({ email, password, options: { data: { role, full_name }, emailRedirectTo: BASE } });
+  if (error) return msg("signup", arabic(error), true);
+  if (data.session) return finish();
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) return msg("signup", "هذا البريد مسجّل مسبقًا. سجّل الدخول به.", true);
+  pendingEmail = email; $("#vEmail").textContent = email; $("#vCode").value = ""; to("verify");
+}); });
+
+/* ---------- تأكيد البريد بالرمز ---------- */
+$("#verify").addEventListener("submit", (e) => { e.preventDefault(); working(e.target, async () => {
+  const token = $("#vCode").value.replace(/\D/g, "");
+  if (token.length < 6) return msg("verify", "اكتب الرمز كاملًا كما وصلك.", true);
+  const { error } = await sb.auth.verifyOtp({ email: pendingEmail, token, type: "signup" });
+  if (error) return msg("verify", arabic(error), true);
+  await finish();
+}); });
+let cool = 0;
+$("#vResend").onclick = async () => {
+  if (cool > Date.now()) return;
+  const b = $("#vResend"); b.disabled = true; cool = Date.now() + 60000;
+  const { error } = await sb.auth.resend({ type: "signup", email: pendingEmail });
+  msg("verify", error ? arabic(error) : "أرسلنا رمزًا جديدًا.", !!error);
+  setTimeout(() => (b.disabled = false), 60000);
+};
+
+/* ---------- نسيت كلمة المرور ---------- */
+$("#forgot").addEventListener("submit", (e) => { e.preventDefault(); working(e.target, async () => {
+  const email = $("#fEmail").value.trim();
+  if (!isEmail(email)) return msg("forgot", "اكتب بريدًا إلكترونيًا صحيحًا.", true);
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: BASE });
+  if (error) return msg("forgot", arabic(error), true);
+  pendingEmail = email; $("#rCode").value = ""; $("#rPass").value = ""; to("reset");
+}); });
+$("#reset").addEventListener("submit", (e) => { e.preventDefault(); working(e.target, async () => {
+  const token = $("#rCode").value.replace(/\D/g, ""), password = $("#rPass").value;
+  if (token.length < 6) return msg("reset", "اكتب الرمز كاملًا كما وصلك.", true);
+  if (password.length < 8) return msg("reset", "كلمة المرور 8 أحرف على الأقل.", true);
+  const v = await sb.auth.verifyOtp({ email: pendingEmail, token, type: "recovery" });
+  if (v.error) return msg("reset", arabic(v.error), true);
+  const u = await sb.auth.updateUser({ password });
+  if (u.error) return msg("reset", arabic(u.error), true);
+  await finish();
+}); });
+
+/* ---------- جوجل ---------- */
+async function google() {
+  // من شاشة الحساب الجديد نحفظ الدور المختار ليُطبَّق بعد الرجوع من جوجل
+  pending(cur === "signup" ? ((document.querySelector("input[name=sRole]:checked") || {}).value || null) : null);
+  const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: BASE, queryParams: { prompt: "select_account" } } });
+  if (error) msg(cur || "login", arabic(error), true);
+}
+
+/* ---------- اختيار الدور لأول دخول بجوجل ---------- */
+$("#role").addEventListener("submit", (e) => { e.preventDefault(); working(e.target, async () => {
+  const r = (document.querySelector("input[name=gRole]:checked") || {}).value;
+  try { const x = await NA.rpc("set_my_role", { p_role: r }); if (!x.ok) return msg("role", x.error, true); await finish(); }
+  catch (ex) { msg("role", arabic(ex), true); }
+}); });
+$("#roleOut").onclick = () => NA.signOut();
+
+/* ---------- الوضع الفاتح/الداكن ---------- */
+const root = document.documentElement;
+let pick = null; try { pick = localStorage.getItem("mode"); } catch (_) {}
+const isDark = () => (pick ? pick === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
+const applyMode = () => { root.classList.toggle("m-dark", pick === "dark"); root.classList.toggle("m-light", pick === "light"); $("#themeTxt").textContent = isDark() ? "فاتح" : "داكن"; };
+$("#theme").onclick = () => { pick = isDark() ? "light" : "dark"; try { localStorage.setItem("mode", pick); } catch (_) {} applyMode(); };
+applyMode();
+
+/* ---------- البداية ---------- */
+const ro = new ResizeObserver(size); ro.observe(card);
+W = card.clientWidth; H = card.clientHeight; svg.setAttribute("viewBox", `0 0 ${W} ${H}`); place();
+(async () => {
+  const q = new URLSearchParams(location.search + "&" + location.hash.replace(/^#/, ""));
+  const oauthErr = q.get("error_description");
+  if (await NA.session().catch(() => null)) { if (await finish()) { draw(rest()); side.style.opacity = 1; return; } }
+  busy = true;
+  await run(intro, 900);
+  side.style.opacity = 1; busy = false; size();
+  cur = null; await to("login");
+  if (oauthErr) msg("login", "تعذّر الدخول بجوجل: " + oauthErr, true);
+})();
+}
+</script>
 </body>
 </html>

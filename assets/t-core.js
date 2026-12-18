@@ -262,7 +262,7 @@
     $("sideScrim").onclick = () => toggleSide(false);
     $("sideNav").addEventListener("click", (e) => { if (e.target.closest("a")) toggleSide(false); });
     $("skinBtn").onclick = U.skinPicker;
-    $("outBtn").onclick = async () => { await sb.auth.signOut(); location.hash = ""; location.reload(); };
+    $("outBtn").onclick = async () => { await sb.auth.signOut(); location.replace("index.html"); };
     $("searchBtn").onclick = openSearch;
     document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openSearch(); } });
     $("secPick").onchange = (e) => { S.sec = e.target.value; try { localStorage.setItem("nitajati_t_sec", S.sec); } catch (x) {} route(); };
@@ -337,66 +337,8 @@
 
   // ---------- الدخول ----------
   const LG = { nid: "" };
-  function lErr(msg) {
-    const e = $("loginErr");
-    if (!msg) { e.classList.add("hide"); return; }
-    e.innerHTML = ic("alert", "sm") + "<span>" + esc(msg) + "</span>"; e.classList.remove("hide");
-    $("portal").classList.remove("shake"); void $("portal").offsetWidth; $("portal").classList.add("shake");
-  }
-  function lShow(which) {
-    ["tStep1", "tStep2", "loginForm"].forEach((k) => $(k).classList.toggle("hide", k !== which)); lErr("");
-    setTimeout(() => { const f = { tStep1: "tNid", tStep2: "tPass", loginForm: "email" }[which]; if ($(f)) $(f).focus(); }, 60);
-  }
-  function wireLogin(onIn) {
-    const nidUi = () => { const v = $("tNid").value; $("tNidCount").textContent = v.length + "/10"; $("tNidWrap").classList.toggle("full", v.length === 10); };
-    $("tNid").addEventListener("input", (e) => { const v = digits(e.target.value).replace(/\D/g, "").slice(0, 10); if (v !== e.target.value) e.target.value = v; nidUi(); });
-    try { const r = localStorage.getItem("nitajati_t_nid"); if (r) { $("tNid").value = r; nidUi(); } } catch (e) {}
-    $("toEmail").onclick = (e) => { e.preventDefault(); lShow("loginForm"); };
-    $("toNid").onclick = (e) => { e.preventDefault(); lShow("tStep1"); };
-    $("tBack").onclick = () => lShow("tStep1");
-    $("tEye").onclick = () => { const p = $("tPass"); p.type = p.type === "password" ? "text" : "password"; $("tEye").innerHTML = ic(p.type === "password" ? "eye" : "eyeoff"); };
-    $("skinBtnL").onclick = U.skinPicker;
-    $("tStep1").addEventListener("submit", async (e) => {
-      e.preventDefault(); lErr("");
-      const nid = $("tNid").value;
-      if (nid.length !== 10) return lErr("الرقم الوطني يتكوّن من ١٠ أرقام.");
-      const b = $("tNext"); U.spin(b, true, "جارٍ التعرّف…");
-      try {
-        const r = await U.rpcFetch("teacher_hello", { p_nid: nid });
-        if (!r.ok) return lErr(r.code === "NOT_FOUND" ? r.error + " ادخل بالبريد مرة واحدة، ثم اربط رقمك الوطني من الإعدادات." : r.error);
-        LG.nid = nid; $("tUser").value = nid;
-        $("tHello").textContent = "أهلًا، الأستاذ " + U.firstName(r.name);
-        $("tSchool").textContent = r.school || r.name || "";
-        $("tAv").textContent = U.firstName(r.name).slice(0, 1);
-        lShow("tStep2");
-      } catch (ex) { lErr(ex.message); } finally { U.spin(b, false); }
-    });
-    $("tStep2").addEventListener("submit", async (e) => {
-      e.preventDefault(); lErr("");
-      if (!$("tPass").value) return lErr("اكتب كلمة السر.");
-      const b = $("tGo"); U.spin(b, true, "جارٍ الدخول…");
-      try {
-        const res = await fetch(C.SUPABASE_URL + "/functions/v1/teacher-login", {
-          method: "POST", headers: { apikey: C.SUPABASE_KEY, "Content-Type": "application/json" },
-          body: JSON.stringify({ nid: LG.nid, password: $("tPass").value })
-        });
-        const r = await res.json().catch(() => ({ ok: false, error: "تعذّر الاتصال بالخادم." }));
-        if (!r.ok) { $("tPass").select(); return lErr(r.error || "تعذّر الدخول."); }
-        const { error } = await sb.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token });
-        if (error) return lErr("تعذّر بدء الجلسة: " + error.message);
-        try { localStorage.setItem("nitajati_t_nid", LG.nid); } catch (x) {}
-        onIn();
-      } catch (ex) { lErr("تعذّر الاتصال بالخادم. تحقّق من الإنترنت."); } finally { U.spin(b, false); }
-    });
-    $("loginForm").addEventListener("submit", async (e) => {
-      e.preventDefault(); lErr("");
-      const b = $("loginBtn"); U.spin(b, true, "جارٍ الدخول…");
-      const r = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pass").value });
-      U.spin(b, false);
-      if (r.error) return lErr("تعذّر الدخول — تأكد من البريد وكلمة السر.");
-      onIn();
-    });
-  }
+  // الدخول صار من صفحة الدخول الموحّدة (index.html)
+  function wireLogin() {}
 
   window.T = { loadAsks, loadPhotoPending, loadPhotos, av, avBox, sb, S, LV, LVD, KIND, TIER, CATN, exTitle, exKind, numberExams, loadTiers, tierOf, toolSeq, mLabel, STATE, ATT, AR_M, rpc, q, all, guard, today, fmtD, nf, opt, empty, parseTSV, parseDate, loadScript, XLSX_URL,
     loadAll, loadQuestions, refreshExams, sec, secName, studentsOf, semUnits, outcomesOfUnits, toolName, W,

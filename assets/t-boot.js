@@ -9,7 +9,7 @@
     try { await T.loadAll(); }
     catch (e) {
       $("view").innerHTML = T.empty("alert", "تعذّر تحميل البيانات", U.esc(e.message), '<button class="btn primary" style="margin-top:12px" onclick="location.reload()">إعادة المحاولة</button>');
-      if (/JWT|session|auth/i.test(e.message)) { await T.sb.auth.signOut(); location.reload(); }
+      if (/JWT|session|auth/i.test(e.message)) { await T.sb.auth.signOut(); location.replace("index.html"); }
       return;
     }
     if (!location.hash) location.hash = "#dash";
@@ -17,7 +17,14 @@
   }
   window.addEventListener("hashchange", () => T.route());
   T.wireLogin(boot);
-  T.sb.auth.getSession().then(({ data }) => { if (data.session) boot(); else $("vLogin").classList.remove("hide"); });
+  // بدون جلسة أو بحساب غير معلّم ← صفحة الدخول أو صفحة صاحب الحساب
+  T.sb.auth.getSession().then(async ({ data }) => {
+    if (!data.session) return location.replace("index.html");
+    const r = await T.sb.rpc("my_account");
+    const a = r.data || {};
+    if (a.role !== "teacher") return location.replace(a.role === "student" ? "students.html" : a.role ? "hub.html" : "index.html");
+    boot();
+  });
   // تحديث صامت للبيانات كل ٣ دقائق إن كانت الصفحة ظاهرة (مثلًا بعد تسليم الطلبة)
   setInterval(async () => {
     if (document.hidden || !T.S.ready || ["grid", "marks", "people", "settings"].includes(T.S.cur) || document.querySelector(".sheet.on")) return;
