@@ -71,9 +71,12 @@
     let lastErr;
     for (let i = 0; i <= tries; i++) {
       try {
+        const hd = { apikey: C.SUPABASE_KEY, "Content-Type": "application/json", Accept: "application/json" };
+        // إن كان المستخدم مسجّلًا نرسل توكنه، فيعرف الخادم صاحب الحساب (الاشتراكات والمحتوى المدفوع)
+        try { if (window.NA && NA.sb) { const s = (await NA.sb.auth.getSession()).data.session; if (s) hd.Authorization = "Bearer " + s.access_token; } } catch (e) {}
         const r = await fetch(C.SUPABASE_URL + "/rest/v1/rpc/" + fn, {
           method: "POST",
-          headers: { apikey: C.SUPABASE_KEY, "Content-Type": "application/json", Accept: "application/json" },
+          headers: hd,
           body: JSON.stringify(args || {})
         });
         const txt = await r.text();

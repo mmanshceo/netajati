@@ -1,5 +1,5 @@
 // «ملزمة الدرس»: عرض بصري لتلخيص الدرس (بطاقات، مخططات، خرائط ذهنية، مقارنات، جداول) على الشاشة وفي الطباعة A4
-// البيانات من pub/g<الصف>/B<الرمز>.json — تبقى مقروءة عند الطباعة بالأبيض والأسود (حدود وأيقونات لا ألوان فقط)
+// البيانات تأتي من الخادم (lesson_booklet / booklet_print) — تبقى مقروءة عند الطباعة بالأبيض والأسود (حدود وأيقونات لا ألوان
 (function () {
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const P = window.ICON_PATHS || {};
@@ -111,7 +111,8 @@
 
   // طباعة ملزمة كاملة (غلاف + فهرس + الدروس + إجابات «أختبر نفسي») — locked: معاينة بعلامة مائية دون طباعة
   function print(items, ctx, locked) {
-    const w = window.open("", "_blank"); if (!w) { window.U && U.toast("اسمح للمتصفح بفتح نافذة جديدة للطباعة", true); return null; }
+    const w = ctx.win || window.open("", "_blank"); if (!w) { window.U && U.toast("اسمح للمتصفح بفتح نافذة جديدة للطباعة", true); return null; }
+    if (ctx.win) w.document.open();
     const PLATFORM = "نتاجاتي", logo = window.PrintPro ? PrintPro.logo : () => "";
     const cover = `<section class="pg cover"><div class="cv">${logo(90, "#ffffff", "#2f3c18", "#bf902a")}<div class="pl">${PLATFORM}<span>للاختبارات الذكية وتقويم الأداء</span></div>
       <h1>ملزمة ${esc(ctx.subject || "الثقافة المالية")}</h1><h2>${esc(ctx.gradeName)} — ${esc(ctx.term || "الفصل الدراسي الأول")}</h2>
@@ -122,7 +123,7 @@
     const answers = `<section class="pg"><h2 class="th">${svg("check", 22)} إجابات «أختبر نفسي»</h2>${items.map((x) => `<div class="ans"><b>${esc(x.d.title)}</b><ol>${((x.d.booklet || {}).check || []).map((c) => `<li>${esc(c.a)}</li>`).join("")}</ol></div>`).join("")}</section>`;
     w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ملزمة ${esc(ctx.gradeName)} — ${PLATFORM}</title>
       <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-      <style>@page{size:A4;margin:10mm 10mm 13mm;@bottom-center{content:"© ${PLATFORM} للاختبارات الذكية وتقويم الأداء — يُمنع النسخ لغير الاستخدام الشخصي";font:7.5pt Tajawal,sans-serif;color:#666}@bottom-left{content:counter(page);font:8pt Arial,sans-serif;color:#666}}
+      <style>@page{size:A4;margin:10mm 10mm 13mm;@bottom-center{content:"© ${PLATFORM} للاختبارات الذكية وتقويم الأداء — يُمنع النسخ لغير الاستخدام الشخصي";font:7.5pt Tajawal,sans-serif;color:#666}@bottom-left{content:counter(page);font:8pt Arial,sans-serif;color:#666}${ctx.owner ? `@top-center{content:"نسخة خاصة بـ: ${String(ctx.owner).replace(/["\\<>{};]/g, "")}";font:7.5pt Tajawal,sans-serif;color:#888}` : ""}}
       body{margin:0;background:#e6e8de;font-family:Tajawal,Tahoma,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:14px}
       .tb{position:sticky;top:0;z-index:9;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:#2f3c18;color:#fff}
       .tb button{background:#bf902a;color:#fff;border:0;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer}.tb .lk{background:#fff3d6;color:#5a3d00;border-radius:8px;padding:6px 10px;font-weight:700}

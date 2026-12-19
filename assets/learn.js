@@ -36,7 +36,12 @@
   const lessonOf = (code) => cur().idx.lessons.find((l) => l.code === code);
   async function loadIdx() { const c = cur(); if (!c.idx) c.idx = await (await fetch("pub/g" + G + "/index.json?v=4", { cache: "no-cache" })).json(); return c.idx; }
   async function bank(code) { const c = cur(); if (!c.bank[code]) c.bank[code] = await (await fetch("pub/g" + G + "/" + code + ".json?v=4")).json(); return c.bank[code]; }
-  async function bkData(code) { const c = cur(); if (!c.bk[code]) c.bk[code] = await (await fetch("pub/g" + G + "/B" + code + ".json?v=4")).json(); return c.bk[code]; }
+  // محتوى الملزمة من الخادم: الدرس كامل للمشترك ولدروس المعاينة، وغير ذلك مقفل (الخادم يقرر)
+  async function bkData(code) {
+    const c = cur();
+    if (!c.bk[code]) { const r = await rpcFetch("lesson_booklet", { p_grade: G, p_code: code, p_vid: VID }); if (!r || !r.ok) throw new Error((r && r.error) || "تعذّر التحميل"); if (r.locked) return r; c.bk[code] = r; }
+    return c.bk[code];
+  }
   let RES = null;
   async function res() { if (!RES) { try { RES = await rpcFetch("public_lessons", {}); } catch (e) { RES = []; } } return RES; }
   const resOf = (l) => (G === "12" && RES ? RES.find((r) => r.u === l.u && r.l === l.l) : null) || {};
@@ -197,15 +202,28 @@
     h += idx.units.map((u) => `<div class="lbl" style="margin:20px 0 8px">الوحدة ${u.seq}: ${esc(u.title)}</div><div class="ln-grid">` + idx.lessons.filter((l) => l.u === u.seq).map((l) =>
       `<button class="card pad ln-l lsn" data-go="lesson/${l.code}"><span class="pill">${ic("book", "sm")} الدرس ${l.l}</span><b>${esc(l.title)}</b><span class="tiny">${l.outcomes.length} نتاجات · صفحات الكتاب ${l.pages[0]}–${l.pages[1]}</span></button>`).join("") + "</div>").join("");
     $("ln").innerHTML = h; wire();
-    if ($("bkAll")) $("bkAll").onclick = () => printBooklet(!has(G, "book"));
+    if ($("bkAll")) $("bkAll").onclick = () => printBooklet();
     if ($("bkBuy")) $("bkBuy").onclick = () => buy([G], ["book"], () => lessonsPage());
   }
-  async function printBooklet(locked) {
-    const idx = cur().idx, ls2 = idx.lessons.filter((l) => l.bk);
+  // الملزمة المطبوعة يجهّزها الخادم: كاملة باسم المشترك ورقم طلبه، أو معاينة أول 10 صفحات لغيره
+  async function printBooklet() {
+    const idx = cur().idx;
     toast("جارٍ تجهيز الملزمة…");
-    const items = await Promise.all(ls2.map(async (l) => ({ d: await bkData(l.code), meta: { gradeName: GN(G), unit: l.u, lesson: l.l, unitTitle: (idx.units.find((u) => u.seq === l.u) || {}).title, pages: l.pages } })));
-    Booklet.print(items, { gradeName: GN(G), subject: idx.subject, owner: locked ? "" : ME.name }, locked ? "معاينة — اطبع الملزمة كاملة بدينار واحد طوال الفصل" : null);
-    if (!locked) ping("sheet");
+    const win = window.open("", "_blank");   // نفتح النافذة فورًا مع الضغطة حتى لا يحجبها المتصفح
+    if (win) win.document.write('<p dir="rtl" style="font:16px Tahoma,sans-serif;padding:30px">جارٍ تجهيز الملزمة…</p>');
+    let r; try { r = await rpcFetch("booklet_print", { p_grade: G, p_vid: VID }); if (!r || !r.ok) throw new Error((r && r.error) || "تعذّر التحميل"); }
+    catch (e) { if (win) win.close(); toast(e.message, true); return; }
+    const items = r.lessons.map((x) => { const l = idx.lessons.find((y) => y.code === x.code) || {};
+      return { d: x.data, meta: { gradeName: GN(G), unit: l.u, lesson: l.l, unitTitle: (idx.units.find((u) => u.seq === l.u) || {}).title, pages: l.pages } }; });
+    const w = Booklet.print(items, { gradeName: GN(G), subject: idx.subject, owner: r.locked ? "" : (r.owner || ME.name), win },
+      r.locked ? "معاينة أول 10 صفحات — اشترك لعرض الملزمة كاملة وطباعتها" : null);
+    if (r.locked && w) {
+      const left = Math.max(0, r.total - r.lessons.filter((x) => !x.partial).length);
+      const sec = w.document.createElement("section"); sec.className = "pg";
+      sec.innerHTML = `<div style="text-align:center;padding:30mm 10mm;line-height:2"><h2 style="font-size:26px;color:#06402a">انتهت المعاينة المجانية</h2><p style="font-size:17px">باقي الملزمة (${left} ${left > 10 ? "درسًا" : "دروس"}) يظهر بعد الاشتراك.<br>ارجع للمنصة واضغط «اشترك» لعرضها كاملة وطباعتها.</p></div>`;
+      const ans = w.document.querySelectorAll("section.pg"); const last = ans[ans.length - 1]; last.parentNode.insertBefore(sec, last);
+    }
+    if (!r.locked) ping("sheet");
   }
   async function lessonPage(code) {
     await loadIdx(); const l = lessonOf(code); if (!l) { location.hash = ""; return; }
@@ -215,8 +233,11 @@
     $("ln").innerHTML = crumb("الدرس " + l.l + ": " + esc(l.title), "الوحدة " + l.u + " · صفحات الكتاب " + l.pages[0] + "–" + l.pages[1]) + '<div class="card pad tiny">جارٍ التحميل…</div>';
     let h = crumb("الدرس " + l.l + ": " + esc(l.title), GN(G) + " · الوحدة " + l.u + " · صفحات الكتاب " + l.pages[0] + "–" + l.pages[1]) + bar;
     if (l.bk) {
-      let d; try { d = await bkData(code); } catch (e) { $("ln").innerHTML = h + '<div class="card pad">تعذّر التحميل — تحقّق من الإنترنت.</div>'; wire(); return; }
-      h += Booklet.render(d, { gradeName: GN(G), unit: l.u, lesson: l.l, unitTitle: u && u.title, pages: l.pages }, false);
+      let r; try { r = await bkData(code); } catch (e) { $("ln").innerHTML = h + `<div class="card pad">${esc(e.message || "تعذّر التحميل — تحقّق من الإنترنت.")}</div>`; wire(); return; }
+      const lockCard = `<div class="card pad bk-lock" style="margin-top:14px;text-align:center;border:2px solid var(--gold)"><h3 style="font-size:17px">${ic("lock", "sm")} باقي ${r.data.booklet ? "هذا الدرس" : "شرح هذا الدرس"} للمشتركين</h3>
+        <p class="tiny" style="margin:6px 0 10px;line-height:1.9">المعاينة المجانية تشمل أول 10 صفحات من الملزمة. اشترك لعرض كل الدروس وطباعة الملزمة كاملة.</p><button class="btn gold" id="bkLockBuy">اشترك الآن</button></div>`;
+      if (r.data.booklet) h += Booklet.render(r.data, { gradeName: GN(G), unit: l.u, lesson: l.l, unitTitle: u && u.title, pages: l.pages }, false) + (r.locked ? lockCard : "");
+      else h += `<div class="card pad" style="margin-top:14px"><h3 style="font-size:16px;margin-bottom:8px">${ic("target", "sm")} نتاجات الدرس</h3><ol class="ln-outs">${(r.data.outcomes || l.outcomes).map((o) => `<li>${esc(o)}</li>`).join("")}</ol></div>` + lockCard;
     } else {
       await res(); const r = resOf(l), yt = ytId(r.video);
       if (yt) { h += `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${yt}" title="فيديو الدرس" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>`; ping("video"); }
@@ -226,7 +247,8 @@
     }
     h += `<div class="row wrap" style="margin:16px 0 6px;gap:8px">${bar.replace('class="lsn-bar"', 'class="lsn-bar end"').replace('id="bkP"', 'id="bkP2"')}</div>`;
     $("ln").innerHTML = h; wire();
-    ["bkP", "bkP2"].forEach((id) => { if ($(id)) $(id).onclick = async () => { await LR.loadOrders(VID); printBooklet(!has(G, "book")); if (!has(G, "book")) setTimeout(() => buy([G], ["book"]), 400); }; });
+    ["bkP", "bkP2"].forEach((id) => { if ($(id)) $(id).onclick = async () => { await LR.loadOrders(VID); await printBooklet(); if (!has(G, "book")) setTimeout(() => buy([G], ["book"]), 400); }; });
+    if ($("bkLockBuy")) $("bkLockBuy").onclick = () => (isT() ? (location.hash = "#plans") : buy([G], ["book"], () => { cur().bk = {}; lessonPage(code); }));
     window.scrollTo(0, 0);
   }
 
@@ -575,8 +597,8 @@
       <div class="bd-p"><b class="num">1</b><span>دينار للفصل</span>${ok ? `<button class="btn primary lg" id="spP">اطبع الملزمة</button>` : `<button class="btn gold lg" id="spB">اطلبها الآن</button><button class="btn ghost sm" id="spV">معاينة مجانية</button>`}</div></div>
       <details class="card pad" style="margin-top:12px"><summary class="tiny" style="cursor:pointer">لديك رمز تفعيل؟</summary><div class="row" style="margin-top:8px;gap:6px"><input class="input mono" id="plC" inputmode="numeric" maxlength="6" dir="ltr" placeholder="000000"><button class="btn outline" id="plR">تفعيل</button></div></details>`;
     wire(); await loadIdx();
-    if ($("spP")) $("spP").onclick = () => printBooklet(false);
-    if ($("spV")) $("spV").onclick = () => printBooklet(true);
+    if ($("spP")) $("spP").onclick = () => printBooklet();
+    if ($("spV")) $("spV").onclick = () => printBooklet();
     if ($("spB")) $("spB").onclick = () => buy([G], ["book"], () => studentPlans());
     $("plR").onclick = redeem;
   }
