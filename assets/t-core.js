@@ -62,10 +62,15 @@
     if (/^\d{5}$/.test(s)) return new Date(Date.UTC(1899, 11, 30) + +s * 86400000).toISOString().slice(0, 10);
     return null;
   }
+  const SRI = {
+    "https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js": "sha384-OUW9euuUyxyHcAhTqbhI+Iyb8LMssXt/cpz0yXhs9UWG2/R/uaWdakx/4cfww7Vb",
+    "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js": "sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"
+  };
   function loadScript(src) {
     return new Promise((ok, bad) => {
       if (document.querySelector(`script[data-src="${src}"]`)) return ok();
       const s = document.createElement("script"); s.src = src; s.dataset.src = src;
+      if (SRI[src]) { s.integrity = SRI[src]; s.crossOrigin = "anonymous"; }   // بصمة السلامة: يرفض المتصفح أي نسخة معدّلة من المكتبة
       s.onload = () => ok(); s.onerror = () => bad(new Error("تعذّر تحميل مكتبة. تحقّق من الاتصال."));
       document.head.appendChild(s);
     });

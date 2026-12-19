@@ -70,7 +70,7 @@
       el.querySelector("#sBackup").onclick = () => backup().catch((e) => toast(e.message, true));
       // ترويسة الاختبار الرسمي: الشعاران يُصغَّران إلى 240px ويُحفظان في حساب المعلّم
       const saveHdr = async (patch) => { const h = Object.assign({}, S.me.exam_header || {}, patch);
-        try { await T.q(T.sb.from("teachers").update({ exam_header: h }).eq("id", S.me.id)); S.me.exam_header = h; toast("حُفظت ترويسة الاختبار"); return true; } catch (e) { toast(e.message, true); return false; } };
+        try { await T.q(T.sb.from("teachers").update({ exam_header: h }).eq("id", S.me.id)); S.me.exam_header = h; toast("حُفظت ترويسة الاختبار"); return true; } catch (e) { toast(/exam_header_safe/.test(e.message) ? "الصورة غير مقبولة أو كبيرة جدًّا — اختر صورة PNG أو JPG أصغر." : e.message, true); return false; } };
       const shrink = (file) => new Promise((res, rej) => { const fr = new FileReader();
         fr.onerror = () => rej(new Error("تعذّرت قراءة الصورة"));
         fr.onload = () => { const img = new Image();
