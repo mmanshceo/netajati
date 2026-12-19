@@ -1,5 +1,16 @@
 // أدوات التعلّم: صفحات الدروس، أسئلة الطلبة، تحليل جودة الأسئلة، الورقة العلاجية، بطاقة الخروج
 (function () {
+
+  // تنبيهات الأمان لصاحب المنصة: محاولات فاشلة وتجاوز حدود ووصول مرفوض خلال ٧ أيام
+  const SEC_NAMES = { redeem_fail: "رمز تفعيل خاطئ", rate_limit: "تجاوز حد المحاولات", admin_denied: "محاولة دخول لصفحات الإدارة", link_fail: "رمز ربط طالب خاطئ", redeem_devices: "رمز مستخدم على أجهزة كثيرة", order_set: "تغيير حالة طلب" };
+  function secCard(sec) {
+    if (!sec || sec.ok === false) return "";
+    const sm = (sec.summary || []).filter((x) => x.kind !== "order_set");
+    const bad = sm.reduce((a, x) => a + x.n, 0);
+    const rows = sm.map((x) => `<li><b class="num">${Number(x.n)}</b> ${esc(SEC_NAMES[x.kind] || x.kind)} <span class="tiny">· آخرها ${esc(new Date(x.last).toLocaleString("ar-JO"))}</span></li>`).join("");
+    return `<div class="card pad" style="margin-top:14px;${bad >= 20 ? "border:2px solid var(--danger)" : ""}"><h3 style="font-size:16px">${ic("lock", "sm")} تنبيهات الأمان — آخر ٧ أيام</h3>
+      ${bad ? `<ul class="tiny" style="line-height:2;margin-top:6px">${rows}</ul>${bad >= 20 ? `<p class="tiny" style="color:var(--danger);margin-top:6px">عدد المحاولات المشبوهة مرتفع. راجع الطلبات المفعّلة، وتواصل معنا إن لزم.</p>` : ""}` : `<p class="tiny" style="margin-top:6px">لا نشاط مشبوه.</p>`}</div>`;
+  }
   const { esc, toast, openSheet, closeSheet, confirmSheet } = U, S = T.S, B = () => T.brain;
   const AL = ["أ", "ب", "ج", "د"];
 
@@ -185,7 +196,9 @@
       el.innerHTML = T.empty("chart", "جارٍ التحميل…");
       let st, rows = [];
       let orders = [];
-      try { [st, rows, orders] = await Promise.all([T.rpc("t_visitors_stats"), T.all("visitors", "id,name,phone,school,role,created_at,last_seen", "created_at"), T.q(T.sb.from("print_orders").select("*").order("created_at", { ascending: false })).catch(() => [])]); }
+      let sec = null;
+      try { [st, rows, orders, sec] = await Promise.all([T.rpc("t_visitors_stats"), T.all("visitors", "id,name,phone,school,role,created_at,last_seen", "created_at"), T.q(T.sb.from("print_orders").select("*").order("created_at", { ascending: false })).catch(() => []), T.rpc("t_security_events", { p_days: 7 }).catch(() => null)]);
+        if (st && st.ok === false) throw new Error(st.error || "غير مسموح."); }
       catch (e) { el.innerHTML = T.empty("lock", "هذه الصفحة لصاحب المنصة فقط", esc(e.message)); return; }
       rows = rows.reverse(); const a = st.activity || {}, nf = (v) => (v == null ? "0" : Number(v).toLocaleString("ar-JO"));
       const k = (v, t, s2) => `<div class="kp"><b class="num">${nf(v)}</b><span>${t}</span>${s2 ? `<small>${s2}</small>` : ""}</div>`;
@@ -196,7 +209,7 @@
       const xl = days.map((d, i) => (i % 5 === 0 || i === days.length - 1 ? `<text x="${pl + i * bw + bw / 2}" y="${H - 8}" class="ax" text-anchor="middle">${lab(d.d)}</text>` : "")).join("");
       const yl = [0, Math.round(mx / 2), mx].map((v) => `<line x1="${pl}" x2="${W - 8}" y1="${H - pb - ((H - pb - 12) * v) / mx}" y2="${H - pb - ((H - pb - 12) * v) / mx}" class="gl"/><text x="${pl - 6}" y="${H - pb - ((H - pb - 12) * v) / mx + 4}" class="ax" text-anchor="end">${v}</text>`).join("");
       el.innerHTML = `<div class="kpi-row" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">${k(st.students, "طالبًا سجّل", "+" + nf(st.new_today) + " اليوم")}${k(st.teachers, "معلّمًا سجّل")}
-          ${k(st.visits_today, "زائرًا اليوم")}${k(st.visits_7, "زائرًا في ٧ أيام")}${k(st.visits_30, "زائرًا في ٣٠ يومًا")}${k(st.visits_all, "كل الزوّار (أجهزة)")}</div>
+          ${k(st.visits_today, "زائرًا اليوم")}${k(st.visits_7, "زائرًا في ٧ أيام")}${k(st.visits_30, "زائرًا في ٣٠ يومًا")}${k(st.visits_all, "كل الزوّار (أجهزة)")}</div>${secCard(sec)}
         <div class="card pad" style="margin-top:14px"><div class="row sp wrap"><h3 style="font-size:16px">${ic("chart", "sm")} الزوّار يوميًّا — آخر ٣٠ يومًا</h3><span class="tiny">زائر = جهاز فتح القسم العام في ذلك اليوم</span></div>
           <div class="chart" id="vChart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="الزوّار يوميًّا">${yl}${bars}${xl}</svg><div class="tipbox hide" id="vTip"></div></div></div>
         <div class="kpi-row" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-top:14px">${k(a.diag, "اختبارًا تشخيصيًّا")}${k(a.practice, "سؤال تدريب")}${k(a.sheet, "ورقة عمل طُبعت")}${k(a.video, "مشاهدة صفحة فيديو")}</div>
