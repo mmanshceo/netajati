@@ -33,7 +33,7 @@
   }
   const wlUnlocked = () => O.list.some((o) => o.kind === "wl" && o.status === "active");
 
-  // نافذة الدفع: CliQ + رقم الطلب + واتساب + رمز التفعيل
+  // نافذة الدفع: CliQ + رقم الطلب + واتساب (التفعيل من صاحب المنصة، ويظهر تلقائيًا على حساب المشتري)
   function buySheet(cfg) {   // cfg: {vid, me, kind, records, section, names, amount, label, onActive}
     const C = window.APP_CONFIG || {}, ph = String(C.CONTACT_PHONE || "").replace(/\D/g, ""), intl = ph.startsWith("0") ? "962" + ph.slice(1) : ph, alias = C.CLIQ || "sahm1990";
     const b = U.openSheet(`<h3>${ic("printer", "sm")} ${esc(cfg.label)}</h3>
@@ -43,8 +43,7 @@
         <li><label class="field" style="margin:4px 0 0"><span>اسم المحوِّل كما يظهر في التحويل</span><input class="input" id="pyN" maxlength="80" value="${esc((cfg.me && cfg.me.name) || "")}"></label></li>
         <li>اضغط «أرسلت المبلغ»، وسنفعّل لك الطباعة فور التأكد من وصول التحويل.</li></ol>
       <div class="row" style="margin-top:10px"><button class="btn primary grow" id="pyGo">${ic("check", "sm")}أرسلت المبلغ</button></div>
-      <div id="pySt"></div>
-      <details style="margin-top:12px"><summary class="tiny" style="cursor:pointer">لديك رمز تفعيل من المنصة؟</summary><div class="row" style="margin-top:8px"><input class="input mono" id="pyC" inputmode="numeric" maxlength="6" dir="ltr" placeholder="000000"><button class="btn outline" id="pyR">تفعيل</button></div></details>`);
+      <div id="pySt"></div>`);
     b.querySelector("#pyCp").onclick = () => { try { navigator.clipboard.writeText(alias); } catch (e) {} U.toast("نُسخ الاسم المستعار"); };
     let poll = null;
     const waitFor = (no, id) => {
@@ -62,11 +61,6 @@
         if (r.ok && r.amount != null && +r.amount !== +cfg.amount) b.querySelector(".pay-hero b").textContent = String(+r.amount).replace(/\.5$/, "½");
         if (!r.ok) throw new Error(r.error); btn.classList.add("hide"); await loadOrders(cfg.vid, true); waitFor(r.no, r.id); }
       catch (e) { U.spin(btn, false); U.toast(e.message, true); }
-    };
-    b.querySelector("#pyR").onclick = async () => {
-      try { const r = await U.rpcFetch("public_order_redeem", { p_vid: cfg.vid, p_code: b.querySelector("#pyC").value.trim() }); if (!r.ok) throw new Error(r.error);
-        await loadOrders(cfg.vid, true); U.closeSheet(); U.toast("تم التفعيل — يمكنك الطباعة الآن"); cfg.onActive && cfg.onActive(); }
-      catch (e) { U.toast(e.message, true); }
     };
   }
 

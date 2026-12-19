@@ -549,7 +549,7 @@
           <ul class="pl-f"><li>الدفع عبر CliQ إلى <b dir="ltr">${esc(C.CLIQ || "sahm1990")}</b></li><li>التفعيل بعد التأكد من التحويل، وغالبًا خلال وقت قصير</li><li>صالح حتى نهاية الفصل، على 3 أجهزة لك</li><li>للاستفسار: <a href="https://wa.me/962${String(C.CONTACT_PHONE || "").replace(/^0/, "")}" target="_blank" rel="noopener">واتساب ${esc(C.CONTACT_PHONE || "")}</a></li></ul></aside></div>`;
     if (ord.length) h += `<div class="lbl" style="margin:20px 0 8px">طلباتي واشتراكاتي</div>` + ord.map((o) => `<div class="card pad row sp wrap" style="margin-bottom:8px"><span><b>طلب ${o.no}</b> · ${o.kind === "sub" || o.kind === "book" ? esc(describe(o.grades || [], o.items || [])) : o.kind === "wl" ? "اختبار بترويسة خاصة" : "سجلات " + esc(o.section)}</span>
       <span class="pill ${o.status === "active" ? "open" : o.status === "pending" ? "soon" : ""}">${o.status === "active" ? "مفعّل حتى " + o.until : o.status === "pending" ? "بانتظار التأكيد" : "منتهي"}</span></div>`).join("") +
-      `<details class="card pad" style="margin-top:8px"><summary class="tiny" style="cursor:pointer">لديك رمز تفعيل (لجهاز آخر)؟</summary><div class="row" style="margin-top:8px;gap:6px"><input class="input mono" id="plC" inputmode="numeric" maxlength="6" dir="ltr" placeholder="000000"><button class="btn outline" id="plR">تفعيل</button></div></details>`;
+      ``;
     h += whyBlock().replace('<button class="btn gold lg" data-go="plans">اشترك بـ5 دنانير لكل شيء</button>', "");
     $("ln").innerHTML = h; wire();
     const redraw = () => plansPage();
@@ -561,22 +561,15 @@
     $("plGo").onclick = () => buy(PL.grades, PL.items.concat(recSel.length >= 2 ? LR.REC.map((r) => "rec:" + r[0]) : []).filter((v, i, a) => a.indexOf(v) === i), () => { location.hash = ""; route(); });
     $("plAll").onclick = () => buy(GRADES.map((g) => g[0]), ["ws", "wl", "book", ...LR.REC.map((r) => "rec:" + r[0])], () => { location.hash = ""; route(); });
     if ($("plUp")) $("plUp").onclick = () => $("plAll").click();
-    if ($("plR")) $("plR").onclick = redeem;
-  }
-  async function redeem() {
-    try { const r = await rpcFetch("public_order_redeem", { p_vid: VID, p_code: $("plC").value.trim() }); if (!r.ok) throw new Error(r.error); await LR.loadOrders(VID, true); toast("تم التفعيل"); route(); }
-    catch (e) { toast(e.message, true); }
   }
   async function studentPlans() {
     const ok = has(G, "book");
     $("ln").innerHTML = crumb("ملزمتي للطباعة", GN(G)) + `<div class="best-deal"><div><span class="pill gold">ملزمة ${GN(G)}</span><h2>اطبع ملزمة صفّك كاملة</h2><p>تلخيص كل دروس الفصل بالمخططات والخرائط الذهنية والأمثلة ومسرد المصطلحات و«أختبر نفسي» بإجاباتها — تطبعها متى شئت حتى نهاية الفصل. عرض الدروس على الشاشة يبقى مجانيًّا دائمًا.</p></div>
-      <div class="bd-p"><b class="num">1</b><span>دينار للفصل</span>${ok ? `<button class="btn primary lg" id="spP">اطبع الملزمة</button>` : `<button class="btn gold lg" id="spB">اطلبها الآن</button><button class="btn ghost sm" id="spV">معاينة مجانية</button>`}</div></div>
-      <details class="card pad" style="margin-top:12px"><summary class="tiny" style="cursor:pointer">لديك رمز تفعيل؟</summary><div class="row" style="margin-top:8px;gap:6px"><input class="input mono" id="plC" inputmode="numeric" maxlength="6" dir="ltr" placeholder="000000"><button class="btn outline" id="plR">تفعيل</button></div></details>`;
+      <div class="bd-p"><b class="num">1</b><span>دينار للفصل</span>${ok ? `<button class="btn primary lg" id="spP">اطبع الملزمة</button>` : `<button class="btn gold lg" id="spB">اطلبها الآن</button><button class="btn ghost sm" id="spV">معاينة مجانية</button>`}</div></div>`;
     wire(); await loadIdx();
     if ($("spP")) $("spP").onclick = () => printBooklet();
     if ($("spV")) $("spV").onclick = () => printBooklet();
     if ($("spB")) $("spB").onclick = () => buy([G], ["book"], () => studentPlans());
-    $("plR").onclick = redeem;
   }
 
   // ===================== السجلات الرسمية بأسماء طلابك =====================

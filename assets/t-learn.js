@@ -2,7 +2,7 @@
 (function () {
 
   // تنبيهات الأمان لصاحب المنصة: محاولات فاشلة وتجاوز حدود ووصول مرفوض خلال ٧ أيام
-  const SEC_NAMES = { redeem_fail: "رمز تفعيل خاطئ", rate_limit: "تجاوز حد المحاولات", admin_denied: "محاولة دخول لصفحات الإدارة", link_fail: "رمز ربط طالب خاطئ", redeem_devices: "رمز مستخدم على أجهزة كثيرة", order_set: "تغيير حالة طلب" };
+  const SEC_NAMES = { redeem_fail: "رمز تفعيل خاطئ", redeem_blocked: "محاولة استعمال رمز تفعيل", rate_limit: "تجاوز حد المحاولات", admin_denied: "محاولة دخول لصفحات الإدارة", link_fail: "رمز ربط طالب خاطئ", redeem_devices: "رمز مستخدم على أجهزة كثيرة", order_set: "تغيير حالة طلب" };
   function secCard(sec) {
     if (!sec || sec.ok === false) return "";
     const sm = (sec.summary || []).filter((x) => x.kind !== "order_set");
