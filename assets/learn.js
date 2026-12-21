@@ -127,10 +127,9 @@
     const idx = cur().idx, t = isT();
     const pick = (id, lbl, opts, val) => `<label class="gp"><span>${lbl}</span><select id="${id}">${opts.map(([v, n]) => `<option value="${esc(v)}" ${v === val ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`;
     let h = `<section class="greet"><div class="gr-row"><h1>أهلًا ${t ? "أستاذ/ة " : ""}${esc(firstName(ME.name))}</h1>
-      <div class="gr-pick">${pick("pkSub", "المادة", subjList().map((x) => [x, x]), curSubj())}${pick("pkTerm", "الفصل", TERMS, TERM)}</div></div>
+      <div class="gr-pick">${GRADES.length > 1 ? pick("pkGr", "الصف", GRADES.map(([g, n]) => [g, n]), G) : ""}${pick("pkSub", "المادة", subjList().map((x) => [x, x]), curSubj())}${pick("pkTerm", "الفصل", TERMS, TERM)}</div></div>
       ${t || !ready() ? "" : (() => { const stk = streak(), mk = mistakesAll().length; return `<div class="kpis sm"><div class="kpi"><b class="num">${stk}</b><span>${stk === 1 ? "يوم" : "أيام"} متتالية</span></div><div class="kpi"><b class="num">${Object.values(P.q).reduce((a, s) => a + s.n, 0)}</b><span>سؤالًا حللته</span></div>
         <div class="kpi"><b class="num">${mk}</b><span>في دفتر أخطائي</span></div><div class="kpi"><b class="num">${Object.keys(P.diag).length}/${idx.units.length}</b><span>تشخيص الوحدات</span></div></div>`; })()}</section>`;
-    h += gradeChips();
     if (!ready()) {
       h += `<div class="card pad soon">${ic("clock", "lg")}<div><h3>${esc(curSubj())} — ${TERMS.find((x) => x[0] === TERM)[1]}</h3>
         <p>نجهّز محتوى هذه المادة الآن، وسيظهر هنا فور جاهزيته.</p>
@@ -168,6 +167,7 @@
     document.querySelectorAll('.tile[data-go="saas"]').forEach((b) => (b.onclick = () => window.open(C.WHATSAPP || "#", "_blank", "noopener")));
   }
   function wirePick() {
+    if ($("pkGr")) $("pkGr").onchange = (e) => { setGrade(e.target.value); route(); };
     $("pkSub").onchange = (e) => { SUBJ = e.target.value; ls.set("nitajati_subj", SUBJ); route(); };
     $("pkTerm").onchange = (e) => { TERM = e.target.value; ls.set("nitajati_term", TERM); route(); };
   }

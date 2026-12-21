@@ -23,7 +23,7 @@
     const r = await T.sb.rpc("my_account");
     const a = r.data || {};
     if (a.role !== "teacher") return location.replace(a.role ? "hub.html" : "index.html");
-    if (!a.survey_done) return location.replace("survey.html");
+    if (!a.survey_done && !a.owner) return location.replace("survey.html");
     // صفحة «زوّار القسم العام» لصاحب المنصة فقط: نخفيها عن باقي المعلّمين
     // منظومة المعلّم كلها لصاحب المنصة فقط — أي حساب آخر يذهب للمنصة
     T.S.owner = !!a.owner;

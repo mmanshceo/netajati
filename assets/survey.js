@@ -282,7 +282,7 @@
   (async function start() {
     let a = null; try { a = await NA.account(); } catch (e) {}
     if (!a || !a.role) return location.replace("index.html");
-    if (a.survey_done && !EDIT) return location.replace(NA.home(a));
+    if ((a.survey_done || a.owner) && !EDIT) return location.replace(NA.home(a));
     S.role = a.role === "teacher" ? "teacher" : a.role === "parent" ? "parent" : "student";
     STEPS = STEP_DEFS[S.role];
     S.name = a.role === "teacher" ? String(a.name || "") : "";
