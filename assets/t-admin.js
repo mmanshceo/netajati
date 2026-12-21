@@ -198,7 +198,7 @@
         <div class="card pad" style="margin-top:14px"><h3 style="font-size:16px;margin-bottom:10px">${ic("clock", "sm")} آخر الأحداث</h3>
           ${(r.recent || []).length ? `<div class="tw"><table class="t"><thead><tr><th>متى</th><th>الحدث</th><th>مين</th></tr></thead><tbody>${r.recent.map((e) => `<tr><td class="tiny">${esc(U.ago(e.at))}</td><td>${esc(SEC[e.kind] || e.kind)}<div class="tiny">${esc(e.detail || "")}</div></td><td>${esc(e.who || "زائر")}<div class="tiny" dir="ltr" style="text-align:right">${esc(e.email || "")}</div></td></tr>`).join("")}</tbody></table></div>` : '<p class="tiny">لا أحداث.</p>'}</div>`;
       el.querySelector("#aB").onchange = async (e) => { try { await call("a_set_autoban", { p_on: e.target.checked }); toast(e.target.checked ? "الحظر التلقائي مفعّل" : "الحظر التلقائي متوقف"); T.route(); } catch (x) { toast(x.message, true); } };
-      alertToggle(el, "bans", "إيميل عند كل حظر تلقائي");
+      alertToggle(el, "bans", "إيميل عند أي محاولة اختراق (وعند الحظر التلقائي)");
       el.querySelectorAll("[data-ban]").forEach((b) => (b.onclick = async () => { if (await banEmail(b.dataset.ban, b.dataset.name)) T.route(); }));
       el.querySelectorAll("[data-unban]").forEach((b) => (b.onclick = async () => { if (await unbanEmail(b.dataset.unban)) T.route(); }));
       el.querySelector("#bAdd").onclick = async () => { const em = el.querySelector("#bEm").value.trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return toast("اكتب إيميلًا صحيحًا", true); if (await banEmail(em)) T.route(); };
@@ -236,7 +236,7 @@
         + card("sMa", "alert", "وضع الصيانة", `<p class="tiny" style="margin-bottom:8px">يُسكّر المنصة على الكل غيرك، وتظهر لهم رسالتك. أنت تبقى تقدر تدخل وتشتغل عادي.</p>
           <label class="field"><span>الرسالة</span><input class="input" id="mM" maxlength="300" value="${esc(M.msg || "")}"></label>
           <div class="row wrap" style="gap:8px;margin-top:10px">${M.on ? `<span class="pill gold">المنصة مسكّرة الآن</span><button class="btn primary" id="mOff">افتح المنصة</button>` : `<button class="btn danger" id="mOn">سكّر المنصة للصيانة</button>`}<button class="btn ghost" id="mS">حفظ الرسالة</button></div>`)
-        + card("sAl", "mail", "تنبيهات الإيميل", `<p class="tiny" style="line-height:1.9">تصلك على <b dir="ltr">${esc(r.owner_email || "")}</b> عند كل طلب اشتراك جديد وعند كل حظر تلقائي — تشغّلها وتطفيها من قسمي «الاشتراكات» و«الأمان».<br>
+        + card("sAl", "mail", "تنبيهات الإيميل", `<p class="tiny" style="line-height:1.9">تصلك على <b dir="ltr">${esc(r.owner_email || "")}</b> عند كل طلب اشتراك جديد وعند أي محاولة اختراق — تشغّلها وتطفيها من قسمي «الاشتراكات» و«الأمان».<br>
             إعداد مرة واحدة: 1) سجّل مجانًا في <b dir="ltr">resend.com</b> بنفس الإيميل <b dir="ltr">${esc(r.owner_email || "")}</b>. 2) من API Keys اعمل مفتاحًا جديدًا وانسخه. 3) الصقه هنا بنفسك واحفظ. المفتاح يُحفظ مشفّرًا ولا يظهر مرة ثانية.</p>
           <div class="row wrap" style="gap:8px;margin-top:8px"><span class="pill ${r.resend_ready ? "open" : ""}">${r.resend_ready ? "المفتاح محفوظ" : "لا يوجد مفتاح"}</span>
             <input class="input" id="rK" type="password" dir="ltr" autocomplete="off" placeholder="re_…" style="width:240px"><button class="btn primary" id="rKS">حفظ المفتاح</button>
