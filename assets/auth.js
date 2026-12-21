@@ -16,14 +16,16 @@
   // الصفحة المناسبة لكل نوع حساب
   function home(a) {
     if (!a || !a.role) return "index.html";
+    if (!a.survey_done) return "survey.html";   // أسئلة البداية إلزامية مرة واحدة بعد إنشاء الحساب
     if (a.role === "teacher") return "teacher.html";
-        return "hub.html";
+    return "hub.html";
   }
 
   // صفحة تحتاج حسابًا: بدون جلسة نرجع لصفحة الدخول
   async function guard(roles) {
     const a = await account().catch(() => null);
     if (!a || !a.role) { location.replace("index.html"); return null; }
+    if (!a.survey_done && !/survey\.html$/.test(location.pathname)) { location.replace("survey.html"); return null; }
     if (roles && roles.indexOf(a.role) < 0) { location.replace(home(a)); return null; }
     return a;
   }

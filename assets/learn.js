@@ -8,8 +8,10 @@
   $("lnSkin").onclick = skinPicker;
 
   // ---------- ثوابت ----------
-  const GRADES = [["7", "السابع"], ["8", "الثامن"], ["9", "التاسع"], ["10", "العاشر"], ["11", "الحادي عشر"], ["12", "الثاني عشر"]];
-  const GN = (g) => "الصف " + ((GRADES.find((x) => x[0] === String(g)) || [])[1] || g);
+  const ALLG = [["7", "السابع"], ["8", "الثامن"], ["9", "التاسع"], ["10", "العاشر"], ["11", "الحادي عشر"], ["12", "الثاني عشر"]];
+  // صفوف صاحب الحساب فقط (من استبانة البداية): الطالب صفه، والمعلّم صفوفه
+  let GRADES = ALLG.slice();
+  const GN = (g) => "الصف " + ((ALLG.find((x) => x[0] === String(g)) || [])[1] || g);
   // الأسعار (تطابق _sub_price في قاعدة البيانات)
   const PR = { rec1: 0.5, recAll: 1, ws: 1, wl: 0.5, book: 1, capGrade: 2, capAll: 5 };
   const ITEMS = { ws: "أوراق العمل والاختبارات الاحترافية", wl: "الاختبارات بترويستك الخاصة", book: "ملزمة الدروس للطباعة" };
@@ -77,7 +79,7 @@
   // ---------- مساعدات العرض ----------
   const crumb = (t, s) => `<div class="crumb"><button class="iconbtn" data-go="" aria-label="الرئيسية">${ic("right")}</button><div><h2>${t}</h2>${s ? `<div class="tiny">${s}</div>` : ""}</div></div>`;
   const tbl = (t) => t && t.head ? `<div class="qtb"><table><thead><tr>${t.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${t.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : "";
-  const gradeChips = () => `<div class="g-chips" role="tablist" aria-label="الصف">${GRADES.map(([g, n]) => `<button class="g-chip ${g === G ? "on" : ""}" data-grade="${g}" role="tab" aria-selected="${g === G}"><b>${g}</b><span>${n}</span>${isT() && subGrades().includes(g) ? '<i title="مشترك">✓</i>' : ""}</button>`).join("")}</div>`;
+  const gradeChips = () => GRADES.length < 2 ? "" : `<div class="g-chips" role="tablist" aria-label="الصف">${GRADES.map(([g, n]) => `<button class="g-chip ${g === G ? "on" : ""}" data-grade="${g}" role="tab" aria-selected="${g === G}"><b>${g}</b><span>${n}</span>${isT() && subGrades().includes(g) ? '<i title="مشترك">✓</i>' : ""}</button>`).join("")}</div>`;
   function wire() {
     document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { location.hash = b.dataset.go ? "#/" + b.dataset.go : ""; }));
     document.querySelectorAll("[data-pr]").forEach((b) => (b.onclick = () => practice(b.dataset.pr)));
@@ -97,9 +99,13 @@
     let r; try { r = await rpcFetch("account_visitor", { p_vid: VID }); } catch (e) { r = { ok: false, error: e.message }; }
     if (!r || !r.ok) {
       if (r && (r.code === "AUTH" || r.code === "NO_ROLE")) { location.replace("index.html"); return false; }
+      if (r && r.code === "SURVEY") { location.replace("survey.html"); return false; }
       $("ln").innerHTML = `<div class="card pad">${esc((r && r.error) || "تعذّر التحميل — تحقّق من الإنترنت وأعد المحاولة.")}</div>`; return false;
     }
-    ME = { name: r.name, role: r.role, grade: (ME && ME.grade) || G }; ls.set("nitajati_pub_me", ME);
+    const mine = (r.grades || []).map(String);
+    GRADES = mine.length ? ALLG.filter((g) => mine.includes(g[0])) : ALLG.slice();
+    if (!GRADES.some((g) => g[0] === G)) setGrade(GRADES[0][0]);
+    ME = { name: r.name, role: r.role, grade: G }; ls.set("nitajati_pub_me", ME);
     return true;
   }
 
@@ -503,14 +509,14 @@
     return parts.join(" + ") + " — " + (grades.length === 6 ? "لكل الصفوف" : grades.map(GN).join("، ")) + "، حتى نهاية الفصل.";
   }
   function upsell(missing, onActive) {
-    const allP = price(GRADES.map((g) => g[0]), ["ws", "wl", "book", "rec:sum", "rec:det"]).total, one = price([G], missing).total;
+    const allP = price(ALLG.map((g) => g[0]), ["ws", "wl", "book", "rec:sum", "rec:det"]).total, one = price([G], missing).total;
     const b = U.openSheet(`<h3>${ic("key", "sm")} هذه الميزة للمشتركين</h3>
       <p class="muted" style="margin:4px 0 12px">${missing.map((m) => "«" + ITEMS[m] + "»").join(" و")} — افتحها لـ${GN(G)} طوال الفصل، أو خذ كل شيء لكل الصفوف.</p>
       <div class="up-g"><button class="up-o" id="upOne"><b class="num">${jd(one)}</b><span>دينار</span><em>${missing.map((m) => ITEMS[m]).join(" + ")}<br>${GN(G)}</em></button>
         <button class="up-o best" id="upAll"><i>الأوفر</i><b class="num">${allP}</b><span>دنانير</span><em>كل شيء لكل الصفوف 7–12<br>سجلات + أوراق عمل + ترويسة + ملزمة</em></button></div>
       <button class="btn ghost block" id="upPl" style="margin-top:10px">اختر بنفسك من صفحة الاشتراكات</button>`);
     b.querySelector("#upOne").onclick = () => { U.closeSheet(); buy([G], missing, onActive); };
-    b.querySelector("#upAll").onclick = () => { U.closeSheet(); buy(GRADES.map((g) => g[0]), ["ws", "wl", "book", ...LR.REC.map((r) => "rec:" + r[0])], onActive); };
+    b.querySelector("#upAll").onclick = () => { U.closeSheet(); buy(ALLG.map((g) => g[0]), ["ws", "wl", "book", ...LR.REC.map((r) => "rec:" + r[0])], onActive); };
     b.querySelector("#upPl").onclick = () => { U.closeSheet(); location.hash = "#/plans"; };
   }
 
@@ -521,14 +527,14 @@
     if (!isT()) return studentPlans();
     if (!PL.grades) { PL.grades = [G]; PL.items = ["ws", "wl", "book", "rec:sum", "rec:det"]; }
     const recSel = PL.items.filter((i) => i.startsWith("rec:"));
-    const p = price(PL.grades, PL.items), all = price(GRADES.map((g) => g[0]), ["ws", "wl", "book", "rec:sum", "rec:det"]).total;
+    const p = price(PL.grades, PL.items), all = price(ALLG.map((g) => g[0]), ["ws", "wl", "book", "rec:sum", "rec:det"]).total;
     const ord = LR.O.list.filter((o) => o.kind === "sub" || o.kind === "book" || o.kind === "records" || o.kind === "wl");
     let h = crumb("الاشتراك والأسعار", "اختر ما تحتاجه بالضبط — والسعر يُحسب أمامك") + `
       <div class="best-deal"><div><span class="pill gold">الأكثر توفيرًا</span><h2>كل شيء لكل الصفوف 7–12</h2><p>السجلات الثمانية + أوراق العمل والاختبارات الاحترافية + الترويسة الخاصة + ملزمة كل صف — حتى نهاية الفصل.</p></div>
-        <div class="bd-p"><b class="num">${all}</b><span>دنانير للفصل</span><button class="btn gold lg" id="plAll">اشترك بكل شيء</button><span class="tiny" style="color:#f6ecd3">بدلًا من <s>${price(GRADES.map((g) => g[0]), ["ws", "wl", "book", "rec:sum", "rec:det"]).per * GRADES.length}</s> دينارًا لو اشتريتها منفردة</span></div></div>
+        <div class="bd-p"><b class="num">${all}</b><span>دنانير للفصل</span><button class="btn gold lg" id="plAll">اشترك بكل شيء</button><span class="tiny" style="color:#f6ecd3">بدلًا من <s>${price(ALLG.map((g) => g[0]), ["ws", "wl", "book", "rec:sum", "rec:det"]).per * ALLG.length}</s> دينارًا لو اشتريتها منفردة</span></div></div>
       <div class="pl"><section class="card pad"><h3 class="pl-h">${ic("layers", "sm")} 1. الصفوف</h3>
         <div class="pl-g">${GRADES.map(([g, n]) => `<label class="pl-c ${PL.grades.includes(g) ? "on" : ""}"><input type="checkbox" class="plG" value="${g}" ${PL.grades.includes(g) ? "checked" : ""}><b>${g}</b><span>${n}</span></label>`).join("")}
-          <label class="pl-c all ${PL.grades.length === 6 ? "on" : ""}"><input type="checkbox" id="plGA" ${PL.grades.length === 6 ? "checked" : ""}><b>${ic("check", "sm")}</b><span>كل الصفوف</span></label></div>
+          <label class="pl-c all ${PL.grades.length === GRADES.length ? "on" : ""}"><input type="checkbox" id="plGA" ${PL.grades.length === GRADES.length ? "checked" : ""}><b>${ic("check", "sm")}</b><span>${GRADES.length < ALLG.length ? "كل صفوفي" : "كل الصفوف"}</span></label></div>
         <h3 class="pl-h" style="margin-top:18px">${ic("file", "sm")} 2. الأوراق والاختبارات والملزمة <span class="tiny">(للصف الواحد)</span></h3>
         ${[["ws", "أوراق العمل والاختبارات الاحترافية", "نماذج متعددة (2–4) أو نموذج لكل طالب بمفتاح مجمّع · أوراق متمايزة بثلاثة مستويات · حتى 50 سؤالًا", PR.ws],
            ["wl", "الاختبارات بترويستك الخاصة", "الأول والنهائي باسمك ومدرستك وتاريخك، دون اسم المنصة", PR.wl],
@@ -559,7 +565,7 @@
     document.querySelectorAll("#plRm button").forEach((x) => (x.onclick = () => { const v = x.dataset.v; PL.items = PL.items.filter((i) => !i.startsWith("rec:")).concat(v === "0" ? [] : v === "1" ? ["rec:sum"] : ["rec:sum", "rec:det"]); redraw(); }));
     if ($("plR1")) $("plR1").onchange = (e) => { PL.items = PL.items.filter((i) => !i.startsWith("rec:")).concat([e.target.value]); redraw(); };
     $("plGo").onclick = () => buy(PL.grades, PL.items.concat(recSel.length >= 2 ? LR.REC.map((r) => "rec:" + r[0]) : []).filter((v, i, a) => a.indexOf(v) === i), () => { location.hash = ""; route(); });
-    $("plAll").onclick = () => buy(GRADES.map((g) => g[0]), ["ws", "wl", "book", ...LR.REC.map((r) => "rec:" + r[0])], () => { location.hash = ""; route(); });
+    $("plAll").onclick = () => buy(ALLG.map((g) => g[0]), ["ws", "wl", "book", ...LR.REC.map((r) => "rec:" + r[0])], () => { location.hash = ""; route(); });
     if ($("plUp")) $("plUp").onclick = () => $("plAll").click();
   }
   async function studentPlans() {
@@ -636,15 +642,13 @@
   window.addEventListener("hashchange", route);
   $("lnHome").onclick = (e) => { e.preventDefault(); location.hash = ""; route(); };
   $("lnWho").onclick = () => $("lnG").click();
-  $("lnG").onclick = () => { const b = U.openSheet(`<h3>${ic("layers", "sm")} اختر الصف</h3>${gradeChips()}`); b.querySelectorAll("[data-grade]").forEach((x) => (x.onclick = () => { U.closeSheet(); setGrade(x.dataset.grade); route(); })); };
+  $("lnG").onclick = () => { const b = U.openSheet(`<h3>${ic("layers", "sm")} ${GRADES.length < 2 ? "صفّك" : "اختر الصف"}</h3>${GRADES.length < 2 ? `<p class="tiny">${GN(G)}</p>` : gradeChips()}<a class="btn outline block" style="margin-top:12px" href="survey.html?edit=1">${isT() ? "تعديل صفوفي وموادي" : "تغيير صفّي"}</a>`); b.querySelectorAll("[data-grade]").forEach((x) => (x.onclick = () => { U.closeSheet(); setGrade(x.dataset.grade); route(); })); };
   if (ME && ls.get("nitajati_pub_open", "") !== today()) { ls.set("nitajati_pub_open", today()); ping("open"); }
   else if (!ME) ping("open");
   // في كل فتح نحدّث البيانات من الحساب (لو تغيّر الحساب على نفس الجهاز)، ثم نعرض الواجهة المناسبة
-  const firstTime = ls.get("nitajati_hub_g", null) === null;
   syncMe().then((ok) => {
     if (!ok) return;
     LR.loadOrders(VID).then(() => header());
     route();
-    if (firstTime) setTimeout(() => $("lnG").click(), 300);   // أول مرة: نسأله عن صفّه
   });
 })();

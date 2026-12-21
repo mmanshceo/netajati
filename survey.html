@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://fxkktozgjcjqfthhsrgm.supabase.co wss://fxkktozgjcjqfthhsrgm.supabase.co https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} }</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
+<meta name="theme-color" content="#06402a">
+<meta name="robots" content="noindex">
+<title>نتاجاتي — أسئلة البداية</title>
+<link rel="icon" href="assets/favicon-64.png?v=5" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=5">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script>(function(){try{var m=localStorage.getItem("mode"),r=document.documentElement;if(m==="dark")r.classList.add("m-dark");if(m==="light")r.classList.add("m-light")}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/survey.css?v=1">
+</head>
+<body>
+<div class="busy" id="busy">جارٍ التحميل…</div>
+<header class="top">
+  <img class="ic ic-l" src="assets/logo-icon.webp" alt="نتاجاتي"><img class="ic ic-d" src="assets/logo-icon-light.webp" alt="نتاجاتي">
+  <div class="tools">
+    <button id="theme" type="button" aria-label="تبديل الوضع"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    <a id="cancel" class="hide" href="hub.html">إلغاء</a>
+    <button id="out" type="button">خروج</button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="card">
+    <aside class="rail" id="rail">
+      <svg class="edge v" viewBox="0 0 40 800" preserveAspectRatio="none" aria-hidden="true"><path d="M40 0 C10 150 34 300 14 420 C-2 540 30 680 12 800 H0 V0 Z"/></svg>
+      <svg class="edge h" viewBox="0 0 390 22" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12 C70 0 140 22 210 12 C280 2 340 4 390 14 V22 H0 Z"/></svg>
+      <div class="mhead"><div class="row"><span id="mStep"></span><span>أسئلة البداية</span></div><div class="bars" id="mBars"></div><b id="mLabel"></b></div>
+      <ol class="steps" id="steps"></ol>
+      <figure class="show" aria-label="صور من المنصة">
+        <div class="frame"><img id="shotA" alt=""><img id="shotB" alt="" style="opacity:0"></div>
+        <figcaption id="shotCap"></figcaption>
+        <div class="dots" id="dots"></div>
+      </figure>
+    </aside>
+    <form id="f" novalidate>
+      <div class="stage" id="stage"></div>
+      <p class="msg" id="msg" role="alert" aria-live="assertive"></p>
+      <div class="acts"><button class="main" id="next" type="submit">التالي</button><button type="button" class="ghost" id="back">رجوع</button></div>
+    </form>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
+<script src="assets/config.js?v=4.1"></script>
+<script src="assets/auth.js?v=3"></script>
+<script src="assets/survey.js?v=1"></script>
+</body>
+</html>

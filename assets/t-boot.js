@@ -23,6 +23,7 @@
     const r = await T.sb.rpc("my_account");
     const a = r.data || {};
     if (a.role !== "teacher") return location.replace(a.role ? "hub.html" : "index.html");
+    if (!a.survey_done) return location.replace("survey.html");
     boot();
   });
   // تحديث صامت للبيانات كل ٣ دقائق إن كانت الصفحة ظاهرة (مثلًا بعد تسليم الطلبة)
