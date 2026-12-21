@@ -65,7 +65,13 @@
             <select class="input sm" id="cS" style="width:auto">${T.opt(CF.sub, [["all", "الكل"], ["yes", "مشترك"], ["no", "غير مشترك"]])}</select>
             <button class="btn primary sm" id="cX">${ic("file", "sm")}تصدير Excel</button></div></div>
           <div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th>الاسم</th><th>النوع</th><th>المدرسة</th><th>إنشاء الحساب</th><th>آخر زيارة</th><th>الاشتراك</th><th></th></tr></thead><tbody id="cB"></tbody></table></div>
-          <p class="tiny" id="cN" style="margin-top:8px"></p></div>`;
+          <p class="tiny" id="cN" style="margin-top:8px"></p></div>
+        <div class="card pad" style="margin-top:14px" id="dBox"></div>`;
+      const left = (d) => { const h = Math.max(0, (new Date(d) - Date.now()) / 36e5); return h >= 48 ? "يومان وأكثر" : h >= 24 ? "يوم و" + Math.floor(h - 24) + " ساعة" : h >= 1 ? Math.floor(h) + " ساعة" : "أقل من ساعة"; };
+      async function drawDel() { const box = el.querySelector("#dBox"); let z; try { z = (await call("a_deleted")).rows || []; } catch (e) { box.innerHTML = `<p class="tiny">${esc(e.message)}</p>`; return; }
+        box.innerHTML = `<h3 style="font-size:16px">${ic("clock", "sm")} المحذوفون (${z.length})</h3><p class="tiny" style="margin:4px 0 10px">يبقى الحساب هنا ٣ أيام وتقدر ترجّعه كما كان، ثم يُحذف نهائيًّا ويختفي من القائمة.</p>` + (z.length ? `<div class="tw"><table class="t"><thead><tr><th>الاسم</th><th>النوع</th><th>حُذف</th><th>باقي للحذف النهائي</th><th></th></tr></thead><tbody>${z.map((x) => `<tr><td><b>${esc(x.name)}</b><div class="tiny" dir="ltr" style="text-align:right">${esc(x.email)}</div></td><td>${rolePill(x.role)}</td><td class="tiny">${esc(U.ago(x.deleted_at))}</td><td class="tiny">${left(x.purge_at)}</td><td><button class="btn primary sm" data-res="${esc(x.id)}">استرجاع</button></td></tr>`).join("")}</tbody></table></div>` : '<p class="tiny">لا حسابات محذوفة.</p>');
+        box.querySelectorAll("[data-res]").forEach((b) => (b.onclick = async () => { b.disabled = true; try { await call("a_restore_user", { p_id: b.dataset.res }); toast("رجع الحساب كما كان"); T.route(); } catch (e) { toast(e.message, true); b.disabled = false; } })); }
+      drawDel();
       const filt = () => rows.filter((x) => (CF.role === "all" || (x.role || "student") === CF.role) && (CF.sub === "all" || (CF.sub === "yes") === !!x.subscribed) &&
         (!CF.q || norm([x.name, x.email, x.school, x.directorate].join(" ")).includes(norm(CF.q))));
       const draw = () => { const f = filt();
@@ -81,9 +87,9 @@
         el.querySelectorAll("[data-cunban]").forEach((b) => (b.onclick = async () => { if (await T.unbanEmail(b.dataset.cunban)) T.route(); }));
         el.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
           const x = rows.find((y) => y.id === b.dataset.del); if (!x) return;
-          const ok = await confirmSheet("حذف حساب " + x.name + "؟", `سيُحذف الحساب <b dir="ltr">${esc(x.email || "")}</b> نهائيًّا مع استبانته وبياناته، ولا يمكن التراجع. اشتراكاته تبقى في سجل الأرباح.`, "احذف نهائيًّا", true);
+          const ok = await confirmSheet("حذف حساب " + x.name + "؟", `سيُحذف الحساب <b dir="ltr">${esc(x.email || "")}</b> ويخرج من المنصة فورًا، وإذا رجع يبدأ من جديد كأي زائر. تقدر ترجّعه خلال ٣ أيام من قائمة «المحذوفون»، وبعدها يُحذف نهائيًّا. اشتراكاته تبقى في سجل الأرباح.`, "احذف الحساب", true);
           if (!ok) return;
-          try { await call("a_delete_user", { p_id: x.id }); rows = rows.filter((y) => y.id !== x.id); toast("حُذف الحساب"); draw(); } catch (e) { toast(e.message, true); }
+          try { await call("a_delete_user", { p_id: x.id }); rows = rows.filter((y) => y.id !== x.id); toast("حُذف الحساب — تقدر ترجّعه خلال ٣ أيام"); draw(); drawDel(); } catch (e) { toast(e.message, true); }
         }));
       };
       draw();

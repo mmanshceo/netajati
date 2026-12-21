@@ -5,6 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://fxkktozgjcjqfthhsrgm.supabase.co wss://fxkktozgjcjqfthhsrgm.supabase.co https://cdn.jsdelivr.net; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} }</script>
+<script>try { if (localStorage.getItem("nitajati_ban")) location.replace("blocked.html"); } catch (e) {}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta name="theme-color" content="#06402a">
@@ -184,7 +185,7 @@ label{display:block;font-weight:700;margin-bottom:6px}
 <p class="legal">© <span id="yr"></span> نتاجاتي · بالدخول فإنك توافق على الشروط وسياسة الخصوصية · <a href="https://wa.me/962777478595" target="_blank" rel="noopener">تواصل معنا</a></p>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
-<script src="assets/config.js?v=4.5"></script>
+<script src="assets/config.js?v=4.6"></script>
 <script src="assets/auth.js?v=5"></script>
 <script>
 {
@@ -411,6 +412,7 @@ const ro = new ResizeObserver(size); ro.observe(card);
 W = card.clientWidth; H = card.clientHeight; svg.setAttribute("viewBox", `0 0 ${W} ${H}`); place();
 (async () => {
   const q = new URLSearchParams(location.search + "&" + location.hash.replace(/^#/, ""));
+  if (q.get("error_code") === "user_banned" || /user is banned/i.test(q.get("error_description") || "")) return location.replace("blocked.html");
   const oauthErr = q.get("error_description");
   const s0 = await NA.session().catch(() => null);
   if (s0 && !viaLink) { if (await finish()) { draw(rest()); side.style.opacity = 1; return; } }

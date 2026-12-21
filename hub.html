@@ -5,6 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://fxkktozgjcjqfthhsrgm.supabase.co wss://fxkktozgjcjqfthhsrgm.supabase.co https://cdn.jsdelivr.net; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} }</script>
+<script>try { if (localStorage.getItem("nitajati_ban")) location.replace("blocked.html"); } catch (e) {}</script>
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3d4a22">
@@ -23,7 +24,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <script>(function(){try{var m=localStorage.getItem("mode"),d=m?m==="dark":matchMedia("(prefers-color-scheme: dark)").matches,r=document.documentElement;r.setAttribute("data-skin",d?"night":"green");r.setAttribute("data-theme",d?"dark":"light")}catch(e){}})();</script>
 <link rel="stylesheet" href="assets/brand.css?v=7">
-<link rel="stylesheet" href="assets/learn.css?v=8">
+<link rel="stylesheet" href="assets/learn.css?v=9">
 </head>
 <body>
   <header class="appbar"><div class="container">
@@ -38,7 +39,7 @@
     <br><a href="teacher.html" id="lnSys" class="hide">منظومة المعلّم</a><span id="lnSysDot" class="hide"> · </span><a href="https://wa.me/962777478595" target="_blank" rel="noopener">تواصل معنا</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
-<script src="assets/config.js?v=4.5"></script>
+<script src="assets/config.js?v=4.6"></script>
 <script src="assets/auth.js?v=5"></script>
 <script>NA.guard().then(function (a) { if (a && a.owner) { document.getElementById("lnSys").classList.remove("hide"); document.getElementById("lnSysDot").classList.remove("hide"); } });</script>
 <script src="assets/icons.js?v=6"></script>

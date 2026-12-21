@@ -143,3 +143,6 @@
 .soon>svg,.soon>i{flex-shrink:0;color:var(--brand)}
 .soon h3{margin:0 0 4px}.soon p{margin:0 0 12px;color:var(--sub)}
 @media (max-width:640px){.greet .gr-pick{width:100%}.greet .gp{flex:1}.greet .gp select{min-width:0;width:100%}}
+
+/* الجوال: شريط الأعلى لا يتجاوز عرض الشاشة */
+@media (max-width:640px){.appbar .container{gap:8px}.appbar .who{display:none}.appbar .btn{padding-inline:10px;white-space:nowrap}.appbar .brand{flex-shrink:0}.appbar #lnG{min-width:0;overflow:hidden;text-overflow:ellipsis}}

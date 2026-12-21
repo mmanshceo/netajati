@@ -15,16 +15,30 @@ window.APP_CONFIG = {
   try { localStorage.removeItem("nd"); document.cookie = "nd=; max-age=0; path=/"; } catch (e) {}   // معرّف الجهاز القديم لم يعد مستعملًا
   if (!window.fetch || window.__banWrap) return; window.__banWrap = true;
   const f0 = window.fetch.bind(window);
+  const onBlocked = /\/blocked\.html$/.test(location.pathname);
+  const tokKey = () => Object.keys(localStorage).find((k) => /^sb-.*-auth-token$/.test(k));
+  function tokInfo() { try { const v = JSON.parse(localStorage.getItem(tokKey()) || "null"); return v && v.access_token ? { t: v.access_token, id: (v.user || {}).id || "" } : null; } catch (e) { return null; } }
+  const dropTok = () => { try { Object.keys(localStorage).forEach((k) => { if (/^sb-.*-auth-token/.test(k)) localStorage.removeItem(k); }); } catch (e) {} };
+  let leaving = false;
+  // محظور: صفحة حظر كاملة، وتبقى على هذا المتصفح حتى يُفك الحظر (blocked.html تسأل الخادم)
   function block() {
-    if (document.getElementById("__banned")) return;
-    try { Object.keys(localStorage).forEach((k) => { if (/^sb-.*-auth-token/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
-    const d = document.createElement("div"); d.id = "__banned";
-    d.setAttribute("style", "position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#101513;color:#eef1ef;font:700 18px/1.8 Tajawal,Tahoma,sans-serif;text-align:center;padding:24px;direction:rtl");
-    d.textContent = "هذا الحساب محظور من نتاجاتي. إذا كان ذلك خطأ، تواصل مع إدارة المنصة.";
-    (document.body || document.documentElement).appendChild(d);
+    if (leaving || onBlocked) return; leaving = true;
+    const i = tokInfo(); try { if (i && i.id) localStorage.setItem("nitajati_ban", i.id); } catch (e) {}
+    dropTok(); location.replace("blocked.html");
   }
+  // حساب محذوف: ننظّف كل ما يخصه ونرجع لصفحة البداية كأنه زائر جديد
+  function gone() {
+    if (leaving || onBlocked) return; leaving = true;
+    try { Object.keys(localStorage).forEach((k) => { if (/^(sb-|nitajati_)/.test(k) && k !== "nitajati_cfg") localStorage.removeItem(k); }); sessionStorage.clear(); } catch (e) {}
+    location.replace("index.html");
+  }
+  try { if (!onBlocked && localStorage.getItem("nitajati_ban")) { leaving = true; location.replace("blocked.html"); } } catch (e) {}
+  // فحص عند الفتح وكل دقيقة: الحظر أو الحذف يسري حتى على صفحة مفتوحة
+  function ping() { const i = tokInfo(); if (!i || document.hidden || leaving || onBlocked) return;
+    window.fetch(window.APP_CONFIG.SUPABASE_URL + "/rest/v1/rpc/account_ping", { method: "POST", headers: { apikey: window.APP_CONFIG.SUPABASE_KEY, Authorization: "Bearer " + i.t, "Content-Type": "application/json" }, body: "{}" }).catch(() => {}); }
+  setTimeout(ping, 300); setInterval(ping, 60000); document.addEventListener("visibilitychange", ping);
   function maint(m) {
-    if (document.getElementById("__maint")) return;
+    if (onBlocked || document.getElementById("__maint")) return;
     const d = document.createElement("div"); d.id = "__maint";
     d.setAttribute("style", "position:fixed;inset:0;z-index:99998;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:#06402a;color:#f6f1e6;font:700 19px/1.8 Tajawal,Tahoma,sans-serif;text-align:center;padding:24px;direction:rtl");
     const p = document.createElement("p"); p.style.margin = "0"; p.textContent = m || "المنصة في صيانة قصيرة، نرجع بعد قليل.";
@@ -37,7 +51,8 @@ window.APP_CONFIG = {
       const url = typeof input === "string" ? input : (input && input.url) || "";
       if (!res.ok && url.indexOf(window.APP_CONFIG.SUPABASE_URL) === 0) {
         const t = await res.clone().text();
-        if (t.indexOf("BANNED_ACCOUNT") >= 0 || /user is banned/i.test(t)) block();
+        if (t.indexOf("BANNED_ACCOUNT") >= 0 || /user is banned|user_banned/i.test(t)) block();
+        else if (t.indexOf("ACCOUNT_GONE") >= 0) gone();
         else if (t.indexOf("MAINTENANCE") >= 0) {
           // صفحة الدخول تبقى تعمل (ليدخل صاحب المنصة)، وأي طلب آخر يُظهر رسالة الصيانة
           const onLogin = /\/(index\.html)?$/.test(location.pathname) && url.indexOf("/rpc/public_settings") > 0;
