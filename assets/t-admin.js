@@ -107,23 +107,54 @@
   };
   const STATUS = (o) => o.status === "active" && o.expired ? ["منتهٍ", ""] : { active: ["مفعّل", "open"], pending: ["بانتظارك", "gold"], rejected: ["مرفوض", ""], ended: ["أُنهي", ""] }[o.status] || [o.status, ""];
   const OF = { st: "all", role: "all" };
+  const NF = { q: "", role: "all" };
+  // إهداء اشتراك لحساب واحد: تختار الصفوف (صفوفه من الاستبانة محددة سلفًا)
+  function giftSheet(x) {
+    const G6 = [["7", "السابع"], ["8", "الثامن"], ["9", "التاسع"], ["10", "العاشر"], ["11", "الحادي عشر"], ["12", "الثاني عشر"]];
+    let gr = (x.grades || []).map(String);
+    const b = U.openSheet(`<h3>${ic("award", "sm")} إهداء اشتراك لـ${esc(x.name)}</h3>
+      <p class="tiny" style="margin-bottom:12px">${x.role === "teacher" ? "يحصل على كل خدمات المعلّم" : "يحصل على الملزمة كاملة"} للصفوف التي تختارها حتى نهاية الفصل، مجانًا، ولا يُحسب في الأرباح.</p>
+      <div class="row wrap" style="gap:6px;margin-bottom:16px" id="gfG">${G6.map(([g, n]) => `<button type="button" class="btn sm" data-gg="${g}">${n}</button>`).join("")}</div>
+      <div class="row"><button class="btn primary grow" id="gfOk">أهدِ الاشتراك</button><button class="btn ghost" id="gfNo">إلغاء</button></div>`);
+    const paint = () => { b.querySelectorAll("[data-gg]").forEach((k) => { const on = gr.includes(k.dataset.gg); k.className = "btn sm " + (on ? "primary" : "outline"); k.setAttribute("aria-pressed", on); }); b.querySelector("#gfOk").disabled = !gr.length; };
+    paint();
+    b.querySelectorAll("[data-gg]").forEach((k) => (k.onclick = () => { const g = k.dataset.gg; gr = gr.includes(g) ? gr.filter((y) => y !== g) : gr.concat(g); paint(); }));
+    b.querySelector("#gfNo").onclick = U.closeSheet;
+    b.querySelector("#gfOk").onclick = async (e) => { e.target.disabled = true;
+      try { await call("a_gift", { p_id: x.id, p_grades: gr }); U.closeSheet(); toast("أُهدي الاشتراك لـ" + x.name); T.route(); } catch (er) { toast(er.message, true); paint(); } };
+  }
   T.view("subs", {
     title: "الاشتراكات والأرباح", sub: () => "كل الطلبات: متى طُلب، ومتى ينتهي، وتفعيل أو إنهاء",
     async render(el) {
       el.innerHTML = T.empty("key", "جارٍ التحميل…");
-      let r; try { r = await call("a_orders"); } catch (e) { return fail(el, e); }
-      const rows = r.rows || [], E = r.earn || {};
+      let r, cu; try { [r, cu] = await Promise.all([call("a_orders"), call("a_customers")]); } catch (e) { return fail(el, e); }
+      const rows = r.rows || [], E = r.earn || {}, non = (cu.rows || []).filter((x) => !x.subscribed && !x.is_owner && !x.banned);
       el.innerHTML = `<div class="kpi-row" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${kp(jd(E.all), "دينار — كل الأرباح", "المدفوع فقط، بدون المنح")}${kp(jd(E.month), "دينار هذا الشهر")}${kp(nf(E.active), "اشتراكًا فعّالًا")}${kp(nf(E.pending), "طلبًا بانتظارك")}</div>
         <div class="card pad" style="margin-top:14px" id="alertBox"></div>
         <div class="card pad" style="margin-top:14px"><h3 style="font-size:16px;margin-bottom:10px">${ic("users", "sm")} أزرار للكل</h3>
           <p class="tiny" style="margin-bottom:10px">«اشتراك للكل» يمنح كل حساب اشتراكًا مجانيًّا لصفوفه حتى نهاية الفصل (لا يُحسب في الأرباح). «إنهاء» يوقف كل الاشتراكات الفعّالة لهذه الفئة فورًا، المدفوع منها والممنوح.</p>
           <div class="row wrap" style="gap:8px"><button class="btn primary" data-bulk="grant:student">اشتراك لكل الطلاب</button><button class="btn primary" data-bulk="grant:teacher">اشتراك لكل المعلّمين</button>
             <button class="btn danger" data-bulk="end:student">إنهاء اشتراك كل الطلاب</button><button class="btn danger" data-bulk="end:teacher">إنهاء اشتراك كل المعلّمين</button></div></div>
+        <div class="card pad" style="margin-top:14px"><div class="row sp wrap" style="gap:10px"><div><h3 style="font-size:16px">${ic("award", "sm")} إهداء اشتراك</h3>
+          <p class="tiny" style="margin-top:4px">اشتراك مجاني لشخص واحد تختاره من قائمة غير المشتركين.</p></div><button class="btn primary" id="gfGo">إهداء اشتراك</button></div></div>
         <div class="card pad" style="margin-top:14px"><div class="row sp wrap" style="gap:8px"><h3 style="font-size:16px">${ic("list", "sm")} الطلبات (${rows.length})</h3>
           <div class="row wrap" style="gap:6px"><select class="input sm" id="oS" style="width:auto">${T.opt(OF.st, [["all", "كل الحالات"], ["pending", "بانتظارك"], ["active", "مفعّل"], ["expired", "منتهٍ"], ["ended", "أُنهي"], ["rejected", "مرفوض"]])}</select>
             <select class="input sm" id="oR" style="width:auto">${T.opt(OF.role, [["all", "الكل"], ["student", "الطلبة"], ["teacher", "المعلّمون"]])}</select>
             <button class="btn primary sm" id="oX">${ic("file", "sm")}تصدير Excel</button></div></div>
-          <div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th>#</th><th>العميل</th><th>الطلب</th><th class="num">المبلغ</th><th>طُلب في</th><th>ينتهي في</th><th>الحالة</th><th></th></tr></thead><tbody id="oB"></tbody></table></div></div>`;
+          <div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th>#</th><th>العميل</th><th>الطلب</th><th class="num">المبلغ</th><th>طُلب في</th><th>ينتهي في</th><th>الحالة</th><th></th></tr></thead><tbody id="oB"></tbody></table></div></div>
+        <div class="card pad" style="margin-top:14px" id="nsBox"><div class="row sp wrap" style="gap:8px"><h3 style="font-size:16px">${ic("users", "sm")} غير المشتركين (${non.length})</h3>
+          <div class="row wrap" style="gap:6px"><input class="input sm" id="nQ" placeholder="بحث بالاسم أو الإيميل أو المدرسة" value="${esc(NF.q)}" style="width:240px">
+            <select class="input sm" id="nR" style="width:auto">${T.opt(NF.role, [["all", "الكل"], ["student", "الطلبة"], ["teacher", "المعلّمون"]])}</select></div></div>
+          <div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th>الاسم</th><th>النوع</th><th>الصفوف</th><th>المدرسة</th><th>آخر زيارة</th><th></th></tr></thead><tbody id="nB"></tbody></table></div></div>`;
+      const drawN = () => { const f = non.filter((x) => (NF.role === "all" || (NF.role === "teacher") === (x.role === "teacher")) && (!NF.q || norm([x.name, x.email, x.school].join(" ")).includes(norm(NF.q))));
+        el.querySelector("#nB").innerHTML = f.length ? f.slice(0, 500).map((x) => `<tr><td><b>${esc(x.name)}</b><div class="tiny" dir="ltr" style="text-align:right">${esc(x.email || "")}</div></td><td>${rolePill(x.role)}</td>
+          <td class="tiny">${esc((x.grades || []).slice().sort((a, b) => a - b).join("، ") || "—")}</td><td class="tiny">${esc(x.school || "—")}</td><td class="tiny">${x.last_seen ? esc(U.ago(x.last_seen)) : "لم يدخل"}</td>
+          <td>${x.role ? `<button class="btn primary sm" data-gift="${esc(x.id)}">إهداء اشتراك</button>` : '<span class="tiny">لم يختر نوع حسابه</span>'}</td></tr>`).join("") : '<tr><td colspan="6" class="tiny" style="text-align:center;padding:18px">لا أحد هنا.</td></tr>';
+        el.querySelectorAll("[data-gift]").forEach((b) => (b.onclick = () => giftSheet(non.find((x) => x.id === b.dataset.gift)))); };
+      drawN();
+      el.querySelector("#nQ").oninput = (e) => { NF.q = e.target.value.trim(); drawN(); };
+      el.querySelector("#nR").onchange = (e) => { NF.role = e.target.value; drawN(); };
+      el.querySelector("#gfGo").onclick = () => { el.querySelector("#nsBox").scrollIntoView({ behavior: "smooth", block: "start" }); el.querySelector("#nQ").focus({ preventScroll: true }); };
       const filt = () => rows.filter((o) => (OF.role === "all" || (OF.role === "teacher" ? o.role === "teacher" : o.role !== "teacher")) &&
         (OF.st === "all" || (OF.st === "expired" ? o.status === "active" && o.expired : OF.st === "active" ? o.status === "active" && !o.expired : o.status === OF.st)));
       const draw = () => { const f = filt();
