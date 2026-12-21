@@ -73,6 +73,8 @@
   const has = (g, item) => LR.O.list.some((o) => o.status === "active" && (o.kind === "sub" || o.kind === "book") && (o.grades || []).includes(String(g)) && (o.items || []).includes(item)) ||
     (item === "wl" && LR.wlUnlocked());
   const subGrades = () => [...new Set(LR.O.list.filter((o) => o.status === "active" && (o.kind === "sub" || o.kind === "book")).flatMap((o) => o.grades || []))];
+  // اشتراك الصف الحالي هدية من الإدارة (وليس مدفوعًا)
+  const isGift = (g) => { const L = LR.O.list.filter((o) => o.status === "active" && (o.kind === "sub" || o.kind === "book") && (o.grades || []).includes(String(g))); return L.length > 0 && L.every((o) => o.gift); };
   const until = () => { const a = LR.O.list.filter((o) => o.status === "active" && o.until).map((o) => o.until).sort(); return a[a.length - 1] || ""; };
   function price(grades, items) {
     const recs = items.filter((i) => i.startsWith("rec:")).length;
@@ -149,7 +151,7 @@
     }
     if (t) {
       const sg = subGrades(), full = sg.length === 6;
-      h += sg.length ? `<div class="sub-ok">${ic("check", "sm")}<span><b>اشتراكك فعّال${until() ? " حتى " + esc(until()) : ""}</b> · الصفوف: ${sg.sort((a, b) => a - b).map((g) => GN(g).replace("الصف ", "")).join("، ")}</span>${full ? "" : `<button class="btn outline sm" data-go="plans">وسّع اشتراكك</button>`}</div>`
+      h += sg.length ? `<div class="sub-ok">${ic("check", "sm")}<span><b>${sg.every(isGift) ? "اشتراكك هدية من نتاجاتي" : "اشتراكك فعّال"}${until() ? " حتى " + esc(until()) : ""}</b> · الصفوف: ${sg.sort((a, b) => a - b).map((g) => GN(g).replace("الصف ", "")).join("، ")}</span>${full ? "" : `<button class="btn outline sm" data-go="plans">وسّع اشتراكك</button>`}</div>`
         : `<div class="sub-cta"><div class="sc-t"><span class="pill gold">عرض الفصل</span><h3>كل شيء لكل الصفوف بـ <b class="num">${jn(PR.capAll)}</b> ${PR.capAll >= 3 && PR.capAll <= 10 ? "دنانير" : "دينار"} فقط</h3><p>سجلاتك الثمانية، وأوراق عمل بنماذج متعددة ولكل طالب، واختباراتك بترويستك، وملزمة كل صف — طوال الفصل. أي أقل من 30 قرشًا في الأسبوع.</p></div>
           <div class="sc-b"><button class="btn gold lg" data-go="plans">اشترك الآن</button><span class="tiny">أو اختر ما تحتاجه فقط — يبدأ من ${jt(Math.min(PR.rec1, PR.wl))}</span></div></div>`;
       h += `<div class="tiles">${tile("build", "file", "أوراق العمل والاختبارات", "اسحب أو اختر الأسئلة · مفتاح وجدول مواصفات · نماذج متعددة ولكل طالب · متمايزة", "الأكثر استخدامًا", "hot")}
@@ -167,7 +169,7 @@
         ${tile("diag", "target", "اختبر نفسك", "تشخيص لكل وحدة يرتّب لك خطة المراجعة", "")}
         ${tile("mistakes", "flag", "دفتر أخطائي", mk ? mk + " سؤالًا تحتاج إتقانه" : "فارغ — أحسنت", mk ? String(mk) : "")}
         ${tile("progress", "chart", "تقدّمي", "دقّتك في كل درس وسلسلة أيامك", "")}
-        ${tile("plans", "printer", "ملزمتي للطباعة", "ملزمة الصف كاملة بـ" + jt(PR.book) + " طوال الفصل", has(G, "book") ? "مفعّلة" : jt(PR.book), "gold")}</div>`;
+        ${tile("plans", "printer", "ملزمتي للطباعة", "ملزمة الصف كاملة بـ" + jt(PR.book) + " طوال الفصل", has(G, "book") ? (isGift(G) ? "هدية" : "مفعّلة") : jt(PR.book), "gold")}</div>`;
       h += unitsBlock(false);
     }
     $("ln").innerHTML = h; wire(); wirePick();
@@ -434,7 +436,7 @@
       <label class="field"><span>العنوان</span><input class="input" id="bT" value="${esc(BD.title)}" placeholder="${esc(defTitle)}"></label>
       <div class="fields two"><label class="field"><span>المدرسة</span><input class="input" id="bS" value="${esc(BD.school)}"></label><label class="field"><span>المعلّم/ة (اختياري)</span><input class="input" id="bTe" value="${esc(BD.teacher)}"></label></div>
       ${BD.kind === "test" ? `<label class="field"><span>المدة (دقيقة، اختياري)</span><input class="input" id="bDu" inputmode="numeric" value="${esc(BD.duration)}"></label>` : ""}
-      ${BD.kind === "test" ? `<div class="wlbox"><label class="check"><input type="checkbox" id="bWL" ${BD.wl.on ? "checked" : ""}> <span><b>ترويستي الخاصة — بدون اسم المنصة</b><span class="tiny" style="display:block">للاختبار الأول والنهائي: اسمك ومدرستك والتاريخ الذي تريده${has(G, "wl") ? " · مفعّلة لك" : " · ½ دينار للصف طوال الفصل"}</span></span></label>
+      ${BD.kind === "test" ? `<div class="wlbox"><label class="check"><input type="checkbox" id="bWL" ${BD.wl.on ? "checked" : ""}> <span><b>ترويستي الخاصة — بدون اسم المنصة</b><span class="tiny" style="display:block">للاختبار الأول والنهائي: اسمك ومدرستك والتاريخ الذي تريده${has(G, "wl") ? " · مفعّلة لك" : " · " + jt(PR.wl) + " للصف طوال الفصل"}</span></span></label>
         ${BD.wl.on ? `<div class="fields two" style="margin-top:8px"><label class="field"><span>اسم الاختبار</span><select class="input" id="wE">${["الاختبار الأول", "الاختبار النهائي", "اختبار قصير", "امتحان تجريبي"].map((x) => `<option ${x === BD.wl.exam ? "selected" : ""}>${x}</option>`).join("")}</select></label>
           <label class="field"><span>التاريخ</span><input class="input" id="wT" value="${esc(BD.wl.date || "")}" placeholder="مثال: الأحد 2026/11/2"></label></div>
           <label class="field"><span>المديرية</span><input class="input" id="wD" value="${esc(BD.wl.directorate || "")}" placeholder="لواء وادي السير"></label>
@@ -587,7 +589,7 @@
             : PL.grades.length < 6 && p.total === all ? `<div class="pl-nudge">بنفس السعر تأخذ <b>كل شيء لكل الصفوف</b>. <button class="btn gold sm" id="plUp">خذ الكل بـ${all}</button></div>` : ""}
           <button class="btn primary block lg" id="plGo" ${PL.grades.length && PL.items.length ? "" : "disabled"}>اشترك الآن · ${jd(p.total)} دينار</button>
           <ul class="pl-f"><li>الدفع عبر CliQ إلى <b dir="ltr">${esc(C.CLIQ || "sahm1990")}</b></li><li>التفعيل بعد التأكد من التحويل، وغالبًا خلال وقت قصير</li><li>صالح حتى نهاية الفصل، على 3 أجهزة لك</li><li>للاستفسار: <a href="https://wa.me/962${String(C.CONTACT_PHONE || "").replace(/^0/, "")}" target="_blank" rel="noopener">واتساب ${esc(C.CONTACT_PHONE || "")}</a></li></ul></aside></div>`;
-    if (ord.length) h += `<div class="lbl" style="margin:20px 0 8px">طلباتي واشتراكاتي</div>` + ord.map((o) => `<div class="card pad row sp wrap" style="margin-bottom:8px"><span><b>طلب ${o.no}</b> · ${o.kind === "sub" || o.kind === "book" ? esc(describe(o.grades || [], o.items || [])) : o.kind === "wl" ? "اختبار بترويسة خاصة" : "سجلات " + esc(o.section)}</span>
+    if (ord.length) h += `<div class="lbl" style="margin:20px 0 8px">طلباتي واشتراكاتي</div>` + ord.map((o) => `<div class="card pad row sp wrap" style="margin-bottom:8px"><span><b>${o.gift ? "اشتراك هدية" : "طلب " + o.no}</b> · ${o.kind === "sub" || o.kind === "book" ? esc(describe(o.grades || [], o.items || [])) : o.kind === "wl" ? "اختبار بترويسة خاصة" : "سجلات " + esc(o.section)}</span>
       <span class="pill ${o.status === "active" ? "open" : o.status === "pending" ? "soon" : ""}">${o.status === "active" ? "مفعّل حتى " + o.until : o.status === "pending" ? "بانتظار التأكيد" : "منتهي"}</span></div>`).join("") +
       ``;
     h += whyBlock().replace('<button class="btn gold lg" data-go="plans">اشترك بـ' + jt(PR.capAll) + ' لكل شيء</button>', "");
@@ -603,9 +605,9 @@
     if ($("plUp")) $("plUp").onclick = () => $("plAll").click();
   }
   async function studentPlans() {
-    const ok = has(G, "book");
+    await LR.loadOrders(VID, true); const ok = has(G, "book");
     $("ln").innerHTML = crumb("ملزمتي للطباعة", GN(G)) + `<div class="best-deal"><div><span class="pill gold">ملزمة ${GN(G)}</span><h2>اطبع ملزمة صفّك كاملة</h2><p>تلخيص كل دروس الفصل بالمخططات والخرائط الذهنية والأمثلة ومسرد المصطلحات و«أختبر نفسي» بإجاباتها — تطبعها متى شئت حتى نهاية الفصل. عرض الدروس على الشاشة يبقى مجانيًّا دائمًا.</p></div>
-      <div class="bd-p"><b class="num">1</b><span>دينار للفصل</span>${ok ? `<button class="btn primary lg" id="spP">اطبع الملزمة</button>` : `<button class="btn gold lg" id="spB">اطلبها الآن</button><button class="btn ghost sm" id="spV">معاينة مجانية</button>`}</div></div>`;
+      <div class="bd-p">${ok && isGift(G) ? `<b style="font-size:26px">اشتراكك هدية</b><span>من نتاجاتي${until() ? " · حتى " + esc(until()) : ""}</span>` : `<b class="num">${jn(PR.book)}</b><span>دينار للفصل</span>`}${ok ? `<button class="btn primary lg" id="spP">اطبع الملزمة</button>` : `<button class="btn gold lg" id="spB">اطلبها الآن</button><button class="btn ghost sm" id="spV">معاينة مجانية</button>`}</div></div>`;
     wire(); await loadIdx();
     if ($("spP")) $("spP").onclick = () => printBooklet();
     if ($("spV")) $("spV").onclick = () => printBooklet();
@@ -684,7 +686,7 @@
   syncMe().then(async (ok) => {
     if (!ok) return;
     try { applyCfg(await Promise.race([window.SETTINGS, new Promise((r) => setTimeout(r, 2500))])); } catch (e) {}
-    LR.loadOrders(VID).then(() => header());
+    await LR.loadOrders(VID); header();
     route();
   });
 })();

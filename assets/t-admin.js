@@ -79,7 +79,7 @@
           <td>${rolePill(x.role)}${x.grades ? `<div class="tiny">${esc(x.grades.slice().sort((a, b) => a - b).join("، "))}</div>` : ""}</td>
           <td class="tiny">${esc(x.school || "—")}${x.directorate ? `<div>${esc(x.directorate)}</div>` : ""}</td>
           <td class="tiny">${day(x.created_at)}</td><td class="tiny">${x.last_seen ? esc(U.ago(x.last_seen)) : "لم يدخل"}</td>
-          <td>${x.subscribed ? '<span class="pill open">مشترك</span>' : '<span class="pill">غير مشترك</span>'}${x.banned ? ' <span class="pill" style="background:#b42318;color:#fff">محظور</span>' : ""}</td>
+          <td>${x.subscribed ? (x.gift ? '<span class="pill gold">اشتراك هدية</span>' : '<span class="pill open">مشترك</span>') : '<span class="pill">غير مشترك</span>'}${x.banned ? ' <span class="pill" style="background:#b42318;color:#fff">محظور</span>' : ""}</td>
           <td>${x.is_owner ? "" : `<div class="row wrap" style="gap:4px">${x.banned ? `<button class="btn ghost sm" data-cunban="${esc(x.email || "")}">فك الحظر</button>` : `<button class="btn ghost sm" data-cban="${esc(x.email || "")}" data-name="${esc(x.name)}">حظر</button>`}<button class="btn ghost sm" data-del="${esc(x.id)}" style="color:var(--bad,#b42318)">${ic("x", "sm")}حذف</button></div>`}</td></tr>`).join("")
           : `<tr><td colspan="7" class="tiny" style="text-align:center;padding:18px">لا نتائج.</td></tr>`;
         el.querySelector("#cN").textContent = f.length + " من " + rows.length;
@@ -135,7 +135,7 @@
       el.innerHTML = T.empty("key", "جارٍ التحميل…");
       let r, cu; try { [r, cu] = await Promise.all([call("a_orders"), call("a_customers")]); } catch (e) { return fail(el, e); }
       const rows = r.rows || [], E = r.earn || {}, non = (cu.rows || []).filter((x) => !x.subscribed && !x.is_owner && !x.banned);
-      el.innerHTML = `<div class="kpi-row" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${kp(jd(E.all), "دينار — كل الأرباح", "المدفوع فقط، بدون المنح")}${kp(jd(E.month), "دينار هذا الشهر")}${kp(nf(E.active), "اشتراكًا فعّالًا")}${kp(nf(E.pending), "طلبًا بانتظارك")}</div>
+      el.innerHTML = `<div class="kpi-row" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${kp(jd(E.all), "دينار — كل الأرباح", "المدفوع فقط، بدون الهدايا")}${kp(jd(E.month), "دينار هذا الشهر")}${kp(nf(E.active), "اشتراكًا فعّالًا")}${kp(nf(E.pending), "طلبًا بانتظارك")}</div>
         <div class="card pad" style="margin-top:14px" id="alertBox"></div>
         <div class="card pad" style="margin-top:14px"><h3 style="font-size:16px;margin-bottom:10px">${ic("users", "sm")} أزرار للكل</h3>
           <p class="tiny" style="margin-bottom:10px">«اشتراك للكل» يمنح كل حساب اشتراكًا مجانيًّا لصفوفه حتى نهاية الفصل (لا يُحسب في الأرباح). «إنهاء» يوقف كل الاشتراكات الفعّالة لهذه الفئة فورًا، المدفوع منها والممنوح.</p>
@@ -163,7 +163,7 @@
       const draw = () => { const f = filt();
         el.querySelector("#oB").innerHTML = f.length ? f.map((o) => { const s = STATUS(o);
           return `<tr><td class="num">${o.no}</td><td><b>${esc(o.name)}</b> ${rolePill(o.role)}<div class="tiny" dir="ltr" style="text-align:right">${esc(o.email || "")}</div></td>
-            <td>${esc(what(o))}${(o.grades || []).length ? `<div class="tiny">الصفوف: ${esc(o.grades.slice().sort((a, b) => a - b).join("، "))}</div>` : ""}${o.source === "admin" ? '<div class="tiny">منحة من الإدارة</div>' : o.payer ? `<div class="tiny">المحوِّل: ${esc(o.payer)}</div>` : ""}</td>
+            <td>${esc(what(o))}${(o.grades || []).length ? `<div class="tiny">الصفوف: ${esc(o.grades.slice().sort((a, b) => a - b).join("، "))}</div>` : ""}${o.source === "admin" ? '<div style="margin-top:4px"><span class="pill gold">اشتراك هدية</span></div>' : o.payer ? `<div class="tiny">المحوِّل: ${esc(o.payer)}</div>` : ""}</td>
             <td class="num"><b>${jd(o.amount)}</b></td><td class="tiny">${day(o.created_at)}</td><td class="tiny">${day(o.expires_at)}</td>
             <td><span class="pill ${s[1]}">${s[0]}</span></td>
             <td><div class="row wrap" style="gap:4px">${o.status !== "active" ? `<button class="btn primary sm" data-set="${o.id}:active">تفعيل</button>` : `<button class="btn ghost sm" data-set="${o.id}:ended">إنهاء</button>`}${o.status === "pending" ? `<button class="btn ghost sm" data-set="${o.id}:rejected">رفض</button>` : ""}</div></td></tr>`; }).join("")
@@ -175,13 +175,13 @@
       el.querySelector("#oS").onchange = (e) => { OF.st = e.target.value; draw(); };
       el.querySelector("#oR").onchange = (e) => { OF.role = e.target.value; draw(); };
       el.querySelector("#oX").onclick = () => excel("طلبات وأرباح نتاجاتي", ["#", "العميل", "الإيميل", "النوع", "الطلب", "الصفوف", "المبلغ (دينار)", "المصدر", "الحالة", "طُلب في", "فُعّل في", "ينتهي في"],
-        filt().map((o) => [o.no, o.name, o.email || "", (ROLE[o.role] || ["—"])[0], what(o), (o.grades || []).join("، "), Number(o.amount), o.source === "admin" ? "منحة" : "مدفوع", STATUS(o)[0], dt(o.created_at), dt(o.activated_at), o.expires_at || ""]),
+        filt().map((o) => [o.no, o.name, o.email || "", (ROLE[o.role] || ["—"])[0], what(o), (o.grades || []).join("، "), Number(o.amount), o.source === "admin" ? "هدية" : "مدفوع", STATUS(o)[0], dt(o.created_at), dt(o.activated_at), o.expires_at || ""]),
         [6, 22, 28, 10, 36, 14, 12, 8, 10, 20, 20, 12]);
       alertToggle(el, "orders", "إيميل عند كل طلب اشتراك جديد");
       el.querySelectorAll("[data-bulk]").forEach((b) => (b.onclick = async () => {
         const [act, role] = b.dataset.bulk.split(":"), who = role === "teacher" ? "كل المعلّمين" : "كل الطلاب (وأولياء الأمور)";
         const ok = await confirmSheet(act === "grant" ? "اشتراك مجاني لـ" + who + "؟" : "إنهاء اشتراك " + who + "؟",
-          act === "grant" ? "كل حساب يأخذ اشتراكًا لصفوفه حتى نهاية الفصل. من عنده منحة فعّالة لا تتكرر له." : "تتوقف كل اشتراكاتهم الفعّالة فورًا، المدفوعة والممنوحة. تقدر تفعّل أي طلب بعدها يدويًّا.",
+          act === "grant" ? "كل حساب يأخذ اشتراكًا لصفوفه حتى نهاية الفصل. من عنده هدية فعّالة لا تتكرر له." : "تتوقف كل اشتراكاتهم الفعّالة فورًا، المدفوعة والممنوحة. تقدر تفعّل أي طلب بعدها يدويًّا.",
           act === "grant" ? "امنح الاشتراك" : "أنهِ الاشتراكات", act === "end");
         if (!ok) return;
         try { const x = await call("a_bulk", { p_role: role, p_action: act }); toast((act === "grant" ? "مُنح اشتراك لـ " : "أُنهي ") + nf(x.n) + (act === "grant" ? " حساب" : " اشتراك")); T.route(); } catch (e) { toast(e.message, true); }
