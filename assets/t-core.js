@@ -248,13 +248,12 @@
   };
 
   // ---------- الهيكل والتنقّل ----------
+  // لوحة الإدارة: أربعة أقسام فقط (الأقسام القديمة باقية في الكود لكنها غير ظاهرة)
   const NAV = [
-    { g: "القيادة" }, { v: "dash", t: "لوحة القيادة", ic: "home" },
-    { g: "داخل الصف" }, { v: "class", t: "الحصة الآن", ic: "bolt" }, { v: "grid", t: "رصد النتاجات", ic: "target" }, { v: "marks", t: "العلامات", ic: "award" }, { v: "rank", t: "الترتيب ولوحة الشرف", ic: "spark" },
-    { g: "أدوات التقويم" }, { v: "bank", t: "بنك الأسئلة", ic: "layers" }, { v: "lessons", t: "صفحات الدروس (فيديو وملخص)", ic: "video" }, { v: "asks", t: "أسئلة الطلبة", ic: "chat" }, { v: "exams", t: "الاختبارات والكويزات", ic: "file" }, { v: "sheets", t: "أوراق العمل", ic: "book" },
-    { g: "الإدارة" }, { v: "people", t: "الطلبة والشعب", ic: "users" }, { v: "visitors", t: "زوّار القسم العام", ic: "chart" }, { v: "records", t: "السجلات والطباعة", ic: "printer" }, { v: "settings", t: "الإعدادات", ic: "key" }
+    { g: "الإدارة" }, { v: "customers", t: "العملاء", ic: "users" }, { v: "subs", t: "الاشتراكات والأرباح", ic: "key" },
+    { v: "fame", t: "الشهرة", ic: "trend" }, { v: "security", t: "الأمان", ic: "shield" }
   ];
-  const BNAV = [["dash", "home", "القيادة"], ["class", "bolt", "الحصة"], ["grid", "target", "النتاجات"], ["exams", "file", "الاختبارات"], ["_more", "list", "المزيد"]];
+  const BNAV = [["customers", "users", "العملاء"], ["subs", "key", "الاشتراكات"], ["fame", "trend", "الشهرة"], ["security", "shield", "الأمان"]];
   const ALIAS = { exam: "exams", student: "people" };
   const aliasOf = (v, arg) => (v === "exam" && arg && (S.exams.find((e) => e.id === arg) || {}).cat === "worksheet" ? "sheets" : ALIAS[v] || v);
 
@@ -262,7 +261,7 @@
     $("sideNav").innerHTML = NAV.map((n) => n.g ? `<div class="grp">${esc(n.g)}</div>` :
       `<a href="#${n.v}" data-v="${n.v}">${ic(n.ic)}<span>${esc(n.t)}</span><span class="badge hide" data-badge="${n.v}"></span></a>`).join("");
     $("bNav").innerHTML = BNAV.map(([v, i, t]) => `<a href="${v === "_more" ? "#" : "#" + v}" data-v="${v}">${ic(i)}<span>${t}</span></a>`).join("");
-    $("bNav").querySelector('[data-v="_more"]').onclick = (e) => { e.preventDefault(); toggleSide(true); };
+    const more = $("bNav").querySelector('[data-v="_more"]'); if (more) more.onclick = (e) => { e.preventDefault(); toggleSide(true); };
     $("menuBtn").onclick = () => toggleSide(true);
     $("sideScrim").onclick = () => toggleSide(false);
     $("sideNav").addEventListener("click", (e) => { if (e.target.closest("a")) toggleSide(false); });
@@ -277,15 +276,15 @@
     $("meName").textContent = S.me.full_name || "—"; $("meSchool").textContent = S.me.school || "";
     $("meAv").textContent = U.firstName(S.me.full_name).slice(0, 1) || "س";
     $("secPick").innerHTML = S.sections.map((s) => `<option value="${s.id}" ${s.id === S.sec ? "selected" : ""}>${esc(s.name)}</option>`).join("");
-    const b = T.brain ? T.brain.badges() : {};
+    let b = {}; try { b = T.brain ? T.brain.badges() : {}; } catch (e) {}
     document.querySelectorAll("[data-badge]").forEach((el) => { const v = b[el.dataset.badge]; el.classList.toggle("hide", !v); if (v) { el.textContent = v.n; el.classList.toggle("soft", !!v.soft); } });
   }
   function view(name, def) { S.views[name] = def; }
   function route() {
     if (!S.ready) return;
     S.timers.forEach(clearInterval); S.timers = [];
-    let [v, arg] = (location.hash || "#dash").slice(1).split("/");
-    if (!S.views[v]) v = "dash";
+    let [v, arg] = (location.hash || "#customers").slice(1).split("/");
+    if (!S.views[v] || !NAV.some((n) => n.v === v)) v = "customers";
     const def = S.views[v], navKey = aliasOf(v, arg);
     S.cur = v;
     document.querySelectorAll(".side-nav a").forEach((a) => a.classList.toggle("on", a.dataset.v === navKey));
