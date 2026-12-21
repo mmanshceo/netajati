@@ -25,8 +25,9 @@
     if (a.role !== "teacher") return location.replace(a.role ? "hub.html" : "index.html");
     if (!a.survey_done) return location.replace("survey.html");
     // صفحة «زوّار القسم العام» لصاحب المنصة فقط: نخفيها عن باقي المعلّمين
+    // منظومة المعلّم كلها لصاحب المنصة فقط — أي حساب آخر يذهب للمنصة
     T.S.owner = !!a.owner;
-    if (!T.S.owner) { document.querySelectorAll('[data-v="visitors"]').forEach((e) => e.remove()); if (/^#visitors/.test(location.hash)) location.hash = "#dash"; }
+    if (!T.S.owner) return location.replace("hub.html");
     boot();
   });
   // تحديث صامت للبيانات كل ٣ دقائق إن كانت الصفحة ظاهرة (مثلًا بعد تسليم الطلبة)

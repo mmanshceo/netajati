@@ -17,7 +17,8 @@
   function home(a) {
     if (!a || !a.role) return "index.html";
     if (!a.survey_done) return "survey.html";   // أسئلة البداية إلزامية مرة واحدة بعد إنشاء الحساب
-    if (a.role === "teacher") return "teacher.html";
+    // منظومة المعلّم (لوحة القيادة وما فيها) لصاحب المنصة فقط؛ باقي المعلّمين لقسم المعلّم في المنصة
+    if (a.role === "teacher" && a.owner) return "teacher.html";
     return "hub.html";
   }
 
