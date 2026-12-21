@@ -8,7 +8,17 @@
   const ROLE = { teacher: ["معلّم", "gold"], student: ["طالب", "open"], parent: ["ولي أمر", ""] };
   const rolePill = (r) => { const x = ROLE[r] || ["—", ""]; return `<span class="pill ${x[1]}">${x[0]}</span>`; };
   const kp = (v, t, s) => `<div class="kp"><b class="num">${v}</b><span>${t}</span>${s ? `<small>${s}</small>` : ""}</div>`;
-  async function call(fn, args) { const r = await T.rpc(fn, args); if (!r || r.ok === false) throw new Error((r && r.error) || "غير مسموح."); return r; }
+  // إذا تغيّر الحساب المفتوح في المتصفح (دخلت بحساب آخر في تبويب ثانٍ) لا نكمل بلوحة الإدارة
+  async function notOwnerNow() { try { const r = await T.sb.rpc("my_account"); return !(r.data && r.data.owner); } catch (e) { return false; } }
+  async function call(fn, args) { const r = await T.rpc(fn, args);
+    if (!r || r.ok === false) {
+      if (r && r.error === "غير مسموح." && (await notOwnerNow())) { toast("أنت داخل الآن بحساب آخر — ارجع لحساب الإدارة", true); setTimeout(() => location.replace("hub.html"), 1500); }
+      throw new Error((r && r.error) || "غير مسموح."); }
+    return r; }
+  let firstUid = null;
+  T.sb.auth.getSession().then(({ data }) => { firstUid = data.session && data.session.user ? data.session.user.id : null; });
+  window.addEventListener("storage", (e) => { if (e.key && /^sb-.*-auth-token/.test(e.key)) T.sb.auth.getSession().then(({ data }) => {
+    const u = data.session && data.session.user ? data.session.user.id : null; if (firstUid && u !== firstUid) location.reload(); }); });
   const fail = (el, e) => (el.innerHTML = T.empty("lock", "تعذّر التحميل", esc(e.message)));
   const norm = (t) => String(t || "").replace(/[ًٌٍَُِّْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase();
 
