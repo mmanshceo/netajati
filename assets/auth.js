@@ -37,5 +37,10 @@
     location.replace("index.html");
   }
 
+  // إشارة فورية من الخادم عند الحظر أو الحذف: نفحص الحساب في اللحظة نفسها
+  (async () => { try { const s = await session(); if (!s || !s.user || !sb.channel) return;
+    sb.channel("acct-" + s.user.id).on("broadcast", { event: "check" }, () => window.__acctPing && window.__acctPing()).subscribe((st) => { if (st === "SUBSCRIBED" && window.__acctPing) window.__acctPing(); });
+  } catch (e) {} })();
+
   window.NA = { sb, session, rpc, account, home, guard, signOut };
 })();
