@@ -137,7 +137,7 @@
   // أسئلة الطلبة (اسأل معلّمي)
   async function loadAsks() {
     try { S.asks = await q(sb.from("asks").select("*").order("created_at", { ascending: false })); } catch (e) { S.asks = []; }
-    try { S.printPending = (await q(sb.from("print_orders").select("id").eq("status", "pending"))).length; } catch (e) { S.printPending = 0; }
+    try { S.printPending = S.owner ? (await q(sb.from("print_orders").select("id").eq("status", "pending"))).length : 0; } catch (e) { S.printPending = 0; }
     try { fillShell(); } catch (e) {}
   }
   async function loadPhotoPending() {

@@ -24,6 +24,9 @@
     const a = r.data || {};
     if (a.role !== "teacher") return location.replace(a.role ? "hub.html" : "index.html");
     if (!a.survey_done) return location.replace("survey.html");
+    // صفحة «زوّار القسم العام» لصاحب المنصة فقط: نخفيها عن باقي المعلّمين
+    T.S.owner = !!a.owner;
+    if (!T.S.owner) { document.querySelectorAll('[data-v="visitors"]').forEach((e) => e.remove()); if (/^#visitors/.test(location.hash)) location.hash = "#dash"; }
     boot();
   });
   // تحديث صامت للبيانات كل ٣ دقائق إن كانت الصفحة ظاهرة (مثلًا بعد تسليم الطلبة)
