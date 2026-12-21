@@ -55,7 +55,7 @@
     async render(el) {
       el.innerHTML = T.empty("users", "جارٍ التحميل…");
       let r; try { r = await call("a_customers"); } catch (e) { return fail(el, e); }
-      let rows = r.rows || [];
+      let rows = (r.rows || []).filter((x) => !x.is_owner);   // صاحب المنصة ليس عميلًا: لا في القائمة ولا العدّادات ولا Excel
       const st = rows.filter((x) => x.role !== "teacher").length, te = rows.filter((x) => x.role === "teacher").length, sb = rows.filter((x) => x.subscribed).length;
       const wk = rows.filter((x) => x.last_seen && Date.now() - new Date(x.last_seen) < 7 * 864e5).length;
       el.innerHTML = `<div class="kpi-row" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">${kp(nf(rows.length), "حسابًا")}${kp(nf(st), "طالبًا وولي أمر")}${kp(nf(te), "معلّمًا")}${kp(nf(sb), "مشتركًا الآن")}${kp(nf(wk), "زار خلال ٧ أيام")}</div>
