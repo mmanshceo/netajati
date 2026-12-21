@@ -12,6 +12,27 @@
   const fail = (el, e) => (el.innerHTML = T.empty("lock", "تعذّر التحميل", esc(e.message)));
   const norm = (t) => String(t || "").replace(/[ًٌٍَُِّْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase();
 
+  // تصدير Excel (النسخة الاحتياطية موزّعة: العملاء من قسم العملاء، والطلبات والأرباح من قسم الاشتراكات)
+  async function excel(name, head, rows, widths) {
+    try { await T.loadScript(T.XLSX_URL); const X = window.XLSX;
+      const ws = X.utils.aoa_to_sheet([head].concat(rows)); ws["!cols"] = widths.map((w) => ({ wch: w })); ws["!views"] = [{ RTL: true }];
+      const wb = X.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }; X.utils.book_append_sheet(wb, ws, name.slice(0, 30));
+      X.writeFile(wb, name + " - " + new Date().toISOString().slice(0, 10) + ".xlsx"); toast("نُزّل ملف Excel"); }
+    catch (e) { toast("تعذّر إنشاء الملف", true); }
+  }
+  const dt = (d) => (d ? new Date(d).toLocaleString("en-GB") : "");
+  // مفتاح تنبيه بالإيميل داخل القسم الخاص به (طلبات جديدة في الاشتراكات، حظر تلقائي في الأمان)
+  async function alertToggle(el, key, label) {
+    const box = el.querySelector("#alertBox"); if (!box) return;
+    let st; try { st = await call("a_settings_get"); } catch (e) { box.remove(); return; }
+    const on = !!(st.cfg.alerts || {})[key];
+    box.innerHTML = `<div class="row sp wrap" style="gap:10px"><div><h3 style="font-size:16px">${ic("mail", "sm")} ${label}</h3>
+        <p class="tiny" style="margin-top:4px">${st.resend_ready ? "يصل الإيميل إلى <b dir=\"ltr\">" + esc(st.owner_email || "") + "</b>." : 'التنبيهات تحتاج إعدادًا مرة واحدة من <a href="#settings">الإعدادات ← تنبيهات الإيميل</a>.'}</p></div>
+      <label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" id="alT" ${on ? "checked" : ""} style="width:22px;height:22px"><b>${on ? "مفعّل" : "متوقف"}</b></label></div>`;
+    box.querySelector("#alT").onchange = async (e) => { const a = Object.assign({}, st.cfg.alerts || {}); a[key] = e.target.checked;
+      try { await call("a_settings_set", { p: { alerts: a } }); toast(e.target.checked ? "التنبيه مفعّل" : "التنبيه متوقف"); T.route(); } catch (x) { toast(x.message, true); } };
+  }
+
   // نبضة: النظام يعرف أنك فاتح المنصة، فلا يحظر تلقائيًّا وأنت موجود — القرار لك
   function beat() { if (!document.hidden) T.rpc("a_heartbeat").catch(() => {}); }
   setTimeout(beat, 1500); setInterval(beat, 60000);
@@ -31,7 +52,8 @@
         <div class="card pad" style="margin-top:14px"><div class="row sp wrap" style="gap:8px">
           <input class="input sm" id="cQ" placeholder="بحث بالاسم أو الإيميل أو المدرسة" value="${esc(CF.q)}" style="width:260px">
           <div class="row wrap" style="gap:6px"><select class="input sm" id="cR" style="width:auto">${T.opt(CF.role, [["all", "كل الأنواع"], ["student", "الطلبة"], ["teacher", "المعلّمون"], ["parent", "أولياء الأمور"]])}</select>
-            <select class="input sm" id="cS" style="width:auto">${T.opt(CF.sub, [["all", "الكل"], ["yes", "مشترك"], ["no", "غير مشترك"]])}</select></div></div>
+            <select class="input sm" id="cS" style="width:auto">${T.opt(CF.sub, [["all", "الكل"], ["yes", "مشترك"], ["no", "غير مشترك"]])}</select>
+            <button class="btn primary sm" id="cX">${ic("file", "sm")}تصدير Excel</button></div></div>
           <div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th>الاسم</th><th>النوع</th><th>المدرسة</th><th>إنشاء الحساب</th><th>آخر زيارة</th><th>الاشتراك</th><th></th></tr></thead><tbody id="cB"></tbody></table></div>
           <p class="tiny" id="cN" style="margin-top:8px"></p></div>`;
       const filt = () => rows.filter((x) => (CF.role === "all" || (x.role || "student") === CF.role) && (CF.sub === "all" || (CF.sub === "yes") === !!x.subscribed) &&
@@ -58,6 +80,9 @@
       el.querySelector("#cQ").oninput = (e) => { CF.q = e.target.value.trim(); draw(); };
       el.querySelector("#cR").onchange = (e) => { CF.role = e.target.value; draw(); };
       el.querySelector("#cS").onchange = (e) => { CF.sub = e.target.value; draw(); };
+      el.querySelector("#cX").onclick = () => excel("عملاء نتاجاتي", ["الاسم", "الإيميل", "النوع", "الصفوف", "المدرسة", "المديرية", "إنشاء الحساب", "آخر زيارة", "مشترك", "محظور"],
+        filt().map((x) => [x.name, x.email || "", (ROLE[x.role] || ["—"])[0], (x.grades || []).join("، "), x.school || "", x.directorate || "", dt(x.created_at), dt(x.last_seen), x.subscribed ? "نعم" : "لا", x.banned ? "نعم" : "لا"]),
+        [24, 30, 10, 12, 32, 18, 20, 20, 8, 8]);
     }
   });
 
@@ -79,13 +104,15 @@
       let r; try { r = await call("a_orders"); } catch (e) { return fail(el, e); }
       const rows = r.rows || [], E = r.earn || {};
       el.innerHTML = `<div class="kpi-row" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${kp(jd(E.all), "دينار — كل الأرباح", "المدفوع فقط، بدون المنح")}${kp(jd(E.month), "دينار هذا الشهر")}${kp(nf(E.active), "اشتراكًا فعّالًا")}${kp(nf(E.pending), "طلبًا بانتظارك")}</div>
+        <div class="card pad" style="margin-top:14px" id="alertBox"></div>
         <div class="card pad" style="margin-top:14px"><h3 style="font-size:16px;margin-bottom:10px">${ic("users", "sm")} أزرار للكل</h3>
           <p class="tiny" style="margin-bottom:10px">«اشتراك للكل» يمنح كل حساب اشتراكًا مجانيًّا لصفوفه حتى نهاية الفصل (لا يُحسب في الأرباح). «إنهاء» يوقف كل الاشتراكات الفعّالة لهذه الفئة فورًا، المدفوع منها والممنوح.</p>
           <div class="row wrap" style="gap:8px"><button class="btn primary" data-bulk="grant:student">اشتراك لكل الطلاب</button><button class="btn primary" data-bulk="grant:teacher">اشتراك لكل المعلّمين</button>
             <button class="btn danger" data-bulk="end:student">إنهاء اشتراك كل الطلاب</button><button class="btn danger" data-bulk="end:teacher">إنهاء اشتراك كل المعلّمين</button></div></div>
         <div class="card pad" style="margin-top:14px"><div class="row sp wrap" style="gap:8px"><h3 style="font-size:16px">${ic("list", "sm")} الطلبات (${rows.length})</h3>
           <div class="row wrap" style="gap:6px"><select class="input sm" id="oS" style="width:auto">${T.opt(OF.st, [["all", "كل الحالات"], ["pending", "بانتظارك"], ["active", "مفعّل"], ["expired", "منتهٍ"], ["ended", "أُنهي"], ["rejected", "مرفوض"]])}</select>
-            <select class="input sm" id="oR" style="width:auto">${T.opt(OF.role, [["all", "الكل"], ["student", "الطلبة"], ["teacher", "المعلّمون"]])}</select></div></div>
+            <select class="input sm" id="oR" style="width:auto">${T.opt(OF.role, [["all", "الكل"], ["student", "الطلبة"], ["teacher", "المعلّمون"]])}</select>
+            <button class="btn primary sm" id="oX">${ic("file", "sm")}تصدير Excel</button></div></div>
           <div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th>#</th><th>العميل</th><th>الطلب</th><th class="num">المبلغ</th><th>طُلب في</th><th>ينتهي في</th><th>الحالة</th><th></th></tr></thead><tbody id="oB"></tbody></table></div></div>`;
       const filt = () => rows.filter((o) => (OF.role === "all" || (OF.role === "teacher" ? o.role === "teacher" : o.role !== "teacher")) &&
         (OF.st === "all" || (OF.st === "expired" ? o.status === "active" && o.expired : OF.st === "active" ? o.status === "active" && !o.expired : o.status === OF.st)));
@@ -103,6 +130,10 @@
       draw();
       el.querySelector("#oS").onchange = (e) => { OF.st = e.target.value; draw(); };
       el.querySelector("#oR").onchange = (e) => { OF.role = e.target.value; draw(); };
+      el.querySelector("#oX").onclick = () => excel("طلبات وأرباح نتاجاتي", ["#", "العميل", "الإيميل", "النوع", "الطلب", "الصفوف", "المبلغ (دينار)", "المصدر", "الحالة", "طُلب في", "فُعّل في", "ينتهي في"],
+        filt().map((o) => [o.no, o.name, o.email || "", (ROLE[o.role] || ["—"])[0], what(o), (o.grades || []).join("، "), Number(o.amount), o.source === "admin" ? "منحة" : "مدفوع", STATUS(o)[0], dt(o.created_at), dt(o.activated_at), o.expires_at || ""]),
+        [6, 22, 28, 10, 36, 14, 12, 8, 10, 20, 20, 12]);
+      alertToggle(el, "orders", "إيميل عند كل طلب اشتراك جديد");
       el.querySelectorAll("[data-bulk]").forEach((b) => (b.onclick = async () => {
         const [act, role] = b.dataset.bulk.split(":"), who = role === "teacher" ? "كل المعلّمين" : "كل الطلاب (وأولياء الأمور)";
         const ok = await confirmSheet(act === "grant" ? "اشتراك مجاني لـ" + who + "؟" : "إنهاء اشتراك " + who + "؟",
@@ -153,6 +184,7 @@
         <div class="card pad" style="margin-top:14px"><div class="row sp wrap" style="gap:10px"><div><h3 style="font-size:16px">${ic("shield", "sm")} الحظر التلقائي</h3>
             <p class="tiny" style="margin-top:4px">إذا حاول حساب ٣ مرات خلال ١٠ دقائق <b>وأنت لست فاتحًا المنصة</b>، يُقفل حسابه ويُحظر إيميله فورًا. وأنت فاتحها، القرار لك من هنا. حسابك أنت لا يُحظر أبدًا.</p></div>
           <label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" id="aB" ${r.auto_ban ? "checked" : ""} style="width:22px;height:22px"><b>${r.auto_ban ? "مفعّل" : "متوقف"}</b></label></div></div>
+        <div class="card pad" style="margin-top:14px" id="alertBox"></div>
         <div class="card pad" style="margin-top:14px"><h3 style="font-size:16px;margin-bottom:10px">${ic("alert", "sm")} من حاول</h3>
           ${who.length ? `<div class="tw"><table class="t"><thead><tr><th>الحساب</th><th>ماذا حاول</th><th class="num">مرات</th><th>آخر محاولة</th><th></th></tr></thead><tbody>${who.map((x) => `<tr>
             <td>${x.uid ? `<b>${esc(x.name || "")}</b><div class="tiny" dir="ltr" style="text-align:right">${esc(x.email || "")}</div>` : '<span class="tiny">زائر بلا حساب</span>'}</td>
@@ -166,9 +198,106 @@
         <div class="card pad" style="margin-top:14px"><h3 style="font-size:16px;margin-bottom:10px">${ic("clock", "sm")} آخر الأحداث</h3>
           ${(r.recent || []).length ? `<div class="tw"><table class="t"><thead><tr><th>متى</th><th>الحدث</th><th>مين</th></tr></thead><tbody>${r.recent.map((e) => `<tr><td class="tiny">${esc(U.ago(e.at))}</td><td>${esc(SEC[e.kind] || e.kind)}<div class="tiny">${esc(e.detail || "")}</div></td><td>${esc(e.who || "زائر")}<div class="tiny" dir="ltr" style="text-align:right">${esc(e.email || "")}</div></td></tr>`).join("")}</tbody></table></div>` : '<p class="tiny">لا أحداث.</p>'}</div>`;
       el.querySelector("#aB").onchange = async (e) => { try { await call("a_set_autoban", { p_on: e.target.checked }); toast(e.target.checked ? "الحظر التلقائي مفعّل" : "الحظر التلقائي متوقف"); T.route(); } catch (x) { toast(x.message, true); } };
+      alertToggle(el, "bans", "إيميل عند كل حظر تلقائي");
       el.querySelectorAll("[data-ban]").forEach((b) => (b.onclick = async () => { if (await banEmail(b.dataset.ban, b.dataset.name)) T.route(); }));
       el.querySelectorAll("[data-unban]").forEach((b) => (b.onclick = async () => { if (await unbanEmail(b.dataset.unban)) T.route(); }));
       el.querySelector("#bAdd").onclick = async () => { const em = el.querySelector("#bEm").value.trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return toast("اكتب إيميلًا صحيحًا", true); if (await banEmail(em)) T.route(); };
+    }
+  });
+  // ===================== الإعدادات =====================
+  const PRN = [["book", "ملزمة الطالب للصف", "اشتراك الطالب"], ["ws", "أوراق العمل والاختبارات (للصف)", ""], ["wl", "الاختبارات بترويسة المعلّم (للصف)", "وسعر طلب الاختبار المنفرد"], ["rec1", "سجل واحد (للصف)", ""], ["recAll", "كل السجلات (للصف)", ""],
+    ["capGrade", "الحد الأعلى للصف الواحد", "مهما اختار المعلّم من خدمات"], ["capAll", "عرض «كل شيء لكل الصفوف»", "عند اختيار الصفوف الستة"]];
+  const GRN = [["7", "السابع"], ["8", "الثامن"], ["9", "التاسع"], ["10", "العاشر"], ["11", "الحادي عشر"], ["12", "الثاني عشر"]];
+  let SG = "7";
+  T.view("settings", {
+    title: "الإعدادات", sub: () => "الأسعار، الفصل، الدفع، المواد، الصيانة، والتنبيهات",
+    async render(el) {
+      el.innerHTML = T.empty("key", "جارٍ التحميل…");
+      let r; try { r = await call("a_settings_get"); } catch (e) { return fail(el, e); }
+      const c = r.cfg, P = c.prices || {}, SUB = JSON.parse(JSON.stringify(c.subjects || {})), M = c.maintenance || {};
+      const save = async (p, msg) => { try { await call("a_settings_set", { p }); toast(msg || "حُفظ"); T.route(); } catch (e) { toast(e.message, true); } };
+      const card = (id, icn, t, body) => `<div class="card pad" style="margin-top:14px" id="${id}"><h3 style="font-size:16px;margin-bottom:12px">${ic(icn, "sm")} ${t}</h3>${body}</div>`;
+      el.innerHTML = card("sPr", "key", "الأسعار (بالدينار)", `<div class="g2">${PRN.map(([k, t, h]) => `<label class="field"><span>${t}${h ? ` <small class="tiny">— ${h}</small>` : ""}</span><input class="input" type="number" min="0" max="30" step="0.05" data-pr="${k}" value="${esc(P[k])}"></label>`).join("")}</div>
+          <p class="tiny" style="margin-top:8px">السعر الجديد يُطبَّق على الطلبات الجديدة فقط. الطلبات السابقة تبقى بسعرها.</p><button class="btn primary" id="sPrS" style="margin-top:10px">حفظ الأسعار</button>`)
+        + card("sSe", "cal", "نهاية الفصل", `<p class="tiny" style="margin-bottom:8px">كل اشتراك جديد ينتهي في هذا التاريخ. إذا تركته فارغًا يُحسب تلقائيًّا (<b>${day(r.sem_end_auto)}</b>).</p>
+          <div class="row wrap" style="gap:8px"><input class="input" type="date" id="sSeD" value="${esc(c.sem_end || "")}" style="width:auto"><button class="btn primary" id="sSeS">حفظ</button><button class="btn ghost" id="sSeA">رجوع للتلقائي</button></div>`)
+        + card("sPa", "phone", "الدفع والتواصل", `<div class="g2"><label class="field"><span>اسم CliQ الذي يحوّل عليه العملاء</span><input class="input" id="pCl" dir="ltr" value="${esc(c.cliq || "")}"></label>
+            <label class="field"><span>اسم صاحب الحساب (يظهر للتأكد)</span><input class="input" id="pCn" value="${esc(c.cliq_name || "")}"></label>
+            <label class="field"><span>رابط واتساب (قناة أو محادثة)</span><input class="input" id="pWa" dir="ltr" value="${esc(c.whatsapp || "")}" placeholder="https://wa.me/9627…"></label>
+            <label class="field"><span>رقم التواصل</span><input class="input" id="pPh" dir="ltr" value="${esc(c.phone || "")}" placeholder="07…"></label></div><button class="btn primary" id="pS" style="margin-top:10px">حفظ</button>`)
+        + card("sSu", "book", "مواد الطلاب لكل صف", `<p class="tiny" style="margin-bottom:8px">تظهر للطالب في قائمة «المادة»، وللمعلّم في الاستبانة (كل المواد من كل الصفوف).</p>
+          <div class="row wrap" style="gap:6px">${GRN.map(([g, n]) => `<button class="btn sm ${g === SG ? "primary" : "ghost"}" data-sg="${g}">${n}</button>`).join("")}</div>
+          <div id="suL" class="row wrap" style="gap:6px;margin-top:12px"></div>
+          <div class="row wrap" style="gap:6px;margin-top:10px"><input class="input" id="suN" placeholder="اسم مادة جديدة" maxlength="40" style="width:220px"><button class="btn ghost" id="suA">إضافة</button><button class="btn ghost" id="suC">انسخ القائمة لكل الصفوف</button></div>
+          <button class="btn primary" id="suS" style="margin-top:12px">حفظ المواد</button>`)
+        + card("sRe", "check", "المحتوى الجاهز", `<p class="tiny" style="margin-bottom:8px">المادة والفصل غير المفعّلين يظهر فيهما «نجهّز المحتوى». لا يمكن تفعيل مادة ليس لها محتوى مرفوع بعد.</p>
+          ${r.available.map((x) => { const [sub, t] = x.split("|"); return `<label class="row" style="gap:8px;margin:6px 0;cursor:pointer"><input type="checkbox" data-rd="${esc(x)}" ${(c.ready || []).includes(x) ? "checked" : ""} style="width:20px;height:20px">${esc(sub)} — الفصل ${t === "1" ? "الأول" : "الثاني"}</label>`; }).join("")}
+          <p class="tiny">المواد الأخرى تظهر هنا تلقائيًّا عند رفع محتواها.</p><button class="btn primary" id="rS" style="margin-top:8px">حفظ</button>`)
+        + card("sMa", "alert", "وضع الصيانة", `<p class="tiny" style="margin-bottom:8px">يُسكّر المنصة على الكل غيرك، وتظهر لهم رسالتك. أنت تبقى تقدر تدخل وتشتغل عادي.</p>
+          <label class="field"><span>الرسالة</span><input class="input" id="mM" maxlength="300" value="${esc(M.msg || "")}"></label>
+          <div class="row wrap" style="gap:8px;margin-top:10px">${M.on ? `<span class="pill gold">المنصة مسكّرة الآن</span><button class="btn primary" id="mOff">افتح المنصة</button>` : `<button class="btn danger" id="mOn">سكّر المنصة للصيانة</button>`}<button class="btn ghost" id="mS">حفظ الرسالة</button></div>`)
+        + card("sAl", "mail", "تنبيهات الإيميل", `<p class="tiny" style="line-height:1.9">تصلك على <b dir="ltr">${esc(r.owner_email || "")}</b> عند كل طلب اشتراك جديد وعند كل حظر تلقائي — تشغّلها وتطفيها من قسمي «الاشتراكات» و«الأمان».<br>
+            إعداد مرة واحدة: 1) سجّل مجانًا في <b dir="ltr">resend.com</b> بنفس الإيميل <b dir="ltr">${esc(r.owner_email || "")}</b>. 2) من API Keys اعمل مفتاحًا جديدًا وانسخه. 3) الصقه هنا بنفسك واحفظ. المفتاح يُحفظ مشفّرًا ولا يظهر مرة ثانية.</p>
+          <div class="row wrap" style="gap:8px;margin-top:8px"><span class="pill ${r.resend_ready ? "open" : ""}">${r.resend_ready ? "المفتاح محفوظ" : "لا يوجد مفتاح"}</span>
+            <input class="input" id="rK" type="password" dir="ltr" autocomplete="off" placeholder="re_…" style="width:240px"><button class="btn primary" id="rKS">حفظ المفتاح</button>
+            ${r.resend_ready ? `<button class="btn ghost" id="rKT">أرسل إيميل تجربة</button><button class="btn ghost" id="rKD">احذف المفتاح</button>` : ""}</div><p class="tiny" id="rKst" style="margin-top:8px"></p>`);
+      // الأسعار
+      el.querySelector("#sPrS").onclick = () => { const p = {}; el.querySelectorAll("[data-pr]").forEach((i) => (p[i.dataset.pr] = Number(i.value))); save({ prices: p }, "حُفظت الأسعار"); };
+      // الفصل
+      el.querySelector("#sSeS").onclick = () => save({ sem_end: el.querySelector("#sSeD").value || "" }, "حُفظ تاريخ نهاية الفصل");
+      el.querySelector("#sSeA").onclick = () => save({ sem_end: "" }, "رجع التاريخ للتلقائي");
+      // الدفع
+      el.querySelector("#pS").onclick = () => save({ cliq: el.querySelector("#pCl").value, cliq_name: el.querySelector("#pCn").value, whatsapp: el.querySelector("#pWa").value, phone: el.querySelector("#pPh").value });
+      // المواد
+      const drawSu = () => { el.querySelector("#suL").innerHTML = (SUB[SG] || []).map((x, i) => `<span class="pill" style="display:inline-flex;align-items:center;gap:4px;padding:6px 10px">${esc(x)}<button class="iconbtn" data-rm="${i}" aria-label="إزالة ${esc(x)}" style="width:26px;height:26px">${ic("x", "sm")}</button></span>`).join("") || '<span class="tiny">لا مواد — أضف مادة.</span>';
+        el.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = () => { SUB[SG].splice(+b.dataset.rm, 1); drawSu(); })); };
+      drawSu();
+      el.querySelectorAll("[data-sg]").forEach((b) => (b.onclick = () => { SG = b.dataset.sg; el.querySelectorAll("[data-sg]").forEach((x) => (x.className = "btn sm " + (x.dataset.sg === SG ? "primary" : "ghost"))); drawSu(); }));
+      el.querySelector("#suA").onclick = () => { const v = el.querySelector("#suN").value.trim(); if (v.length < 2) return toast("اكتب اسم المادة", true); SUB[SG] = SUB[SG] || []; if (!SUB[SG].includes(v)) SUB[SG].push(v); el.querySelector("#suN").value = ""; drawSu(); };
+      el.querySelector("#suC").onclick = () => { GRN.forEach(([g]) => (SUB[g] = SUB[SG].slice())); toast("نُسخت — اضغط «حفظ المواد»"); };
+      el.querySelector("#suS").onclick = () => save({ subjects: SUB }, "حُفظت المواد");
+      // المحتوى الجاهز
+      el.querySelector("#rS").onclick = () => save({ ready: [...el.querySelectorAll("[data-rd]:checked")].map((x) => x.dataset.rd) });
+      // الصيانة
+      const mt = (on) => save({ maintenance: { on, msg: el.querySelector("#mM").value } }, on ? "المنصة مسكّرة للصيانة" : "فُتحت المنصة");
+      if (el.querySelector("#mOn")) el.querySelector("#mOn").onclick = async () => { if (await confirmSheet("تسكير المنصة؟", "كل المستخدمين غيرك يشوفون رسالة الصيانة وما بيقدروا يستعملوا المنصة لحد ما تفتحها.", "سكّر المنصة", true)) mt(true); };
+      if (el.querySelector("#mOff")) el.querySelector("#mOff").onclick = () => mt(false);
+      el.querySelector("#mS").onclick = () => save({ maintenance: { on: !!M.on, msg: el.querySelector("#mM").value } }, "حُفظت الرسالة");
+      // التنبيهات
+      el.querySelector("#rKS").onclick = async () => { const k = el.querySelector("#rK").value.trim(); if (!k) return toast("الصق المفتاح أولًا", true);
+        try { await call("a_set_resend_key", { p_key: k }); el.querySelector("#rK").value = ""; toast("حُفظ المفتاح"); T.route(); } catch (e) { toast(e.message, true); } };
+      if (el.querySelector("#rKD")) el.querySelector("#rKD").onclick = async () => { try { await call("a_set_resend_key", { p_key: "" }); toast("حُذف المفتاح"); T.route(); } catch (e) { toast(e.message, true); } };
+      if (el.querySelector("#rKT")) el.querySelector("#rKT").onclick = async () => { const st = el.querySelector("#rKst");
+        try { await call("a_alert_test"); st.textContent = "أُرسل… نفحص النتيجة"; setTimeout(async () => { try { const x = await call("a_alert_status"); const l = x.last;
+          st.textContent = !l ? "لم تصل نتيجة بعد — افحص إيميلك." : l.status >= 200 && l.status < 300 ? "✓ أُرسل بنجاح — افحص إيميلك (وملف الرسائل غير المرغوبة)." : "لم يُرسل (" + l.status + "): تأكّد أن المفتاح صحيح وأن حساب Resend بنفس إيميلك."; } catch (e) {} }, 5000); }
+        catch (e) { toast(e.message, true); } };
+    }
+  });
+
+  // ===================== حسابي =====================
+  T.view("me", {
+    title: "حسابي", sub: () => "اسمك وكلمة السر",
+    async render(el) {
+      const { data } = await T.sb.auth.getSession(); const u = (data.session || {}).user || {};
+      const google = (u.app_metadata && u.app_metadata.provider) === "google";
+      el.innerHTML = `<div class="card pad" style="max-width:640px"><h3 style="font-size:16px;margin-bottom:12px">${ic("user", "sm")} بياناتي</h3>
+          <label class="field"><span>الإيميل</span><input class="input" dir="ltr" value="${esc(u.email || "")}" readonly></label>
+          <label class="field" style="margin-top:10px"><span>الاسم</span><input class="input" id="mN" maxlength="60" value="${esc(T.ME_NAME || "")}"></label>
+          <button class="btn primary" id="mNS" style="margin-top:10px">حفظ الاسم</button></div>
+        <div class="card pad" style="max-width:640px;margin-top:14px"><h3 style="font-size:16px;margin-bottom:12px">${ic("lock", "sm")} كلمة السر</h3>
+          ${google ? '<p class="tiny" style="margin-bottom:8px">أنت داخل بحساب جوجل؛ تقدر تضيف كلمة سر للدخول بالإيميل أيضًا.</p>' : ""}
+          <label class="field"><span>كلمة السر الجديدة (8 أحرف على الأقل)</span><input class="input" id="mP" type="password" autocomplete="new-password" dir="ltr"></label>
+          <label class="field" style="margin-top:10px"><span>أعد كتابتها</span><input class="input" id="mP2" type="password" autocomplete="new-password" dir="ltr"></label>
+          <button class="btn primary" id="mPS" style="margin-top:10px">تغيير كلمة السر</button></div>
+        <div class="card pad" style="max-width:640px;margin-top:14px"><button class="btn ghost" id="mOut">${ic("logout", "sm")}تسجيل الخروج</button></div>`;
+      el.querySelector("#mNS").onclick = async () => { const n = el.querySelector("#mN").value.trim();
+        try { await call("a_me_set", { p_name: n }); T.ME_NAME = n; S.me.full_name = n; T.fillShell(); toast("حُفظ الاسم"); } catch (e) { toast(e.message, true); } };
+      el.querySelector("#mPS").onclick = async () => { const a = el.querySelector("#mP").value, b = el.querySelector("#mP2").value;
+        if (a.length < 8) return toast("كلمة السر 8 أحرف على الأقل", true); if (a !== b) return toast("الكلمتان غير متطابقتين", true);
+        const { error } = await T.sb.auth.updateUser({ password: a });
+        if (error) return toast(/reauth|nonce|recent/i.test(error.message) ? "لأمانك: اخرج وادخل من جديد ثم غيّر كلمة السر." : /same|different/i.test(error.message) ? "اختر كلمة سر مختلفة عن القديمة." : error.message, true);
+        el.querySelector("#mP").value = el.querySelector("#mP2").value = ""; toast("تغيّرت كلمة السر"); };
+      el.querySelector("#mOut").onclick = async () => { await T.sb.auth.signOut(); location.replace("index.html"); };
     }
   });
 })();

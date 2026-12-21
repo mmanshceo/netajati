@@ -251,9 +251,10 @@
   // لوحة الإدارة: أربعة أقسام فقط (الأقسام القديمة باقية في الكود لكنها غير ظاهرة)
   const NAV = [
     { g: "الإدارة" }, { v: "customers", t: "العملاء", ic: "users" }, { v: "subs", t: "الاشتراكات والأرباح", ic: "key" },
-    { v: "fame", t: "الشهرة", ic: "trend" }, { v: "security", t: "الأمان", ic: "shield" }
+    { v: "fame", t: "الشهرة", ic: "trend" }, { v: "security", t: "الأمان", ic: "shield" }, { v: "settings", t: "الإعدادات", ic: "key" },
+    { g: "حسابي" }, { v: "me", t: "حسابي", ic: "user" }
   ];
-  const BNAV = [["customers", "users", "العملاء"], ["subs", "key", "الاشتراكات"], ["fame", "trend", "الشهرة"], ["security", "shield", "الأمان"]];
+  const BNAV = [["customers", "users", "العملاء"], ["subs", "key", "الاشتراكات"], ["security", "shield", "الأمان"], ["settings", "key", "الإعدادات"], ["_more", "list", "المزيد"]];
   const ALIAS = { exam: "exams", student: "people" };
   const aliasOf = (v, arg) => (v === "exam" && arg && (S.exams.find((e) => e.id === arg) || {}).cat === "worksheet" ? "sheets" : ALIAS[v] || v);
 

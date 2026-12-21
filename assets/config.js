@@ -23,6 +23,14 @@ window.APP_CONFIG = {
     d.textContent = "هذا الحساب محظور من نتاجاتي. إذا كان ذلك خطأ، تواصل مع إدارة المنصة.";
     (document.body || document.documentElement).appendChild(d);
   }
+  function maint(m) {
+    if (document.getElementById("__maint")) return;
+    const d = document.createElement("div"); d.id = "__maint";
+    d.setAttribute("style", "position:fixed;inset:0;z-index:99998;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:#06402a;color:#f6f1e6;font:700 19px/1.8 Tajawal,Tahoma,sans-serif;text-align:center;padding:24px;direction:rtl");
+    const p = document.createElement("p"); p.style.margin = "0"; p.textContent = m || "المنصة في صيانة قصيرة، نرجع بعد قليل.";
+    const a = document.createElement("a"); a.href = "index.html"; a.textContent = "دخول الإدارة"; a.setAttribute("style", "color:#d6ab3c;font-size:14px");
+    d.appendChild(p); d.appendChild(a); (document.body || document.documentElement).appendChild(d);
+  }
   window.fetch = async function (input, init) {
     const res = await f0(input, init);
     try {
@@ -30,8 +38,23 @@ window.APP_CONFIG = {
       if (!res.ok && url.indexOf(window.APP_CONFIG.SUPABASE_URL) === 0) {
         const t = await res.clone().text();
         if (t.indexOf("BANNED_ACCOUNT") >= 0 || /user is banned/i.test(t)) block();
+        else if (t.indexOf("MAINTENANCE") >= 0) {
+          // صفحة الدخول تبقى تعمل (ليدخل صاحب المنصة)، وأي طلب آخر يُظهر رسالة الصيانة
+          const onLogin = /\/(index\.html)?$/.test(location.pathname) && url.indexOf("/rpc/public_settings") > 0;
+          if (!onLogin) { let m = ""; try { m = JSON.parse(t).details || ""; } catch (e) {} maint(m); }
+        }
       }
     } catch (e) {}
     return res;
   };
+})();
+
+// إعدادات المنصة العامة (الأسعار، CliQ، التواصل، مواد كل صف، المحتوى الجاهز) — من لوحة الإدارة
+(function () {
+  const C = window.APP_CONFIG;
+  function apply(c) { if (!c || !c.ok) return; if (c.cliq) C.CLIQ = c.cliq; C.CLIQ_NAME = c.cliq_name || ""; if (c.whatsapp) C.WHATSAPP = c.whatsapp; if (c.phone) C.CONTACT_PHONE = c.phone; }
+  try { window.SETTINGS_CACHED = JSON.parse(localStorage.getItem("nitajati_cfg") || "null"); apply(window.SETTINGS_CACHED); } catch (e) {}
+  window.SETTINGS = fetch(C.SUPABASE_URL + "/rest/v1/rpc/public_settings", { method: "POST", headers: { apikey: C.SUPABASE_KEY, "Content-Type": "application/json" }, body: "{}" })
+    .then((r) => (r.ok ? r.json() : null)).then((c) => { if (c && c.ok) { apply(c); try { localStorage.setItem("nitajati_cfg", JSON.stringify(c)); } catch (e) {} } return c || window.SETTINGS_CACHED; })
+    .catch(() => window.SETTINGS_CACHED);
 })();

@@ -9,6 +9,9 @@
   const SUBJECTS = ["التربية الإسلامية", "اللغة العربية", "اللغة الإنجليزية", "الرياضيات", "العلوم", "الفيزياء", "الكيمياء", "العلوم الحياتية", "علوم الأرض والبيئة",
     "الاجتماعيات", "التاريخ", "الجغرافيا", "التربية الوطنية والمدنية", "الثقافة المالية", "المهارات الرقمية", "التربية المهنية", "التربية الفنية", "التربية الرياضية", "التربية الموسيقية", "اللغة الفرنسية"];
   const MAX_SUB = 2;
+  // قائمة المواد من إعدادات المنصة (كل مواد كل الصفوف)
+  function subjFromCfg(c) { if (!c || !c.subjects) return; const all = []; Object.keys(c.subjects).forEach((g) => (c.subjects[g] || []).forEach((x) => { if (!all.includes(x)) all.push(x); })); if (all.length) SUBJECTS.splice(0, SUBJECTS.length, ...all); }
+  subjFromCfg(window.SETTINGS_CACHED); if (window.SETTINGS) window.SETTINGS.then(subjFromCfg).catch(() => {});
   const ic = {
     search: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
     ok: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',

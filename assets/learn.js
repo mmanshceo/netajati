@@ -14,6 +14,9 @@
   const GN = (g) => "الصف " + ((ALLG.find((x) => x[0] === String(g)) || [])[1] || g);
   // الأسعار (تطابق _sub_price في قاعدة البيانات)
   const PR = { rec1: 0.5, recAll: 1, ws: 1, wl: 0.5, book: 1, capGrade: 2, capAll: 5 };
+  // نص السعر بالعربي: ½ دينار، دينار واحد، 1.5 دينار، 5 دنانير
+  const jt = (v) => { v = Number(v); return v === 0.5 ? "½ دينار" : v === 1 ? "دينار واحد" : v === 2 ? "ديناران" : v >= 3 && v <= 10 && v % 1 === 0 ? v + " دنانير" : v.toLocaleString("ar-JO") + " دينار"; };
+  const jn = (v) => Number(v).toLocaleString("ar-JO", { maximumFractionDigits: 2 });
   const ITEMS = { ws: "أوراق العمل والاختبارات الاحترافية", wl: "الاختبارات بترويستك الخاصة", book: "ملزمة الدروس للطباعة" };
   const LR = window.LearnRecords;
   // المواد: المعلّم يرى مواده من استبانة البداية، والطالب كل مواد صفّه. المحتوى الجاهز الآن: الثقافة المالية — الفصل الأول
@@ -41,7 +44,13 @@
   const subjList = () => (isT() ? ((ME && ME.subjects && ME.subjects.length) ? ME.subjects : [FIN]) : (STU_SUBJ[G] || S_LOW));
   let SUBJ = ls.get("nitajati_subj", null), TERM = String(ls.get("nitajati_term", "1"));
   const curSubj = () => { const L = subjList(); return L.includes(SUBJ) ? SUBJ : L.includes(FIN) ? FIN : L[0]; };
-  const ready = () => curSubj() === FIN && TERM === "1";
+  let READY = [FIN + "|1"];
+  const ready = () => curSubj() === FIN && READY.includes(FIN + "|" + TERM);   // المحتوى المرفوع الآن: الثقافة المالية فقط
+  // إعدادات المنصة من لوحة الإدارة (الأسعار، مواد كل صف، المحتوى الجاهز)
+  function applyCfg(c) { if (!c) return; if (c.prices) Object.assign(PR, c.prices);
+    if (c.subjects) Object.keys(c.subjects).forEach((g) => { if (Array.isArray(c.subjects[g]) && c.subjects[g].length) STU_SUBJ[g] = c.subjects[g]; });
+    if (Array.isArray(c.ready)) READY = c.ready; }
+  applyCfg(window.SETTINGS_CACHED);
 
   // ---------- البيانات ----------
   const D = {};
@@ -133,21 +142,21 @@
     if (!ready()) {
       h += `<div class="card pad soon">${ic("clock", "lg")}<div><h3>${esc(curSubj())} — ${TERMS.find((x) => x[0] === TERM)[1]}</h3>
         <p>نجهّز محتوى هذه المادة الآن، وسيظهر هنا فور جاهزيته.</p>
-        <div class="row wrap" style="gap:8px">${subjList().includes(FIN) ? `<button class="btn primary" id="toFin">افتح ${FIN} — الفصل الأول</button>` : ""}${t ? `<button class="btn outline" data-go="plans">الاشتراك والأسعار</button>` : ""}</div></div></div>`;
+        <div class="row wrap" style="gap:8px">${subjList().includes(FIN) && READY.some((x) => x.startsWith(FIN + "|")) ? `<button class="btn primary" id="toFin">افتح ${FIN} — الفصل الأول</button>` : ""}${t ? `<button class="btn outline" data-go="plans">الاشتراك والأسعار</button>` : ""}</div></div></div>`;
       $("ln").innerHTML = h; wire(); wirePick();
-      if ($("toFin")) $("toFin").onclick = () => { SUBJ = FIN; TERM = "1"; ls.set("nitajati_subj", SUBJ); ls.set("nitajati_term", TERM); route(); };
+      if ($("toFin")) $("toFin").onclick = () => { SUBJ = FIN; TERM = (READY.find((x) => x.startsWith(FIN + "|")) || FIN + "|1").split("|")[1]; ls.set("nitajati_subj", SUBJ); ls.set("nitajati_term", TERM); route(); };
       return;
     }
     if (t) {
       const sg = subGrades(), full = sg.length === 6;
       h += sg.length ? `<div class="sub-ok">${ic("check", "sm")}<span><b>اشتراكك فعّال${until() ? " حتى " + esc(until()) : ""}</b> · الصفوف: ${sg.sort((a, b) => a - b).map((g) => GN(g).replace("الصف ", "")).join("، ")}</span>${full ? "" : `<button class="btn outline sm" data-go="plans">وسّع اشتراكك</button>`}</div>`
-        : `<div class="sub-cta"><div class="sc-t"><span class="pill gold">عرض الفصل</span><h3>كل شيء لكل الصفوف بـ <b class="num">5</b> دنانير فقط</h3><p>سجلاتك الثمانية، وأوراق عمل بنماذج متعددة ولكل طالب، واختباراتك بترويستك، وملزمة كل صف — طوال الفصل. أي أقل من 30 قرشًا في الأسبوع.</p></div>
-          <div class="sc-b"><button class="btn gold lg" data-go="plans">اشترك الآن</button><span class="tiny">أو اختر ما تحتاجه فقط — يبدأ من ½ دينار</span></div></div>`;
+        : `<div class="sub-cta"><div class="sc-t"><span class="pill gold">عرض الفصل</span><h3>كل شيء لكل الصفوف بـ <b class="num">${jn(PR.capAll)}</b> ${PR.capAll >= 3 && PR.capAll <= 10 ? "دنانير" : "دينار"} فقط</h3><p>سجلاتك الثمانية، وأوراق عمل بنماذج متعددة ولكل طالب، واختباراتك بترويستك، وملزمة كل صف — طوال الفصل. أي أقل من 30 قرشًا في الأسبوع.</p></div>
+          <div class="sc-b"><button class="btn gold lg" data-go="plans">اشترك الآن</button><span class="tiny">أو اختر ما تحتاجه فقط — يبدأ من ${jt(Math.min(PR.rec1, PR.wl))}</span></div></div>`;
       h += `<div class="tiles">${tile("build", "file", "أوراق العمل والاختبارات", "اسحب أو اختر الأسئلة · مفتاح وجدول مواصفات · نماذج متعددة ولكل طالب · متمايزة", "الأكثر استخدامًا", "hot")}
         ${tile("records", "award", "السجلات الرسمية", "8 سجلات بأسماء طلابك ونتاجات الكتاب حرفيًّا — جاهزة على A4", "")}
         ${tile("lessons", "book", "ملزمة الدروس", "تلخيص بصري لكل درس: مفاهيم ومخططات وخرائط ذهنية — للعرض والطباعة", "")}
         ${tile("diag", "target", "الاختبارات التشخيصية", "اختبار لكل وحدة للطباعة أو لتجربته إلكترونيًّا", "")}
-        ${tile("plans", "key", "الاشتراك والأسعار", "اختر الصفوف والخدمات بنفسك · أو كل شيء بـ5 دنانير", sg.length ? "مشترك" : "من ½ دينار", "gold")}
+        ${tile("plans", "key", "الاشتراك والأسعار", "اختر الصفوف والخدمات بنفسك · أو كل شيء بـ" + jt(PR.capAll), sg.length ? "مشترك" : "من " + jt(Math.min(PR.rec1, PR.wl)), "gold")}
         ${tile("saas", "users", "منصة كاملة لطلابك", "اختبارات إلكترونية محمية ورصد تلقائي للنتاجات وتقارير لكل طالب", "")}</div>`;
       if (!sg.length) h += whyBlock();
       h += unitsBlock(true);
@@ -158,7 +167,7 @@
         ${tile("diag", "target", "اختبر نفسك", "تشخيص لكل وحدة يرتّب لك خطة المراجعة", "")}
         ${tile("mistakes", "flag", "دفتر أخطائي", mk ? mk + " سؤالًا تحتاج إتقانه" : "فارغ — أحسنت", mk ? String(mk) : "")}
         ${tile("progress", "chart", "تقدّمي", "دقّتك في كل درس وسلسلة أيامك", "")}
-        ${tile("plans", "printer", "ملزمتي للطباعة", "ملزمة الصف كاملة بدينار واحد طوال الفصل", has(G, "book") ? "مفعّلة" : "1 دينار", "gold")}</div>`;
+        ${tile("plans", "printer", "ملزمتي للطباعة", "ملزمة الصف كاملة بـ" + jt(PR.book) + " طوال الفصل", has(G, "book") ? "مفعّلة" : jt(PR.book), "gold")}</div>`;
       h += unitsBlock(false);
     }
     $("ln").innerHTML = h; wire(); wirePick();
@@ -188,7 +197,7 @@
         <tr><td>الاختبار الأول والنهائي بترويستك دون اسم المنصة</td><td>معاينة</td><td class="pro">✓</td></tr>
         <tr><td>السجلات الرسمية الثمانية بأسماء طلابك</td><td>معاينة</td><td class="pro">✓</td></tr>
         <tr><td>طباعة ملزمة الصف كاملة</td><td>معاينة</td><td class="pro">✓</td></tr></tbody></table>
-      <div class="why-cta"><button class="btn gold lg" data-go="plans">اشترك بـ5 دنانير لكل شيء</button><span class="tiny">الدفع عبر CliQ · التفعيل بعد التأكد من التحويل · صالح حتى نهاية الفصل</span></div></section>`;
+      <div class="why-cta"><button class="btn gold lg" data-go="plans">اشترك بـ${jt(PR.capAll)} لكل شيء</button><span class="tiny">الدفع عبر CliQ · التفعيل بعد التأكد من التحويل · صالح حتى نهاية الفصل</span></div></section>`;
   }
   function unitsBlock(t) {
     const idx = cur().idx;
@@ -565,7 +574,7 @@
            ["wl", "الاختبارات بترويستك الخاصة", "الأول والنهائي باسمك ومدرستك وتاريخك، دون اسم المنصة", PR.wl],
            ["book", "ملزمة الدروس للطباعة", "ملزمة الصف كاملة بالمخططات والخرائط الذهنية والمسرد و«أختبر نفسي»", PR.book]].map(([k, t, d, pr]) =>
           `<label class="pl-i ${PL.items.includes(k) ? "on" : ""}"><input type="checkbox" class="plI" value="${k}" ${PL.items.includes(k) ? "checked" : ""}><span class="grow"><b>${t}</b><span class="tiny">${d}</span></span><span class="pl-pr"><b class="num">${jd(pr)}</b> د</span></label>`).join("")}
-        <h3 class="pl-h" style="margin-top:18px">${ic("award", "sm")} 3. السجلات الرسمية <span class="tiny">(سجل واحد ½ دينار · سجلان فأكثر = الثمانية كلها بدينار للصف)</span></h3>
+        <h3 class="pl-h" style="margin-top:18px">${ic("award", "sm")} 3. السجلات الرسمية <span class="tiny">(سجل واحد ${jt(PR.rec1)} · سجلان فأكثر = الثمانية كلها بـ${jt(PR.recAll)} للصف)</span></h3>
         <div class="seg" id="plRm"><button data-v="0" aria-pressed="${recSel.length === 0}">بلا سجلات</button><button data-v="1" aria-pressed="${recSel.length === 1}">سجل واحد · ½</button><button data-v="all" aria-pressed="${recSel.length >= 2}">كل السجلات الثمانية · 1</button></div>
         ${recSel.length === 1 ? `<select class="input" id="plR1" style="margin-top:8px">${LR.REC.map(([k, t]) => `<option value="rec:${k}" ${recSel[0] === "rec:" + k ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>` : ""}
         <div class="pl-recs">${LR.REC.map(([k, t]) => `<span class="pl-r ${recSel.length >= 2 || recSel[0] === "rec:" + k ? "on" : ""}">${recSel.length >= 2 || recSel[0] === "rec:" + k ? "✓ " : ""}${esc(t)}</span>`).join("")}</div></section>
@@ -581,7 +590,7 @@
     if (ord.length) h += `<div class="lbl" style="margin:20px 0 8px">طلباتي واشتراكاتي</div>` + ord.map((o) => `<div class="card pad row sp wrap" style="margin-bottom:8px"><span><b>طلب ${o.no}</b> · ${o.kind === "sub" || o.kind === "book" ? esc(describe(o.grades || [], o.items || [])) : o.kind === "wl" ? "اختبار بترويسة خاصة" : "سجلات " + esc(o.section)}</span>
       <span class="pill ${o.status === "active" ? "open" : o.status === "pending" ? "soon" : ""}">${o.status === "active" ? "مفعّل حتى " + o.until : o.status === "pending" ? "بانتظار التأكيد" : "منتهي"}</span></div>`).join("") +
       ``;
-    h += whyBlock().replace('<button class="btn gold lg" data-go="plans">اشترك بـ5 دنانير لكل شيء</button>', "");
+    h += whyBlock().replace('<button class="btn gold lg" data-go="plans">اشترك بـ' + jt(PR.capAll) + ' لكل شيء</button>', "");
     $("ln").innerHTML = h; wire();
     const redraw = () => plansPage();
     document.querySelectorAll(".plG").forEach((c) => (c.onchange = () => { PL.grades = [...document.querySelectorAll(".plG:checked")].map((x) => x.value); redraw(); }));
@@ -609,7 +618,7 @@
     const F = ls.get("nitajati_pub_rec", {}), mNow = new Date(), ym = F.month || (mNow.getFullYear() + "-" + String(mNow.getMonth() + 1).padStart(2, "0"));
     const sel = F.sel || ["sum"];
     let h = crumb("السجلات الرسمية بأسماء طلابك", GN(G) + " — بنتاجات الكتاب حرفيًّا، فارغة للتعبئة اليدوية، بترويسة مدرستك") + gradeChips() +
-      `<div class="rec-promo">${ic("award", "lg")}<div><b>سجلاتك الثمانية لـ${GN(G)} بدينار واحد طوال الفصل — ولكل شعبك</b><span>سجل واحد ½ دينار، أو كل شيء لكل الصفوف بـ5 دنانير. عاين مجانًا بأسماء طلابك، وادفع عند الطباعة فقط عبر CliQ.</span></div></div>
+      `<div class="rec-promo">${ic("award", "lg")}<div><b>سجلاتك الثمانية لـ${GN(G)} بـ${jt(PR.recAll)} طوال الفصل — ولكل شعبك</b><span>سجل واحد ${jt(PR.rec1)}، أو كل شيء لكل الصفوف بـ${jt(PR.capAll)}. عاين مجانًا بأسماء طلابك، وادفع عند الطباعة فقط عبر CliQ.</span></div></div>
       <div class="bd" style="margin-top:14px"><aside class="card pad bd-side">
         <div class="lbl">بيانات الترويسة</div>
         <label class="field"><span>المديرية</span><input class="input" id="rD" value="${esc(F.directorate || "")}" placeholder="مثال: لواء وادي السير"></label>
@@ -634,7 +643,7 @@
       document.querySelectorAll(".rec-c").forEach((el) => { const k = el.querySelector("input").value; el.classList.toggle("on", el.querySelector("input").checked);
         el.querySelector(".rec-st").innerHTML = unlocked(k, c.names) ? '<span class="pill open">مفعّل ✓</span>' : ""; });
       const need = ks.filter((k) => !unlocked(k, c.names));
-      $("rSum").textContent = ks.length ? (need.length ? `المختار ${ks.length} · الطباعة: ${need.length === 1 ? "½ دينار" : "1 دينار لكل السجلات"} لـ${GN(G)}` : "كل المختار مفعّل — اطبع متى شئت") : "اختر سجلًّا واحدًا على الأقل";
+      $("rSum").textContent = ks.length ? (need.length ? `المختار ${ks.length} · الطباعة: ${need.length === 1 ? jt(PR.rec1) : jt(PR.recAll) + " لكل السجلات"} لـ${GN(G)}` : "كل المختار مفعّل — اطبع متى شئت") : "اختر سجلًّا واحدًا على الأقل";
     };
     ["rD", "rS", "rT", "rG", "rC", "rY", "rM", "rN"].forEach((id) => ($(id).oninput = refresh));
     document.querySelectorAll(".rK").forEach((c) => (c.onchange = refresh));
@@ -672,8 +681,9 @@
   if (ME && ls.get("nitajati_pub_open", "") !== today()) { ls.set("nitajati_pub_open", today()); ping("open"); }
   else if (!ME) ping("open");
   // في كل فتح نحدّث البيانات من الحساب (لو تغيّر الحساب على نفس الجهاز)، ثم نعرض الواجهة المناسبة
-  syncMe().then((ok) => {
+  syncMe().then(async (ok) => {
     if (!ok) return;
+    try { applyCfg(await Promise.race([window.SETTINGS, new Promise((r) => setTimeout(r, 2500))])); } catch (e) {}
     LR.loadOrders(VID).then(() => header());
     route();
   });

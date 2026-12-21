@@ -39,7 +39,7 @@
     const b = U.openSheet(`<h3>${ic("printer", "sm")} ${esc(cfg.label)}</h3>
       <div class="pay-hero"><div><span class="tiny">المبلغ</span><b class="num">${cfg.amount === 0.5 ? "½" : String(+cfg.amount).replace(/\.5$/, "½")}</b><span>دينار</span></div>
         <div class="grow"><p>${cfg.desc ? esc(cfg.desc) : cfg.kind === "wl" ? "اطبع اختبارك بترويستك الخاصة (اسمك ومدرستك والتاريخ)، دون اسم المنصة." : "اطبع السجلات بأسماء طلابك لشعبة «" + esc(cfg.section) + "» مرات غير محدودة حتى نهاية الفصل."}</p></div></div>
-      <ol class="pay-steps"><li>حوّل المبلغ عبر <b>CliQ</b> إلى الاسم المستعار: <span class="alias" dir="ltr">${esc(alias)}</span> <button class="btn ghost sm" id="pyCp">نسخ</button></li>
+      <ol class="pay-steps"><li>حوّل المبلغ عبر <b>CliQ</b> إلى الاسم المستعار: <span class="alias" dir="ltr">${esc(alias)}</span> <button class="btn ghost sm" id="pyCp">نسخ</button>${C.CLIQ_NAME ? `<div class="tiny">باسم: <b>${esc(C.CLIQ_NAME)}</b></div>` : ""}</li>
         <li><label class="field" style="margin:4px 0 0"><span>اسم المحوِّل كما يظهر في التحويل</span><input class="input" id="pyN" maxlength="80" value="${esc((cfg.me && cfg.me.name) || "")}"></label></li>
         <li>اضغط «أرسلت المبلغ»، وسنفعّل لك الطباعة فور التأكد من وصول التحويل.</li></ol>
       <div class="row" style="margin-top:10px"><button class="btn primary grow" id="pyGo">${ic("check", "sm")}أرسلت المبلغ</button></div>
