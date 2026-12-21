@@ -130,6 +130,9 @@
     return chars.map((c, i) => (on[i] ? `<mark>${esc(c)}</mark>` : esc(c))).join("");
   }
 
+  // تنبيه عند التعديل: الاشتراك مربوط بالصف الذي دُفع له ولا ينتقل لصف آخر (الفحص في الخادم)
+  const subNote = () => EDIT ? `<div class="note">${ic.info}اشتراكك مربوط بالصف الذي دفعت له. إذا غيّرت الصف يحتاج الصف الجديد اشتراكًا جديدًا، ويبقى اشتراك صفك القديم كما هو حتى نهاية الفصل.</div>` : "";
+
   // ---------- الخطوات ----------
   const R = {
     who() {
@@ -138,10 +141,10 @@
           <div class="field"><input id="nm" value="${esc(S.name)}" placeholder="مثال: سلمى أحمد العمري" autocomplete="name" maxlength="60"></div></div>` + typeGroup();
     },
     grade() {
-      return `<h1>في أيّ صف أنت؟</h1><p class="lead">ستظهر لك منصة صفّك فقط، وفيها كل المواد.</p>` + gradesGroup("صفّك", "", true) + typeGroup();
+      return `<h1>في أيّ صف أنت؟</h1><p class="lead">ستظهر لك منصة صفّك فقط، وفيها كل المواد.</p>` + gradesGroup("صفّك", "", true) + typeGroup() + subNote();
     },
     kids() {
-      return `<h1>في أيّ صف أبناؤك؟</h1><p class="lead">اختر صف كل ابن أو ابنة — يمكن أكثر من صف.</p>` + gradesGroup("الصفوف", "اختر صفًا واحدًا أو أكثر", true) + typeGroup();
+      return `<h1>في أيّ صف أبناؤك؟</h1><p class="lead">اختر صف كل ابن أو ابنة — يمكن أكثر من صف.</p>` + gradesGroup("الصفوف", "اختر صفًا واحدًا أو أكثر", true) + typeGroup() + subNote();
     },
     school() {
       const dirs = dirList();
@@ -161,7 +164,7 @@
           ${left ? `<div class="field">${ic.search}<input id="sub" placeholder="ابحث عن مادة: رياضيات، علوم، عربي…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="subL"></div><ul class="list hide" id="subL" role="listbox"></ul>`
             : `<p class="lead" style="margin:0">وصلت للحد. احذف مادة لتختار غيرها.</p>`}
         </div>` + gradesGroup("الصفوف التي تدرّسها", S.grades.length ? "اخترت " + S.grades.length : "اختر صفًا واحدًا أو أكثر", false) +
-        `<div class="note">${ic.info}ستظهر لك صفوفك المختارة فقط. تقدر تعدّلها لاحقًا.</div>`;
+        (EDIT ? subNote() : `<div class="note">${ic.info}ستظهر لك صفوفك المختارة فقط. تقدر تعدّلها لاحقًا.</div>`);
     },
     heard() {
       const L = [["google", "بحث Google"], ["instagram", "إنستغرام"], ["facebook", "فيسبوك"], ["tiktok", "تيك توك"], ["friend", S.role === "teacher" ? "زميل" : "صديق"]]
