@@ -141,8 +141,6 @@
           <p class="tiny" style="margin-bottom:10px">«اشتراك للكل» يمنح كل حساب اشتراكًا مجانيًّا لصفوفه حتى نهاية الفصل (لا يُحسب في الأرباح). «إنهاء» يوقف كل الاشتراكات الفعّالة لهذه الفئة فورًا، المدفوع منها والممنوح.</p>
           <div class="row wrap" style="gap:8px"><button class="btn primary" data-bulk="grant:student">اشتراك لكل الطلاب</button><button class="btn primary" data-bulk="grant:teacher">اشتراك لكل المعلّمين</button>
             <button class="btn danger" data-bulk="end:student">إنهاء اشتراك كل الطلاب</button><button class="btn danger" data-bulk="end:teacher">إنهاء اشتراك كل المعلّمين</button></div></div>
-        <div class="card pad" style="margin-top:14px"><div class="row sp wrap" style="gap:10px"><div><h3 style="font-size:16px">${ic("award", "sm")} إهداء اشتراك</h3>
-          <p class="tiny" style="margin-top:4px">اشتراك مجاني لشخص واحد تختاره من قائمة غير المشتركين.</p></div><button class="btn primary" id="gfGo">إهداء اشتراك</button></div></div>
         <div class="card pad" style="margin-top:14px"><div class="row sp wrap" style="gap:8px"><h3 style="font-size:16px">${ic("list", "sm")} الطلبات (${rows.length})</h3>
           <div class="row wrap" style="gap:6px"><select class="input sm" id="oS" style="width:auto">${T.opt(OF.st, [["all", "كل الحالات"], ["pending", "بانتظارك"], ["active", "مفعّل"], ["expired", "منتهٍ"], ["ended", "أُنهي"], ["rejected", "مرفوض"]])}</select>
             <select class="input sm" id="oR" style="width:auto">${T.opt(OF.role, [["all", "الكل"], ["student", "الطلبة"], ["teacher", "المعلّمون"]])}</select>
@@ -160,7 +158,6 @@
       drawN();
       el.querySelector("#nQ").oninput = (e) => { NF.q = e.target.value.trim(); drawN(); };
       el.querySelector("#nR").onchange = (e) => { NF.role = e.target.value; drawN(); };
-      el.querySelector("#gfGo").onclick = () => { el.querySelector("#nsBox").scrollIntoView({ behavior: "smooth", block: "start" }); el.querySelector("#nQ").focus({ preventScroll: true }); };
       const filt = () => rows.filter((o) => (OF.role === "all" || (OF.role === "teacher" ? o.role === "teacher" : o.role !== "teacher")) &&
         (OF.st === "all" || (OF.st === "expired" ? o.status === "active" && o.expired : OF.st === "active" ? o.status === "active" && !o.expired : o.status === OF.st)));
       const draw = () => { const f = filt();
