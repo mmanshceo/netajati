@@ -132,36 +132,42 @@
   });
 
   // ===================== الأمان =====================
+  // الحظر يكون على «الجهاز» (رقم عشوائي يحفظه متصفحه) ومعه حساباته — لا على الشبكة كلها
   const SEC = { admin_denied: "محاولة دخول صفحة الإدارة", redeem_blocked: "محاولة تفعيل برمز", redeem_fail: "رمز تفعيل خاطئ", rate_limit: "تجاوز حد المحاولات", order_set: "تغيير طلب" };
+  const KIND = { device: "جهاز", account: "حساب", ip: "شبكة (IP)" };
+  const shortDev = (d) => (d ? "جهاز " + d.slice(0, 6).toUpperCase() : "");
   T.view("security", {
-    title: "الأمان", sub: () => "من حاول، وعنوان IP تبعه، والحظر",
+    title: "الأمان", sub: () => "من حاول، وجهازه، والحظر",
     async render(el) {
       el.innerHTML = T.empty("shield", "جارٍ التحميل…");
       let r; try { r = await call("a_security"); } catch (e) { return fail(el, e); }
-      const ips = r.ips || [], banned = r.banned || [];
-      const who = (u) => (u || []).map((x) => esc(x.name) + (x.email ? ` <span class="tiny" dir="ltr">${esc(x.email)}</span>` : "")).join("<br>") || '<span class="tiny">زائر بلا حساب</span>';
-      el.innerHTML = `<div class="kpi-row" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${kp(nf(ips.length), "عنوانًا حاول (٣٠ يومًا)")}${kp(nf(ips.reduce((a, x) => a + x.n, 0)), "محاولة")}${kp(nf(banned.length), "عنوانًا محظورًا")}</div>
+      const who = r.who || [], bans = r.bans || [];
+      const users = (u) => (u || []).map((x) => esc(x.name) + (x.email ? ` <span class="tiny" dir="ltr">${esc(x.email)}</span>` : "")).join("<br>") || '<span class="tiny">زائر بلا حساب</span>';
+      el.innerHTML = `<div class="kpi-row" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${kp(nf(who.length), "جهازًا حاول (٣٠ يومًا)")}${kp(nf(who.reduce((a, x) => a + x.n, 0)), "محاولة")}${kp(nf(bans.filter((b) => b.kind === "device").length), "جهازًا محظورًا")}${kp(nf(bans.filter((b) => b.kind === "account").length), "حسابًا محظورًا")}</div>
         <div class="card pad" style="margin-top:14px"><div class="row sp wrap" style="gap:10px"><div><h3 style="font-size:16px">${ic("shield", "sm")} الحظر التلقائي</h3>
-            <p class="tiny" style="margin-top:4px">إذا تكرّرت ٣ محاولات من نفس العنوان خلال ١٠ دقائق <b>وأنت لست فاتحًا المنصة</b>، يُحظر العنوان فورًا ولا تعمل المنصة عليه نهائيًّا. وأنت فاتحها، القرار لك من هنا.<br>عنوانك الآن: <b dir="ltr">${esc(r.my_ip || "—")}</b> — لا يُحظر أبدًا.</p></div>
+            <p class="tiny" style="margin-top:4px">إذا تكرّرت ٣ محاولات من نفس الجهاز خلال ١٠ دقائق <b>وأنت لست فاتحًا المنصة</b>، يُحظر <b>جهازه وحسابه</b> فورًا، ولا تعمل المنصة عليه نهائيًّا ولا يقدر يسجّل دخول. باقي الناس على نفس الشبكة لا يتأثرون. وأنت فاتحها، القرار لك من هنا. جهازك أنت لا يُحظر أبدًا.</p></div>
           <label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" id="aB" ${r.auto_ban ? "checked" : ""} style="width:22px;height:22px"><b>${r.auto_ban ? "مفعّل" : "متوقف"}</b></label></div></div>
         <div class="card pad" style="margin-top:14px"><h3 style="font-size:16px;margin-bottom:10px">${ic("alert", "sm")} من حاول</h3>
-          ${ips.length ? `<div class="tw"><table class="t"><thead><tr><th>عنوان IP</th><th>مين</th><th>ماذا حاول</th><th class="num">مرات</th><th>آخر محاولة</th><th></th></tr></thead><tbody>${ips.map((x) => `<tr>
-            <td dir="ltr" style="text-align:right"><b>${esc(x.ip)}</b></td><td>${who(x.users)}</td><td class="tiny">${(x.kinds || []).map((k) => esc(SEC[k] || k)).join("، ")}</td>
+          ${who.length ? `<div class="tw"><table class="t"><thead><tr><th>الجهاز</th><th>الحساب</th><th>ماذا حاول</th><th class="num">مرات</th><th>آخر محاولة</th><th></th></tr></thead><tbody>${who.map((x) => `<tr>
+            <td><b>${x.dev ? esc(shortDev(x.dev)) : "بلا جهاز معروف"}</b><div class="tiny" dir="ltr" style="text-align:right">${esc((x.ips || []).join(" · "))}</div></td>
+            <td>${users(x.users)}</td><td class="tiny">${(x.kinds || []).map((k) => esc(SEC[k] || k)).join("، ")}</td>
             <td class="num">${nf(x.n)}</td><td class="tiny">${esc(U.ago(x.last))}</td>
-            <td>${x.banned ? `<button class="btn ghost sm" data-unban="${esc(x.ip)}">فك الحظر</button>` : `<button class="btn danger sm" data-ban="${esc(x.ip)}">حظر</button>`}</td></tr>`).join("")}</tbody></table></div>` : '<p class="tiny">لا محاولات — المنصة هادئة.</p>'}</div>
-        <div class="card pad" style="margin-top:14px"><div class="row sp wrap" style="gap:8px"><h3 style="font-size:16px">${ic("lock", "sm")} العناوين المحظورة (${banned.length})</h3>
-            <div class="row" style="gap:6px"><input class="input sm" id="bIp" dir="ltr" placeholder="مثال: 203.0.113.9" style="width:180px"><button class="btn danger sm" id="bAdd">احظر عنوانًا</button></div></div>
-          ${banned.length ? `<div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th>عنوان IP</th><th>السبب</th><th>متى</th><th></th></tr></thead><tbody>${banned.map((b) => `<tr>
-            <td dir="ltr" style="text-align:right"><b>${esc(b.ip)}</b></td><td class="tiny">${esc(b.reason || "")}${b.auto ? ' <span class="pill gold">تلقائي</span>' : ""}</td><td class="tiny">${day(b.at)}</td>
-            <td><button class="btn ghost sm" data-unban="${esc(b.ip)}">فك الحظر</button></td></tr>`).join("")}</tbody></table></div>` : '<p class="tiny" style="margin-top:8px">لا عناوين محظورة.</p>'}</div>
+            <td>${x.dev ? (x.dev_banned ? `<button class="btn ghost sm" data-unban="device|${esc(x.dev)}">فك الحظر</button>` : `<button class="btn danger sm" data-ban="device|${esc(x.dev)}|${esc(shortDev(x.dev))}">حظر الجهاز</button>`)
+              : (x.ip_banned ? `<button class="btn ghost sm" data-unban="ip|${esc((x.ips || [])[0] || "")}">فك الحظر</button>` : `<button class="btn danger sm" data-ban="ip|${esc((x.ips || [])[0] || "")}|${esc((x.ips || [])[0] || "")}">حظر الشبكة</button>`)}</td></tr>`).join("")}</tbody></table></div>` : '<p class="tiny">لا محاولات — المنصة هادئة.</p>'}</div>
+        <div class="card pad" style="margin-top:14px"><h3 style="font-size:16px;margin-bottom:10px">${ic("lock", "sm")} المحظورون (${bans.length})</h3>
+          ${bans.length ? `<div class="tw"><table class="t"><thead><tr><th>المحظور</th><th>النوع</th><th>السبب</th><th>متى</th><th></th></tr></thead><tbody>${bans.map((b) => `<tr>
+            <td><b ${b.kind === "ip" ? 'dir="ltr"' : ""}>${esc(b.kind === "device" ? shortDev(b.value) : b.kind === "account" ? (b.label || b.value) : b.value)}</b></td><td>${KIND[b.kind] || b.kind}</td>
+            <td class="tiny">${esc(b.reason || "")}${b.auto ? ' <span class="pill gold">تلقائي</span>' : ""}</td><td class="tiny">${day(b.at)}</td>
+            <td><button class="btn ghost sm" data-unban="${esc(b.kind)}|${esc(b.value)}">فك الحظر</button></td></tr>`).join("")}</tbody></table></div>` : '<p class="tiny">لا أحد محظور.</p>'}</div>
         <div class="card pad" style="margin-top:14px"><h3 style="font-size:16px;margin-bottom:10px">${ic("clock", "sm")} آخر الأحداث</h3>
-          ${(r.recent || []).length ? `<div class="tw"><table class="t"><thead><tr><th>متى</th><th>الحدث</th><th>مين</th><th>IP</th></tr></thead><tbody>${r.recent.map((e) => `<tr><td class="tiny">${esc(U.ago(e.at))}</td><td>${esc(SEC[e.kind] || e.kind)}<div class="tiny">${esc(e.detail || "")}</div></td><td>${esc(e.who || "زائر")}</td><td dir="ltr" style="text-align:right" class="tiny">${esc(e.ip || "—")}</td></tr>`).join("")}</tbody></table></div>` : '<p class="tiny">لا أحداث.</p>'}</div>`;
+          ${(r.recent || []).length ? `<div class="tw"><table class="t"><thead><tr><th>متى</th><th>الحدث</th><th>مين</th><th>الجهاز</th></tr></thead><tbody>${r.recent.map((e) => `<tr><td class="tiny">${esc(U.ago(e.at))}</td><td>${esc(SEC[e.kind] || e.kind)}<div class="tiny">${esc(e.detail || "")}</div></td><td>${esc(e.who || "زائر")}</td><td class="tiny">${esc(shortDev(e.dev) || "—")}<div dir="ltr" style="text-align:right">${esc(e.ip || "")}</div></td></tr>`).join("")}</tbody></table></div>` : '<p class="tiny">لا أحداث.</p>'}</div>`;
       el.querySelector("#aB").onchange = async (e) => { try { await call("a_set_autoban", { p_on: e.target.checked }); toast(e.target.checked ? "الحظر التلقائي مفعّل" : "الحظر التلقائي متوقف"); T.route(); } catch (x) { toast(x.message, true); } };
-      const ban = async (ip) => { const ok = await confirmSheet("حظر " + ip + "؟", "لن تعمل المنصة نهائيًّا من هذا العنوان. انتبه: بعض شبكات الجوال والمدارس تجمع ناسًا كثيرين على عنوان واحد.", "احظر", true);
-        if (!ok) return; try { await call("a_ban", { p_ip: ip }); toast("حُظر العنوان"); T.route(); } catch (e) { toast(e.message, true); } };
-      el.querySelectorAll("[data-ban]").forEach((b) => (b.onclick = () => ban(b.dataset.ban)));
-      el.querySelectorAll("[data-unban]").forEach((b) => (b.onclick = async () => { try { await call("a_unban", { p_ip: b.dataset.unban }); toast("فُكّ الحظر"); T.route(); } catch (e) { toast(e.message, true); } }));
-      el.querySelector("#bAdd").onclick = () => { const ip = el.querySelector("#bIp").value.trim(); if (!/^[0-9a-fA-F:.]{3,64}$/.test(ip)) return toast("اكتب عنوان IP صحيحًا", true); ban(ip); };
+      el.querySelectorAll("[data-ban]").forEach((b) => (b.onclick = async () => {
+        const [kind, value, label] = b.dataset.ban.split("|");
+        const ok = await confirmSheet("حظر " + label + "؟", kind === "device" ? "لن تعمل المنصة على هذا الجهاز نهائيًّا، وتُحظر معه كل الحسابات التي حاولت منه فلا تقدر تسجّل دخول من أي مكان. باقي الناس على نفس الشبكة لا يتأثرون." : "هذا الطلب جاء بلا جهاز معروف (غالبًا سكربت)، فالحظر على الشبكة كلها. انتبه: قد تكون شبكة جوال أو مدرسة يستعملها ناس كثيرون.", "احظر", true);
+        if (!ok) return; try { await call("a_ban", { p_kind: kind, p_value: value }); toast("تم الحظر"); T.route(); } catch (e) { toast(e.message, true); } }));
+      el.querySelectorAll("[data-unban]").forEach((b) => (b.onclick = async () => { const [kind, value] = b.dataset.unban.split("|");
+        try { await call("a_unban", { p_kind: kind, p_value: value }); toast("فُكّ الحظر"); T.route(); } catch (e) { toast(e.message, true); } }));
     }
   });
 })();

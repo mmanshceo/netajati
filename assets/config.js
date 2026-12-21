@@ -14,6 +14,13 @@ window.APP_CONFIG = {
 (function () {
   if (!window.fetch || window.__banWrap) return; window.__banWrap = true;
   const f0 = window.fetch.bind(window);
+  // معرّف هذا الجهاز: رقم عشوائي محفوظ في المتصفح (لا يحمل أي معلومة شخصية) — يُستعمل لحظر جهاز المخترِق تحديدًا لا شبكته كاملة
+  let nd = "";
+  try { nd = localStorage.getItem("nd") || ""; } catch (e) {}
+  if (!/^[a-z0-9]{16,64}$/.test(nd)) { const m = document.cookie.match(/(?:^|; )nd=([a-z0-9]{16,64})/); nd = m ? m[1] : ""; }
+  if (!nd) { const a = new Uint8Array(20); crypto.getRandomValues(a); nd = Array.from(a, (x) => "abcdefghijklmnopqrstuvwxyz0123456789"[x % 36]).join(""); }
+  try { localStorage.setItem("nd", nd); } catch (e) {}
+  try { document.cookie = "nd=" + nd + "; max-age=315360000; path=/; SameSite=Lax; Secure"; } catch (e) {}
   function block() {
     if (document.getElementById("__banned")) return;
     const d = document.createElement("div"); d.id = "__banned";
@@ -22,6 +29,13 @@ window.APP_CONFIG = {
     (document.body || document.documentElement).appendChild(d);
   }
   window.fetch = async function (input, init) {
+    try {
+      const u = typeof input === "string" ? input : (input && input.url) || "";
+      if (u.indexOf(window.APP_CONFIG.SUPABASE_URL + "/rest/v1/") === 0 || u.indexOf(window.APP_CONFIG.SUPABASE_URL + "/auth/v1/") === 0) {
+        const h = new Headers((init && init.headers) || (typeof input !== "string" && input.headers) || undefined);
+        h.set("x-nd", nd); init = Object.assign({}, init, { headers: h });
+      }
+    } catch (e) {}
     const res = await f0(input, init);
     try {
       const url = typeof input === "string" ? input : (input && input.url) || "";
