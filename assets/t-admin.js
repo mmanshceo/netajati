@@ -111,7 +111,7 @@
     const it = o.items || [], rc = it.filter((x) => x.startsWith("rec:"));
     return "اشتراك معلّم: " + [rc.length >= 2 ? "كل السجلات" : rc.length ? "سجل " + (RN[rc[0].slice(4)] || "") : "", it.includes("ws") ? "أوراق العمل" : "", it.includes("wl") ? "الترويسة" : "", it.includes("book") ? "الملزمة" : ""].filter(Boolean).join(" + ");
   };
-  const STATUS = (o) => o.status === "active" && o.expired ? ["منتهٍ", ""] : { active: ["مفعّل", "open"], pending: ["بانتظارك", "gold"], rejected: ["مرفوض", ""], ended: ["أُنهي", ""] }[o.status] || [o.status, ""];
+  const STATUS = (o) => o.gone ? ["حساب محذوف", ""] : o.status === "active" && o.expired ? ["منتهٍ", ""] : { active: ["مفعّل", "open"], pending: ["بانتظارك", "gold"], rejected: ["مرفوض", ""], ended: ["أُنهي", ""] }[o.status] || [o.status, ""];
   const OF = { st: "all", role: "all" };
   const NF = { q: "", role: "all" };
   // إهداء اشتراك لحساب واحد: تختار الصفوف (صفوفه من الاستبانة محددة سلفًا)
@@ -141,8 +141,8 @@
           <p class="tiny" style="margin-bottom:10px">«اشتراك للكل» يمنح كل حساب اشتراكًا مجانيًّا لصفوفه حتى نهاية الفصل (لا يُحسب في الأرباح). «إنهاء» يوقف كل الاشتراكات الفعّالة لهذه الفئة فورًا، المدفوع منها والممنوح.</p>
           <div class="row wrap" style="gap:8px"><button class="btn primary" data-bulk="grant:student">اشتراك لكل الطلاب</button><button class="btn primary" data-bulk="grant:teacher">اشتراك لكل المعلّمين</button>
             <button class="btn danger" data-bulk="end:student">إنهاء اشتراك كل الطلاب</button><button class="btn danger" data-bulk="end:teacher">إنهاء اشتراك كل المعلّمين</button></div></div>
-        <div class="card pad" style="margin-top:14px"><div class="row sp wrap" style="gap:8px"><h3 style="font-size:16px">${ic("list", "sm")} الطلبات (${rows.length})</h3>
-          <div class="row wrap" style="gap:6px"><select class="input sm" id="oS" style="width:auto">${T.opt(OF.st, [["all", "كل الحالات"], ["pending", "بانتظارك"], ["active", "مفعّل"], ["expired", "منتهٍ"], ["ended", "أُنهي"], ["rejected", "مرفوض"]])}</select>
+        <div class="card pad" style="margin-top:14px"><div class="row sp wrap" style="gap:8px"><h3 style="font-size:16px">${ic("list", "sm")} الطلبات (${rows.filter((o) => !o.gone).length})</h3>
+          <div class="row wrap" style="gap:6px"><select class="input sm" id="oS" style="width:auto">${T.opt(OF.st, [["all", "كل الحالات"], ["pending", "بانتظارك"], ["active", "مفعّل"], ["expired", "منتهٍ"], ["ended", "أُنهي"], ["rejected", "مرفوض"], ["gone", "حسابات محذوفة"]])}</select>
             <select class="input sm" id="oR" style="width:auto">${T.opt(OF.role, [["all", "الكل"], ["student", "الطلبة"], ["teacher", "المعلّمون"]])}</select>
             <button class="btn primary sm" id="oX">${ic("file", "sm")}تصدير Excel</button></div></div>
           <div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th>#</th><th>العميل</th><th>الطلب</th><th class="num">المبلغ</th><th>طُلب في</th><th>ينتهي في</th><th>الحالة</th><th></th></tr></thead><tbody id="oB"></tbody></table></div></div>
@@ -158,15 +158,15 @@
       drawN();
       el.querySelector("#nQ").oninput = (e) => { NF.q = e.target.value.trim(); drawN(); };
       el.querySelector("#nR").onchange = (e) => { NF.role = e.target.value; drawN(); };
-      const filt = () => rows.filter((o) => (OF.role === "all" || (OF.role === "teacher" ? o.role === "teacher" : o.role !== "teacher")) &&
-        (OF.st === "all" || (OF.st === "expired" ? o.status === "active" && o.expired : OF.st === "active" ? o.status === "active" && !o.expired : o.status === OF.st)));
+      const filt = () => rows.filter((o) => (OF.st === "gone") === !!o.gone && (OF.role === "all" || (OF.role === "teacher" ? o.role === "teacher" : o.role !== "teacher")) &&
+        (OF.st === "all" || OF.st === "gone" || (OF.st === "expired" ? o.status === "active" && o.expired : OF.st === "active" ? o.status === "active" && !o.expired : o.status === OF.st)));
       const draw = () => { const f = filt();
         el.querySelector("#oB").innerHTML = f.length ? f.map((o) => { const s = STATUS(o);
           return `<tr><td class="num">${o.no}</td><td><b>${esc(o.name)}</b> ${rolePill(o.role)}<div class="tiny" dir="ltr" style="text-align:right">${esc(o.email || "")}</div></td>
             <td>${esc(what(o))}${(o.grades || []).length ? `<div class="tiny">الصفوف: ${esc(o.grades.slice().sort((a, b) => a - b).join("، "))}</div>` : ""}${o.source === "admin" ? '<div style="margin-top:4px"><span class="pill gold">اشتراك هدية</span></div>' : o.payer ? `<div class="tiny">المحوِّل: ${esc(o.payer)}</div>` : ""}</td>
             <td class="num"><b>${jd(o.amount)}</b></td><td class="tiny">${day(o.created_at)}</td><td class="tiny">${day(o.expires_at)}</td>
             <td><span class="pill ${s[1]}">${s[0]}</span></td>
-            <td><div class="row wrap" style="gap:4px">${o.status !== "active" ? `<button class="btn primary sm" data-set="${o.id}:active">تفعيل</button>` : `<button class="btn ghost sm" data-set="${o.id}:ended">إنهاء</button>`}${o.status === "pending" ? `<button class="btn ghost sm" data-set="${o.id}:rejected">رفض</button>` : ""}</div></td></tr>`; }).join("")
+            <td><div class="row wrap" style="gap:4px">${o.gone ? "" : o.status !== "active" ? `<button class="btn primary sm" data-set="${o.id}:active">تفعيل</button>` : `<button class="btn ghost sm" data-set="${o.id}:ended">إنهاء</button>`}${o.status === "pending" && !o.gone ? `<button class="btn ghost sm" data-set="${o.id}:rejected">رفض</button>` : ""}</div></td></tr>`; }).join("")
           : `<tr><td colspan="8" class="tiny" style="text-align:center;padding:18px">لا طلبات.</td></tr>`;
         el.querySelectorAll("[data-set]").forEach((b) => (b.onclick = async () => { const [id, st] = b.dataset.set.split(":");
           try { await call("a_order_set", { p_id: id, p_status: st }); toast(st === "active" ? "فُعّل الطلب" : st === "ended" ? "أُنهي الاشتراك" : "رُفض الطلب"); T.route(); } catch (e) { toast(e.message, true); } }));
