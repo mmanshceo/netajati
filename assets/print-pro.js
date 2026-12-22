@@ -98,10 +98,10 @@
   }
 
   // q: [{s, opts, c, e, d, oc:"د٢/ن٣", ot:"نص النتاج", lesson, tb?:{head,rows}}]
-  // o.wl: {directorate, school, teacher, exam, date, duration, marks, grade, section, term} → ترويسة المعلّم الخاصة بلا اسم المنصة
+  // o.wl: {head, key, end, exam} من الخادم (paper_build) → ترويسة المعلّم الخاصة بلا اسم المنصة
   // o.forms: [{label:"نموذج أ", student:"اسم الطالب", questions:[...]}] → عدة نماذج أو نموذج لكل طالب (المفاتيح بعد أوراق الطلبة)
   function printPro(o) {
-    const w = window.open("", "_blank");
+    const w = o.win || window.open("", "_blank");
     if (!w) { (window.U && U.toast) ? U.toast("اسمح للمتصفح بفتح نافذة جديدة للطباعة", true) : alert("اسمح بالنوافذ المنبثقة"); return null; }
     const forms = (o.forms && o.forms.length) ? o.forms : [{ label: "", student: "", questions: o.questions }];
     const test = o.kind === "test", n = forms[0].questions.length, site = o.site || location.host || "", wl = o.wl;
@@ -109,17 +109,15 @@
     const lines = (t) => String(t).split("\n").length;
     const band = (tag) => `<div class="band">${logo(38, "#ffffff", OL, GD)}<div class="bn"><b>${PLATFORM}</b><span>${PLATFORM2}</span></div><div class="sp"></div>
       <div class="meta">${esc(o.subject || "")}<br>${esc(o.grade || "")}</div><span class="tag">${tag}</span></div>`;
-    const wlHead = (k, f) => `<div class="wl"><div class="r">المملكة الأردنية الهاشمية<br>وزارة التربية والتعليم<br>${wl.directorate ? "مديرية التربية والتعليم " + esc(wl.directorate) + "<br>" : ""}${esc(wl.school || "")}</div>
-      <div class="c"><h1>${esc(wl.exam || o.title)}</h1><span class="sb">${k ? "نموذج الإجابة" : "مبحث " + esc(o.subject || "")}</span>${f.label ? `<span class="ftag">${esc(f.label)}</span>` : ""}</div>
-      <div class="l"><b>الصف:</b> ${esc(wl.grade || o.grade || "")}<br><b>التاريخ:</b> ${esc(wl.date || "")}<br><b>مدة الاختبار:</b> ${esc(wl.duration ? wl.duration + " دقيقة" : "")}<br><b>العلامة الكلية:</b> ${esc(wl.marks || n)}${wl.term ? "<br><b>الفصل:</b> " + esc(wl.term) : ""}</div></div>
-      ${k ? "" : `<div class="wl-st"><span>اسم الطالب: ${esc(f.student || "")}</span><span class="s">الشعبة: ${esc(wl.section || "")}</span><span class="s">العلامة: &nbsp;&nbsp;&nbsp;/ ${esc(wl.marks || n)}</span></div>`}`;
+    // ترويسة المعلّم الخاصة يبنيها الخادم للمشترك (o.wl = {head, key, end, exam}) ويُعبّأ فيها هنا النموذج واسم الطالب
+    const wlHead = (k, f) => (k ? wl.key : wl.head).replace("{{TAG}}", () => (f.label ? `<span class="ftag">${esc(f.label)}</span>` : "")).replace("{{STUDENT}}", () => esc(f.student || ""));
     const foot = wl ? "" : `<div class="foot">${logo(15, OL, "#fff", GD)}<span>© ${PLATFORM} ${PLATFORM2} — جميع الحقوق محفوظة</span><span class="sp"></span><span dir="ltr">${esc(site)}</span></div>`;
     const wm = wl ? "" : `<div class="wm">${logo(400, "none", OL, GD)}</div>`;
     const title = (sub, f) => `<div class="title"><div><h1>${esc(o.title)}${f && f.label ? `<span class="ftag">${esc(f.label)}</span>` : ""}</h1><h2>${esc(sub || o.subtitle || "")}</h2></div>
       <div class="sc">${o.school ? esc(o.school) + "<br>" : ""}${o.teacher ? "المعلّم/ة: " + esc(o.teacher) : ""}</div></div><div class="rule"></div>`;
     const info = (f) => `<div class="info"><div><b>اسم الطالب:</b> ${esc(f.student || "")}</div><div><b>الصف/الشعبة:</b></div><div><b>التاريخ:</b></div>
       <div class="${test ? "mk" : ""}"><b>${test ? "العلامة:" : "عدد الأسئلة:"}</b> ${test ? "&nbsp;&nbsp;&nbsp; / " + (o.marks || n) : n}</div></div>`;
-    const note = (test || o.instructions) ? `<div class="note"><b>تعليمات:</b> ${esc(o.instructions || ("أجب عن جميع الأسئلة الآتية وعددها (" + n + ")، بوضع دائرة حول رمز الإجابة الصحيحة." + ((wl ? wl.duration : o.duration) ? " مدة الاختبار: " + (wl ? wl.duration : o.duration) + " دقيقة." : "")))}</div>` : "";
+    const note = (test || o.instructions) ? `<div class="note"><b>تعليمات:</b> ${esc(o.instructions || ("أجب عن جميع الأسئلة الآتية وعددها (" + n + ")، بوضع دائرة حول رمز الإجابة الصحيحة." + (o.duration ? " مدة الاختبار: " + o.duration + " دقيقة." : "")))}</div>` : "";
     const tbl = (t) => t && t.head ? `<table class="tb2"><thead><tr>${t.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${t.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : "";
     const qh = (qs) => qs.map((x, i) => `<div class="q"><span class="n">${i + 1}</span><div class="s">${esc(x.s)}</div>${o.showOutcome ? `<span class="oc">${esc(x.oc || "")}</span>` : ""}${tbl(x.tb)}
       <div class="o o4">${x.opts.map((t, j) => `<div data-l="${lines(t)}"><i>${AR[j]}</i><span>${esc(t)}</span></div>`).join("")}</div></div>`).join("");
@@ -139,7 +137,7 @@
       return `<section class="sheet">${wm}<div class="in">${head2}<p class="tiny" style="font-size:10.5px;margin:4px 0 8px">لكل طالب نموذجه الخاص (أسئلة وترتيب مختلفان). صحّح ورقة كل طالب من سطره.</p>
         <table class="ck"><thead><tr><th>النموذج / الطالب</th>${cols.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${forms.map((f) => `<tr><td class="nm">${esc(f.student || f.label)}</td>${f.questions.map((x) => `<td><b>${AR[x.c]}</b></td>`).join("")}</tr>`).join("")}</tbody></table></div>${foot}</section>`; };
     const stuSheet = (f) => { const head1 = wl ? wlHead(false, f) : band(kindName) + title(null, f) + info(f);
-      const endLine = wl ? `<div class="end"><span>انتهت الأسئلة — مع تمنياتي لكم بالتوفيق</span><span>معلّم/ة المبحث: ${esc(wl.teacher || "")}</span></div>` : "";
+      const endLine = wl ? wl.end : "";
       return `<section class="sheet stu">${wm}<div class="in">${head1}${note}<div class="qs">${qh(f.questions)}</div>${endLine}</div>${foot}</section>`; };
     const maxPages = test ? 0 : 2;
     const lockBar = o.locked ? `<span class="lk">${esc(o.locked)}</span>` : `<button onclick="window.print()">طباعة / حفظ PDF</button>`;

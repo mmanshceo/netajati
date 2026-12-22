@@ -12,10 +12,6 @@
     ["attendance", "كشف الحضور والغياب", "أيام الدوام لشهر تختاره", "l"],
     ["daily", "ورقة الرصد اليومي للحصة", "المشاركة والسلوك — ٢٠ عمودًا", "p"]
   ];
-  const DAILY = ["إجابة صحيحة", "سؤال أو استفسار جيد", "مشاركة على اللوح", "حلّ الواجب أمام الصف", "ساعد زميلًا أو قاد مجموعة", "تطبيق محاسبي صحيح", "تفاعل ومتابعة طوال الحصة",
-    "حديث جانبي", "لم يُحضر الكتاب", "لم يُحضر الدفتر أو الآلة الحاسبة", "لم يُنجز الواجب", "نوم في الحصة", "مشاغبة وإزعاج", "تأخّر عن الحصة", "استخدام الجوال", "خروج متكرر من الصف",
-    "عدم احترام المعلم أو زميل", "غياب عن الحصة", "التزام ملحوظ أو تحسّن", "ساعد في تنظيم الصف"];
-  const MONTHS = ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"];
 
   // ---------- بصمة الأسماء (لربط الدفع بشعبة واحدة دون حفظ الأسماء عندنا) ----------
   const norm = (s) => String(s).replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ").trim();
@@ -26,11 +22,6 @@
   // ---------- الطلبات ----------
   const O = { list: [], at: 0 };
   async function loadOrders(vid, force) { if (force || Date.now() - O.at > 8000) { try { O.list = await U.rpcFetch("public_orders", { p_vid: vid }); O.at = Date.now(); } catch (e) {} } return O.list; }
-  function recUnlocked(code, names) {
-    const hs = hashes(names);
-    return O.list.some((o) => o.kind === "records" && o.status === "active" && o.records.includes(code) && names.length <= o.n + 5 &&
-      hs.filter((h) => o.hashes.includes(h)).length >= Math.ceil(names.length * 0.8));
-  }
   const wlUnlocked = () => O.list.some((o) => o.kind === "wl" && o.status === "active");
 
   // نافذة الدفع: CliQ + رقم الطلب + واتساب (التفعيل من صاحب المنصة، ويظهر تلقائيًا على حساب المشتري)
@@ -64,37 +55,7 @@
     };
   }
 
-  // ---------- بناء السجلات ----------
-  function schoolDays(ym) { const [y, m] = ym.split("-").map(Number), out = []; const d = new Date(y, m - 1, 1);
-    while (d.getMonth() === m - 1) { const w = d.getDay(); if (w !== 5 && w !== 6) out.push(d.getDate()); d.setDate(d.getDate() + 1); } return out; }
-  function recordsHtml(kinds, ctx) {
-    const idx = ctx.idx, names = ctx.names, rows = (cells) => names.map((n, i) => `<tr><td class="c">${i + 1}</td><td class="nm">${esc(n)}</td>${cells(i)}</tr>`).join("");
-    const empty = (k, cls) => Array.from({ length: k }, () => `<td class="${cls || ""}"></td>`).join("");
-    const head = (title, sub) => `<div class="rh"><div class="rs">${ctx.directorate ? "مديرية التربية والتعليم " + esc(ctx.directorate) + "<br>" : ""}${esc(ctx.school || "")}<br>المعلّم/ة: ${esc(ctx.teacher || "")}</div>
-      <div class="rt"><h1>${esc(title)}</h1><span>${esc(sub || "")}</span></div><div class="rs l">المبحث: ${esc(idx.subject)}<br>الصف: ${esc(ctx.grade || "الثاني عشر")} — الشعبة: ${esc(ctx.section || "")}<br>${esc(ctx.term || "")}</div></div>`;
-    const sign = `<div class="sg"><span>معلّم المبحث: ${esc(ctx.teacher || "")} ................</span><span>مدير المدرسة: ....................</span><span>المشرف التربوي: ....................</span></div>`;
-    const vth = (t) => `<th class="vt"><div>${esc(t)}</div></th>`;
-    const pages = [];
-    kinds.forEach((k) => {
-      if (k === "sum") pages.push(["p", head("السجل التجميعي", "سجل العلامات الجانبي") + `<table><thead><tr><th class="c">م</th><th>اسم الطالب</th><th>التقويم الأول<small>30</small></th>${idx.units.map((u) => `<th>الوحدة ${u.seq}</th>`).join("")}<th>التقويم الثاني<small>30</small></th><th>النهائي<small>40</small></th><th>المجموع<small>100</small></th><th>التقدير</th></tr></thead><tbody>${rows(() => empty(idx.units.length + 5))}</tbody></table>
-        <p class="nt">التقويم الثاني = متوسط مستويات إتقان النتاجات المقيسة ÷ 4 × 30. التقدير وفق المادة (18) من أسس النجاح والرسوب.</p>` + sign]);
-      if (k === "det" || k === "checklist") idx.units.forEach((u) => {
-        const outs = idx.lessons.filter((l) => l.u === u.seq).flatMap((l) => l.outcomes.map((t, i) => ({ l: l.l, o: i + 1, t })));
-        pages.push(["l", head(k === "det" ? "السجل التفصيلي — النتاجات" : "قائمة الشطب", "الوحدة " + u.seq + ": " + u.title) +
-          `<table class="vtab"><thead><tr><th class="c">م</th><th>اسم الطالب</th>${outs.map((x) => vth("د" + x.l + "/ن" + x.o + ": " + x.t)).join("")}<th>${k === "det" ? "مجموع الوحدة" : "المتقن"}</th></tr></thead><tbody>${rows(() => empty(outs.length + 1, "sq"))}</tbody></table>
-          <p class="nt">${k === "det" ? "اكتب في كل خلية مستوى الطالب (1–4) أو نصيب النتاج من علامة التقويم الثاني." : "المستويات: 1 مبتدئ · 2 نامٍ · 3 متمكّن · 4 متميّز. «المتقن» = عدد النتاجات بمستوى متمكّن فأعلى."}</p>` + sign]); });
-      if (k === "evidence") pages.push(["l", head("سجل قياس النتاجات بأدوات التقويم", "دليل المشرف — المادة (4)-ب من أسس النجاح") + `<table><thead><tr><th class="c" rowspan="2">م</th><th rowspan="2">اسم الطالب</th>${[1, 2, 3].map((i) => `<th colspan="4">القياس ${i}</th>`).join("")}</tr><tr>${[1, 2, 3].map(() => "<th>النتاج</th><th>الأداة</th><th>التاريخ</th><th>المستوى</th>").join("")}</tr></thead><tbody>${rows(() => empty(12))}</tbody></table>` + sign]);
-      if (k === "verbal") pages.push(["p", head("سجل التقدير اللفظي والعددي", "وفق المادة (18) من أسس النجاح والرسوب") + `<table><thead><tr><th class="c">م</th><th>اسم الطالب</th><th>علامة النتاجات<small>30</small></th><th>النسبة %</th><th>التقدير</th><th style="width:42%">التقدير اللفظي</th></tr></thead><tbody>${rows(() => empty(4))}</tbody></table>
-        <p class="nt">ممتاز 90–100% · جيد جدًا 80–89.9% · جيد 70–79.9% · متوسط 60–69.9% · مقبول 50–59.9% · راسب أقل من 50%.</p>` + sign]);
-      if (k === "marks") pages.push(["p", head("كشف العلامات المختصر", "") + `<table><thead><tr><th class="c">م</th><th>اسم الطالب</th><th>التقويم الأول<small>30</small></th><th>التقويم الثاني<small>30</small></th><th>النهائي<small>40</small></th><th>المجموع<small>100</small></th><th style="width:22%">ملاحظات</th></tr></thead><tbody>${rows(() => empty(5))}</tbody></table>` + sign]);
-      if (k === "attendance") { const ym = ctx.month, days = schoolDays(ym), [y, m] = ym.split("-").map(Number);
-        pages.push(["l", head("كشف الحضور والغياب", MONTHS[m - 1] + " " + y) + `<table class="vtab"><thead><tr><th class="c">م</th><th>اسم الطالب</th>${days.map((d) => `<th class="dy">${d}</th>`).join("")}<th>ح</th><th>غ</th><th>ت</th><th>ع</th></tr></thead><tbody>${rows(() => empty(days.length + 4, "sq"))}</tbody></table>
-          <p class="nt">الرموز: ✓ حاضر · غ غائب · ت متأخر · ع غائب بعذر. أيام الدوام من الأحد إلى الخميس.</p>` + sign]); }
-      if (k === "daily") pages.push(["p", head("ورقة الرصد اليومي للحصة", "التاريخ: ........  الحصة: ........") + `<table class="vtab"><thead><tr><th class="c">م</th><th>اسم الطالب</th>${DAILY.map((t) => (t === "تطبيق محاسبي صحيح" && ctx.g && ctx.g !== "12" ? "تطبيق صحيح لما تعلّمه" : t)).map(vth).join("")}</tr></thead><tbody>${rows(() => empty(DAILY.length, "sq"))}</tbody></table>
-        <p class="nt">الأعمدة السبعة الأولى سلوكيات إيجابية، ثم سلوكيات تحتاج متابعة، وآخر عمودين للتحسّن والتنظيم. سجل تربوي لا يدخل في العلامة الرسمية.</p>`]);
-    });
-    return pages;
-  }
+  // ---------- السجلات: الخادم يبني الصفحات بعد فحص الاشتراك (records_build)، وأسماء الطلبة تُعبّأ هنا في المتصفح ولا تُرسل ----------
   // كل سجل في صفحته: يصغّر محتوى الصفحة (zoom) حتى يتسع طولها، بحدّ أدنى مقروء ثم يُكمل في صفحة تالية
   function fitPages(w) {
     const mm = 96 / 25.4, d = w.document;
@@ -104,9 +65,15 @@
       for (let i = 0; i < 6; i++) { const h = pg.getBoundingClientRect().height - pad; if (h <= avail + 1) break; z = Math.max(0.62, Math.floor(z * (avail / h) * 100) / 100); pi.style.zoom = z; if (z === 0.62) break; }
     });
   }
-  function printRecords(kinds, ctx, locked) {
-    const w = window.open("", "_blank"); if (!w) { U.toast("اسمح للمتصفح بفتح نافذة جديدة للطباعة", true); return; }
-    const pages = recordsHtml(kinds, ctx);
+  async function printRecords(grade, kinds, ctx, preview) {
+    const w = window.open("", "_blank"); if (!w) { U.toast("اسمح للمتصفح بفتح نافذة جديدة للطباعة", true); return false; }
+    w.document.write('<p dir="rtl" style="font:16px Tahoma,sans-serif;padding:30px">جارٍ تجهيز السجلات…</p>');
+    const c = Object.assign({}, ctx); delete c.names;
+    let r; try { r = await U.rpcFetch("records_build", { p_grade: grade, p_kinds: kinds, p_ctx: c, p_n: ctx.names.length, p_preview: !!preview }); if (!r || !r.ok) throw new Error((r && r.error) || "تعذّر التجهيز"); }
+    catch (e) { w.close(); U.toast(e.message, true); return false; }
+    const pages = r.pages.map(([o, h]) => [o, h.replace(/\{\{N(\d+)\}\}/g, (_, i) => esc(ctx.names[i - 1]))]);
+    const locked = r.locked ? (r.rows < ctx.names.length ? "معاينة أول " + r.rows + " أسماء — كل الأسماء والطباعة للمشتركين" : "نسخة معاينة — اضغط «اطبع» لطباعة النسخة النظيفة") : null;
+    w.document.open();
     w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>السجلات — ${esc(ctx.section || "")}</title>
       <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><style>
       @page{size:A4;margin:8mm;@bottom-center{content:"أُعدّ عبر نتاجاتي للاختبارات الذكية وتقويم الأداء";font:7pt Tajawal,sans-serif;color:#777}}
@@ -133,8 +100,8 @@
     const fit = () => fitPages(w); fit();
     if (!locked) { let done = 0; const go = () => { if (done++) return; const f = w.document.fonts && w.document.fonts.ready ? w.document.fonts.ready : Promise.resolve(); f.then(() => { fit(); setTimeout(() => { w.focus(); w.print(); }, 450); }); };
       const lk = w.document.querySelector('link[href*="fonts.googleapis"]'); if (lk && lk.media !== "all") { lk.addEventListener("load", go); lk.addEventListener("error", go); setTimeout(go, 2500); } else go(); }
-    return w;
+    return !r.locked;
   }
 
-  window.LearnRecords = { REC, parseNames, hashes, loadOrders, recUnlocked, wlUnlocked, buySheet, printRecords, O };
+  window.LearnRecords = { REC, parseNames, hashes, loadOrders, wlUnlocked, buySheet, printRecords, O };
 })();

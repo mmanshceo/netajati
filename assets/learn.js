@@ -1,5 +1,5 @@
 // الموقع التجاري «نتاجاتي» — الثقافة المالية للصفوف 7–12: قسم المعلّم وقسم الطالب
-// المحتوى ملفات ثابتة (pub/g<الصف>/...) منفصلة تمامًا عن بنك المعلّم الخاص، والتقدّم يُحفظ على جهاز الزائر.
+// أسماء الدروس ونتاجاتها ملف ثابت (pub/g<الصف>/index.json). الأسئلة وإجاباتها والخدمات المدفوعة من الخادم بعد فحص الحساب، والتقدّم يُحفظ على جهاز الزائر.
 (function () {
   const { $, esc, L, toast, rpcFetch, initSkin, skinPicker, spin, firstName } = U;
   const C = window.APP_CONFIG || {};
@@ -57,7 +57,17 @@
   const cur = () => D[G] || (D[G] = { idx: null, bank: {}, bk: {} });
   const lessonOf = (code) => cur().idx.lessons.find((l) => l.code === code);
   async function loadIdx() { const c = cur(); if (!c.idx) c.idx = await (await fetch("pub/g" + G + "/index.json?v=4", { cache: "no-cache" })).json(); return c.idx; }
-  async function bank(code) { const c = cur(); if (!c.bank[code]) c.bank[code] = await (await fetch("pub/g" + G + "/" + code + ".json?v=4")).json(); return c.bank[code]; }
+// أسئلة الدروس من الخادم (لصفوف الحساب فقط). الطلبات المتزامنة تُجمع في نداء واحد
+  let BQ = null;
+  function bank(code) {
+    const c = cur(); if (c.bank[code]) return Promise.resolve(c.bank[code]);
+    if (!BQ || BQ.g !== G) { const q = (BQ = { g: G, c, codes: [] });
+      q.p = Promise.resolve().then(async () => { if (BQ === q) BQ = null; const r = await rpcFetch("bank_get", { p_grade: q.g, p_codes: q.codes });
+        if (!r || !r.ok) { const e = new Error((r && r.error) || "تعذّر تحميل الأسئلة"); e.show = true; throw e; } Object.assign(q.c.bank, r.lessons); }); }
+    if (!BQ.codes.includes(code)) BQ.codes.push(code);
+    return BQ.p.then(() => { if (!c.bank[code]) throw new Error("الدرس غير موجود"); return c.bank[code]; });
+  }
+  const loadErr = (e, d) => toast(e && e.show ? e.message : d, true);
   // محتوى الملزمة من الخادم: الدرس كامل للمشترك ولدروس المعاينة، وغير ذلك مقفل (الخادم يقرر)
   async function bkData(code) {
     const c = cur();
@@ -294,7 +304,7 @@
   }
   const R = { qs: [], i: 0, ok: 0, done: 0, what: "" };
   async function practice(what) {
-    let all; try { all = await pool(what); } catch (e) { toast("تعذّر تحميل الأسئلة — تحقّق من الإنترنت", true); return; }
+    let all; try { all = await pool(what); } catch (e) { loadErr(e, "تعذّر تحميل الأسئلة — تحقّق من الإنترنت"); return; }
     if (!all.length) { toast(what === "mistakes" ? "دفتر أخطائك فارغ — أحسنت!" : "لا أسئلة"); return; }
     const score = (q) => { const s = P.q[q.id]; return (isMistake(q.id) ? 3 : !s ? 2 : s.ok / s.n < 0.6 ? 1.5 : s.last > Date.now() - 2 * 864e5 ? 0.2 : 0.8) * (0.4 + Math.random()); };
     const pick = all.map((q) => ({ q, s: score(q) })).sort((a, b) => b.s - a.s).slice(0, 10).map((x) => x.q).sort((a, b) => DORD[a.d] - DORD[b.d]);
@@ -336,6 +346,7 @@
   // ===================== الاختبار التشخيصي =====================
   async function diagSet(u, per) {
     await loadIdx(); const ls2 = cur().idx.lessons.filter((l) => l.u === u), k = per || (ls2.length >= 6 ? 2 : 3), out = [];
+    await Promise.all(ls2.map((l) => bank(l.code)));
     for (const l of ls2) { const b = await bank(l.code), by = (d) => shuffle(b.filter((q) => q.d === d));
       const want = k === 2 ? ["سهل", "متوسط"] : ["سهل", "متوسط", "صعب"];
       want.forEach((d) => { const q = by(d).find((x) => !out.includes(x)) || shuffle(b.slice()).find((x) => !out.includes(x)); if (q) out.push(q); }); }
@@ -350,7 +361,7 @@
     wire();
   }
   async function diagnostic(u) {
-    let qs2; try { qs2 = await diagSet(u); } catch (e) { toast("تعذّر تحميل الأسئلة", true); return; }
+    let qs2; try { qs2 = await diagSet(u); } catch (e) { loadErr(e, "تعذّر تحميل الأسئلة"); return; }
     Object.assign(GD, { u, qs: qs2, ans: {}, i: 0 }); location.hash = "#/diagrun"; drawD();
   }
   function drawD() {
@@ -391,7 +402,6 @@
     forms: 1, names: "", diff: false, wl: { on: false, exam: "الاختبار الأول" } }); }
   resetBD();
   const MIX = { bal: [0.3, 0.43, 0.27], easy: [0.5, 0.35, 0.15], hard: [0.15, 0.4, 0.45] };
-  const LEVELS = [["(أ)", "مستوى داعم", [0.6, 0.3, 0.1]], ["(ب)", "مستوى أساسي", [0.3, 0.45, 0.25]], ["(ج)", "مستوى متقدّم", [0.1, 0.4, 0.5]]];
   const ocOf = (q) => { const l = lessonOf(q.id.split("-")[0]); return { oc: "د" + l.u + "." + l.l + "/ن" + q.o, ot: l.outcomes[q.o - 1] || "", lesson: "الدرس " + l.l + ": " + l.title, l }; };
   function drawSet(n, mx, exclude) {
     n = Math.min(n, BD.lessons.reduce((a, c) => a + cur().bank[c].length, 0));
@@ -447,7 +457,7 @@
       <label class="check"><input type="checkbox" id="bE" ${BD.explain ? "checked" : ""}> شرح الإجابات في صفحة المفتاح</label>
     </aside><section class="bd-main"><div class="bd-bar"><b id="bCount"></b><span class="grow"></span><button class="btn ghost sm" id="bClr">مسح</button><button class="btn primary" id="bPrint">${ic("printer", "sm")}معاينة وطباعة</button></div><div id="bList"></div></section></div>`;
     $("ln").innerHTML = h; wire();
-    const rerender = () => { keep(); builder(); };
+    const rerender = () => { keep(); builder().catch((e) => loadErr(e, "تعذّر تحميل الأسئلة")); };
     document.querySelectorAll("#bK button").forEach((b) => (b.onclick = () => { BD.kind = b.dataset.v; rerender(); }));
     document.querySelectorAll("#bM button").forEach((b) => (b.onclick = () => { BD.mode = b.dataset.v; rerender(); }));
     document.querySelectorAll("#bF button").forEach((b) => (b.onclick = () => { BD.forms = b.dataset.v === "S" ? "S" : +b.dataset.v; BD.diff = false; rerender(); }));
@@ -467,37 +477,39 @@
     $("bPrint").onclick = () => doPrint(pool, defTitle);
     listDraw(pool);
   }
-  function toPrintQ(q, shuf) {
-    const m = ocOf(q); let opts = q.opts.slice(), c = q.c;
-    if (shuf) { const ord = shuffle([0, 1, 2, 3]); opts = ord.map((k) => q.opts[k]); c = ord.indexOf(q.c); }
-    return { s: q.s, opts, c, e: q.e, d: q.d, oc: m.oc, ot: m.ot, lesson: m.lesson, tb: q.tb };
+  function toPrintQ(q, perm) {   // perm: ترتيب البدائل كما قرّره الخادم، مثل "2031"
+    const m = ocOf(q), ord = (perm || "0123").split("").map(Number);
+    return { s: q.s, opts: ord.map((k) => q.opts[k]), c: ord.indexOf(q.c), e: q.e, d: q.d, oc: m.oc, ot: m.ot, lesson: m.lesson, tb: q.tb };
   }
-  function doPrint(pool, defTitle) {
+  // ورقة بنموذج واحد حتى 20 سؤالًا باسم المنصة مجانية وتُطبع مباشرة.
+  // النماذج المتعددة والمتمايزة وأكثر من 20 سؤالًا والترويسة الخاصة يبنيها الخادم بعد فحص الاشتراك (paper_build)
+  async function doPrint(pool, defTitle) {
     if ($("bT")) { BD.title = $("bT").value.trim(); BD.school = $("bS").value.trim(); BD.teacher = $("bTe").value.trim(); BD.showOutcome = $("bO").checked; BD.explain = $("bE").checked; if ($("bDu")) BD.duration = $("bDu").value.replace(/\D/g, ""); if ($("bNames")) BD.names = $("bNames").value; }
     const ids = BD.mode === "random" ? BD.drawn : BD.picked; if (!ids.length) return toast(BD.mode === "random" ? "اضغط «اسحب الأسئلة» أولًا" : "اختر سؤالًا واحدًا على الأقل", true);
-    const by = {}; pool.forEach((q) => (by[q.id] = q)); const base1 = ids.map((id) => by[id]), n = base1.length, idx = cur().idx;
-    const names = BD.forms === "S" ? LR.parseNames(BD.names) : [];
-    if (BD.forms === "S" && !names.length) return toast("الصق أسماء الطلبة لعمل نموذج لكل طالب", true);
-    // بناء النماذج
-    let forms;
-    if (BD.diff) forms = LEVELS.map(([lab, note, mx], i) => ({ label: "نموذج " + lab, note, questions: (i === 1 && BD.mode === "random" ? base1 : BD.mode === "random" ? drawSet(n, mx) : base1.slice().sort((a, b) => (i === 0 ? DORD[a.d] - DORD[b.d] : DORD[b.d] - DORD[a.d]))).map((q) => toPrintQ(q, false)) }));
-    else {
-      const k = BD.forms === "S" ? names.length : BD.forms, used = new Set(base1.map((q) => q.id)), AB = ["(أ)", "(ب)", "(ج)", "(د)"];
-      forms = Array.from({ length: k }, (_, i) => { let set;
-        if (i === 0) set = base1; else if (BD.mode === "random") { set = drawSet(n, MIX[BD.mix], used); set.forEach((q) => used.add(q.id)); set = shuffle(set); } else set = shuffle(base1.slice());
-        return { label: BD.forms === "S" ? "" : k > 1 ? "نموذج " + AB[i] : "", student: names[i] || "", questions: set.map((q) => toPrintQ(q, i > 0)) }; });
-    }
+    const by = {}; pool.forEach((q) => (by[q.id] = q)); const n = ids.length, idx = cur().idx, g = G;
+    const names = BD.forms === "S" && !BD.diff ? LR.parseNames(BD.names) : [];
+    if (BD.forms === "S" && !BD.diff && !names.length) return toast("الصق أسماء الطلبة لعمل نموذج لكل طالب", true);
     const lsN = [...new Set(ids.map((id) => id.split("-")[0]))].map(lessonOf);
     const base = { kind: BD.kind, title: BD.title || defTitle, subtitle: lsN.map((l) => "الدرس " + l.l + ": " + l.title).join(" · "), subject: idx.subject, grade: idx.grade,
-      school: BD.school, teacher: BD.teacher, duration: BD.duration, showOutcome: BD.showOutcome, withExplain: BD.explain, forms };
-    const needPro = forms.length > 1 || BD.diff || n > 20, pro = has(G, "ws");
-    const wlOn = BD.kind === "test" && BD.wl.on;
+      school: BD.school, teacher: BD.teacher, duration: BD.duration, showOutcome: BD.showOutcome, withExplain: BD.explain };
+    const wlOn = BD.kind === "test" && BD.wl.on, k = BD.diff ? 3 : BD.forms === "S" ? names.length : BD.forms;
     if (wlOn && (!BD.teacher || !BD.school)) return toast("اكتب اسم المدرسة واسمك للترويسة الخاصة", true);
-    const wl = wlOn ? Object.assign({}, BD.wl, { school: BD.school, teacher: BD.teacher, duration: BD.duration, marks: BD.wl.marks || n }) : null;
-    const missing = []; if (needPro && !pro) missing.push("ws"); if (wlOn && !has(G, "wl")) missing.push("wl");
-    if (!missing.length) { PrintPro.printPro(Object.assign({}, base, wl ? { wl } : {})); ping("sheet"); return; }
-    PrintPro.printPro(Object.assign({}, base, wl ? { wl } : {}, { locked: "معاينة — " + missing.map((m) => ITEMS[m]).join(" و") + " للمشتركين" }));
-    setTimeout(() => upsell(missing, () => { PrintPro.printPro(Object.assign({}, base, wl ? { wl } : {})); ping("sheet"); }), 300);
+    if (k === 1 && BD.forms !== "S" && n <= 20 && !wlOn) { PrintPro.printPro(Object.assign(base, { forms: [{ label: "", student: "", questions: ids.map((id) => toPrintQ(by[id])) }] })); ping("sheet"); return; }
+    const spec = { codes: BD.lessons, ids, mode: BD.mode, mix: BD.mix, forms: k, students: BD.forms === "S" && !BD.diff, diff: !!BD.diff,
+      wl: wlOn ? Object.assign({}, BD.wl, { school: BD.school, teacher: BD.teacher, duration: BD.duration, marks: BD.wl.marks || String(n) }) : null };   // أسماء الطلبة لا تُرسل
+    const run = async () => {
+      const win = window.open("", "_blank");   // تُفتح فورًا مع الضغطة حتى لا يحجبها المتصفح
+      if (!win) { toast("اسمح للمتصفح بفتح نافذة جديدة للطباعة", true); return null; }
+      win.document.write('<p dir="rtl" style="font:16px Tahoma,sans-serif;padding:30px">جارٍ تجهيز الورقة…</p>');
+      let r; try { r = await rpcFetch("paper_build", { p_grade: g, p_spec: spec }); if (!r || !r.ok) throw new Error((r && r.error) || "تعذّر التجهيز"); }
+      catch (e) { win.close(); toast(e.message, true); return null; }
+      const forms = r.forms.map((f, i) => ({ label: f.label, note: f.note, student: names[i] || "", questions: f.q.filter((x) => by[x[0]]).map((x) => toPrintQ(by[x[0]], x[1])) }));
+      win.document.open();
+      PrintPro.printPro(Object.assign({}, base, { win, forms }, r.wl ? { wl: r.wl } : {}, r.locked ? { locked: "معاينة أول 5 أسئلة — " + r.missing.map((m) => ITEMS[m]).join(" و") + " للمشتركين" } : {}));
+      if (!r.locked) ping("sheet");
+      return r;
+    };
+    const r = await run(); if (r && r.locked) setTimeout(() => upsell(r.missing, run), 300);
   }
   function listDraw(pool) {
     const by = {}; pool.forEach((q) => (by[q.id] = q));
@@ -636,9 +648,9 @@
         <div class="rec-list">${LR.REC.map(([k, t, d, o]) => `<label class="rec-c ${sel.includes(k) ? "on" : ""}"><input type="checkbox" class="rK" value="${k}" ${sel.includes(k) ? "checked" : ""}>
           <span class="rec-i">${ic(k === "attendance" ? "cal" : k === "daily" ? "bolt" : k === "verbal" ? "award" : "list")}</span><span class="grow"><b>${t}</b><span class="tiny">${d} · ${o === "l" ? "A4 أفقي" : "A4 عمودي"}</span></span><span class="rec-st"></span></label>`).join("")}</div></section></div>`;
     $("ln").innerHTML = h; wire();
-    const ctx = () => ({ idx, g: G, directorate: $("rD").value.trim(), school: $("rS").value.trim(), teacher: $("rT").value.trim(), grade: $("rG").value.trim(), section: $("rC").value.trim(), term: $("rY").value.trim(), month: $("rM").value || ym, names: LR.parseNames($("rN").value) });
+    const ctx = () => ({ directorate: $("rD").value.trim(), school: $("rS").value.trim(), teacher: $("rT").value.trim(), grade: $("rG").value.trim(), section: $("rC").value.trim(), term: $("rY").value.trim(), month: $("rM").value || ym, names: LR.parseNames($("rN").value) });
     const chosen = () => [...document.querySelectorAll(".rK:checked")].map((c) => c.value);
-    const unlocked = (k, names) => has(G, "rec:" + k) || (G === "12" && names.length && LR.recUnlocked(k, names));
+    const unlocked = (k) => has(G, "rec:" + k);   // للعرض فقط — الخادم هو من يقرر عند الطباعة
     const refresh = () => {
       const c = ctx(), ks = chosen(); ls.set("nitajati_pub_rec", { directorate: c.directorate, school: c.school, teacher: c.teacher, section: c.section, term: c.term, month: c.month, names: c.names, sel: ks });
       $("rNc").textContent = c.names.length ? c.names.length + " طالبًا" : "لم تُدخل أسماء بعد";
@@ -651,10 +663,10 @@
     document.querySelectorAll(".rK").forEach((c) => (c.onchange = refresh));
     refresh();
     const valid = () => { const c = ctx(); if (!chosen().length) { toast("اختر سجلًّا واحدًا على الأقل", true); return null; } if (!c.names.length) { toast("الصق أسماء طلابك أولًا", true); return null; } if (!c.section) { toast("اكتب الشعبة", true); return null; } return c; };
-    $("rPrev").onclick = () => { const c = valid(); if (!c) return; LR.printRecords(chosen(), c, "نسخة معاينة — اضغط «اطبع» لطباعة النسخة النظيفة"); };
+    $("rPrev").onclick = () => { const c = valid(); if (!c) return; LR.printRecords(G, chosen(), c, true); };
     $("rPrint").onclick = () => { const c = valid(); if (!c) return; const ks = chosen(), need = ks.filter((k) => !unlocked(k, c.names));
-      if (!need.length) { LR.printRecords(ks, c, null); ping("sheet"); return; }
-      buy([G], need.map((k) => "rec:" + k), () => { recordsPage(); LR.printRecords(ks, ctx(), null); }); };
+      if (!need.length) { LR.printRecords(G, ks, c, false).then((ok) => ok && ping("sheet")); return; }
+      buy([G], need.map((k) => "rec:" + k), () => { recordsPage(); LR.printRecords(G, ks, c, false); }); };
   }
 
   // ===================== الموجّه =====================
@@ -665,7 +677,7 @@
     if (k && k !== "plans" && !ready()) { location.hash = ""; return; }
     if (k === "lesson" && a) return lessonPage(a).catch(() => toast("تعذّر التحميل", true));
     if (k === "lessons") return lessonsPage();
-    if (k === "build") return builder(a).catch(() => toast("تعذّر تحميل الأسئلة", true));
+    if (k === "build") return builder(a).catch((e) => loadErr(e, "تعذّر تحميل الأسئلة"));
     if (k === "records") return recordsPage();
     if (k === "plans") return plansPage();
     if (k === "diag") return diagPick();
