@@ -33,11 +33,11 @@ window.APP_CONFIG = {
     location.replace("index.html");
   }
   try { if (!onBlocked && localStorage.getItem("nitajati_ban")) { leaving = true; location.replace("blocked.html"); } } catch (e) {}
-  // فحص عند الفتح، وفورًا عند إشارة الخادم، وكل 15 ثانية احتياطًا لو انقطعت الإشارة: الحظر أو الحذف يسري حتى على صفحة مفتوحة
+  // فحص عند الفتح، وفورًا عند إشارة الخادم، وكل 30 ثانية احتياطًا لو انقطعت الإشارة: الحظر أو الحذف يسري حتى على صفحة مفتوحة
   function ping(now) { const i = tokInfo(); if (!i || (document.hidden && now !== true) || leaving || onBlocked) return;
     window.fetch(window.APP_CONFIG.SUPABASE_URL + "/rest/v1/rpc/account_ping", { method: "POST", headers: { apikey: window.APP_CONFIG.SUPABASE_KEY, Authorization: "Bearer " + i.t, "Content-Type": "application/json" }, body: "{}" }).catch(() => {}); }
   window.__acctPing = () => ping(true);   // تناديها الإشارة الفورية (auth.js)
-  setTimeout(ping, 300); setInterval(ping, 15000); document.addEventListener("visibilitychange", ping);
+  setTimeout(ping, 300); setInterval(ping, 30000); document.addEventListener("visibilitychange", ping);
   function maint(m) {
     if (onBlocked || document.getElementById("__maint")) return;
     const d = document.createElement("div"); d.id = "__maint";
