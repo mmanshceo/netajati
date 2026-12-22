@@ -46,10 +46,35 @@ window.APP_CONFIG = {
     const a = document.createElement("a"); a.href = "index.html"; a.textContent = "دخول الإدارة"; a.setAttribute("style", "color:#d6ab3c;font-size:14px");
     d.appendChild(p); d.appendChild(a); (document.body || document.documentElement).appendChild(d);
   }
+  // تسجيل الأعطال: يرسل نص العطل والصفحة فقط (بلا أسماء ولا بيانات)، مرة لكل عطل وبحد 8 في الصفحة الواحدة
+  const seen = {}; let sent = 0;
+  function report(kind, msg, src) {
+    msg = String(msg || "").slice(0, 300); src = String(src || "").replace(location.origin, "").replace(/\?v=[\d.]+/, "").slice(0, 80);
+    const k = kind + msg + src; if (!msg || seen[k] || sent >= 8 || leaving) return; seen[k] = 1; sent++;
+    const i = tokInfo(), h = { apikey: window.APP_CONFIG.SUPABASE_KEY, "Content-Type": "application/json" }; if (i) h.Authorization = "Bearer " + i.t;
+    const page = (location.pathname.split("/").pop() || "index.html") + (/^#\/?[a-z]+/.exec(location.hash) || [""])[0];
+    try { f0(window.APP_CONFIG.SUPABASE_URL + "/rest/v1/rpc/log_client_error", { method: "POST", headers: h, keepalive: true, body: JSON.stringify({ p: { kind, msg, src, page, ua: navigator.userAgent.slice(0, 160) } }) }).catch(() => {}); } catch (e) {}
+  }
+  const ours = (u) => !u || String(u).indexOf(location.origin) === 0, noise = /^Script error|ResizeObserver loop|Failed to fetch|NetworkError|Load failed|AbortError|extension:\/\//i;
+  window.addEventListener("error", (e) => {
+    const t = e.target;
+    if (t && t !== window && t.tagName) { const u = t.src || t.href || ""; if (/^(SCRIPT|LINK)$/.test(t.tagName) && u && navigator.onLine !== false) report("asset", "ملف لم يُحمَّل", u); return; }
+    if (e.message && !noise.test(e.message) && ours(e.filename)) report("js", e.message, (e.filename || "") + ":" + (e.lineno || 0));
+  }, true);
+  window.addEventListener("unhandledrejection", (e) => { const r = e.reason, m = (r && r.message) || (typeof r === "string" ? r : ""), st = String((r && r.stack) || "");
+    if (m && !noise.test(m) && !/extension:\/\//.test(st)) report("js", m, (/(?:assets\/)?[\w-]+\.(?:js|html)(?:\?v=[\d.]+)?:\d+/.exec(st) || [""])[0]); });
   window.fetch = async function (input, init) {
+    const url0 = typeof input === "string" ? input : (input && input.url) || "", rpc = (/\/rpc\/(\w+)/.exec(url0) || [])[1], t0 = Date.now(), hid = document.hidden;
     const res = await f0(input, init);
     try {
-      const url = typeof input === "string" ? input : (input && input.url) || "";
+      const ms = Date.now() - t0; if (rpc && ms > 8000 && !hid && !document.hidden) report("slow", "طلب بطيء", rpc);
+      if (rpc && !res.ok && url0.indexOf(window.APP_CONFIG.SUPABASE_URL) === 0 && res.status !== 401 && res.status !== 403 && res.status !== 429) {
+        const b = await res.clone().text(); let j = {}; try { j = JSON.parse(b); } catch (e) {}
+        if (res.status >= 500 || /^(2|42|PGRST)/.test(j.code || "")) report("api", res.status + " " + (j.message || ""), rpc);
+      }
+    } catch (e) {}
+    try {
+      const url = url0;
       if (!res.ok && url.indexOf(window.APP_CONFIG.SUPABASE_URL) === 0) {
         const t = await res.clone().text();
         if (t.indexOf("BANNED_ACCOUNT") >= 0 || /user is banned|user_banned/i.test(t)) block();

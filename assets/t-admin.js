@@ -32,14 +32,14 @@
   }
   const dt = (d) => (d ? new Date(d).toLocaleString("en-GB") : "");
   // مفتاح تنبيه بالإيميل داخل القسم الخاص به (طلبات جديدة في الاشتراكات، حظر تلقائي في الأمان)
-  async function alertToggle(el, key, label) {
-    const box = el.querySelector("#alertBox"); if (!box) return;
+  async function alertToggle(el, key, label, boxId) {
+    const box = el.querySelector(boxId || "#alertBox"); if (!box) return;
     let st; try { st = await call("a_settings_get"); } catch (e) { box.remove(); return; }
-    const on = !!(st.cfg.alerts || {})[key];
+    const on = (st.cfg.alerts || {})[key] !== false;
     box.innerHTML = `<div class="row sp wrap" style="gap:10px"><div><h3 style="font-size:16px">${ic("mail", "sm")} ${label}</h3>
         <p class="tiny" style="margin-top:4px">${st.resend_ready ? "يصل الإيميل إلى <b dir=\"ltr\">" + esc(st.owner_email || "") + "</b>." : 'التنبيهات تحتاج إعدادًا مرة واحدة من <a href="#settings">الإعدادات ← تنبيهات الإيميل</a>.'}</p></div>
-      <label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" id="alT" ${on ? "checked" : ""} style="width:22px;height:22px"><b>${on ? "مفعّل" : "متوقف"}</b></label></div>`;
-    box.querySelector("#alT").onchange = async (e) => { const a = Object.assign({}, st.cfg.alerts || {}); a[key] = e.target.checked;
+      <label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" data-alt ${on ? "checked" : ""} style="width:22px;height:22px"><b>${on ? "مفعّل" : "متوقف"}</b></label></div>`;
+    box.querySelector("[data-alt]").onchange = async (e) => { const a = Object.assign({}, st.cfg.alerts || {}); a[key] = e.target.checked;
       try { await call("a_settings_set", { p: { alerts: a } }); toast(e.target.checked ? "التنبيه مفعّل" : "التنبيه متوقف"); T.route(); } catch (x) { toast(x.message, true); } };
   }
 
@@ -218,13 +218,33 @@
   }
   async function unbanEmail(email) { try { await call("a_unban", { p_email: email }); toast("فُكّ الحظر"); return true; } catch (e) { toast(e.message, true); return false; } }
   T.banEmail = banEmail; T.unbanEmail = unbanEmail;
+  // صحة المنصة: الموقع والقاعدة والأعطال التي سجّلتها متصفحات المستخدمين (آخر ٧ أيام)
+  const EK = { js: "عطل بالصفحة", api: "خطأ من السيرفر", slow: "بطء", asset: "ملف لم يُحمَّل" };
+  async function healthBox(el) {
+    const box = el.querySelector("#hlBox"); if (!box) return;
+    let h; try { h = await call("a_health"); } catch (e) { box.innerHTML = `<h3 style="font-size:16px">${ic("chart", "sm")} صحة المنصة</h3><p class="tiny" style="margin-top:6px">${esc(e.message)}</p>`; return; }
+    const er = h.errors || [], mb = Math.round(h.db / 1048576), mx = Math.round(h.db_max / 1048576), pct = Math.round((h.db * 100) / h.db_max), good = '<span class="pill open">تمام</span>', bad = (t) => `<span class="pill bad">${t}</span>`;
+    const line = (t, v, st) => `<div class="row sp wrap" style="gap:8px;padding:8px 0;border-bottom:1px solid var(--line,#0002)"><span>${t}</span><span class="row" style="gap:8px"><span class="tiny">${v}</span>${st}</span></div>`;
+    box.innerHTML = `<h3 style="font-size:16px;margin-bottom:6px">${ic("chart", "sm")} صحة المنصة</h3>
+      ${line("الموقع", h.site_at ? "آخر فحص " + esc(U.ago(h.site_at)) : "أول فحص خلال ١٠ دقائق", !h.site_at ? '<span class="pill">ننتظر</span>' : h.site === 200 ? good : bad("لا يفتح"))}
+      ${line("مساحة قاعدة البيانات", nf(mb) + " من " + nf(mx) + " ميجا", pct < 80 ? good : bad("قربت تمتلئ"))}
+      ${line("الاتصالات الآن", nf(h.conn) + " من " + nf(h.conn_max), h.conn < h.conn_max * 0.8 ? good : bad("ضغط عالٍ"))}
+      ${line("المهام التلقائية", h.cron_failed ? nf(h.cron_failed) + " فشلت خلال يوم" : "تعمل", h.cron_failed ? bad("راجعها") : good)}
+      ${line("أعطال اليوم", nf(h.today), Number(h.today) ? '<span class="pill warn">راجعها</span>' : good)}
+      ${er.length ? `<div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th>العطل</th><th class="num">مرات</th><th class="num">حسابات</th><th>آخر مرة</th><th></th></tr></thead><tbody>${er.map((x) => `<tr>
+        <td><b>${esc(EK[x.kind] || x.kind)}</b><div class="tiny" dir="auto" style="word-break:break-word">${esc(x.msg)}</div><div class="tiny" dir="ltr" style="text-align:right">${esc([x.page, x.src].filter(Boolean).join(" · "))}</div></td>
+        <td class="num">${nf(x.n)}</td><td class="num">${nf(x.users)}</td><td class="tiny">${esc(U.ago(x.last_at))}</td><td><button class="btn ghost sm" data-clr="${esc(x.fp)}">انحل</button></td></tr>`).join("")}</tbody></table></div>` : '<p class="tiny" style="margin-top:10px">لا أعطال خلال آخر ٧ أيام.</p>'}`;
+    box.querySelectorAll("[data-clr]").forEach((b) => (b.onclick = async () => { try { await call("a_error_clear", { p_fp: b.dataset.clr }); healthBox(el); } catch (e) { toast(e.message, true); } }));
+  }
   T.view("security", {
-    title: "الأمان", sub: () => "من حاول، وحظر الحساب والإيميل",
+    title: "الأمان", sub: () => "صحة المنصة، ومن حاول، وحظر الحساب والإيميل",
     async render(el) {
       el.innerHTML = T.empty("shield", "جارٍ التحميل…");
       let r; try { r = await call("a_security"); } catch (e) { return fail(el, e); }
       const who = r.who || [], bans = r.bans || [];
       el.innerHTML = `<div class="kpi-row" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${kp(nf(who.filter((x) => x.uid).length), "حسابًا حاول (٣٠ يومًا)")}${kp(nf(who.reduce((a, x) => a + x.n, 0)), "محاولة")}${kp(nf(bans.length), "إيميلًا محظورًا")}</div>
+        <div class="card pad" style="margin-top:14px" id="hlBox"><p class="tiny">جارٍ فحص صحة المنصة…</p></div>
+        <div class="card pad" style="margin-top:14px" id="alertErr"></div>
         <div class="card pad" style="margin-top:14px"><div class="row sp wrap" style="gap:10px"><div><h3 style="font-size:16px">${ic("shield", "sm")} الحظر التلقائي</h3>
             <p class="tiny" style="margin-top:4px">إذا حاول حساب ٣ مرات خلال ١٠ دقائق <b>وأنت لست فاتحًا المنصة</b>، يُقفل حسابه ويُحظر إيميله فورًا. وأنت فاتحها، القرار لك من هنا. حسابك أنت لا يُحظر أبدًا.</p></div>
           <label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" id="aB" ${r.auto_ban ? "checked" : ""} style="width:22px;height:22px"><b>${r.auto_ban ? "مفعّل" : "متوقف"}</b></label></div></div>
@@ -243,6 +263,7 @@
           ${(r.recent || []).length ? `<div class="tw"><table class="t"><thead><tr><th>متى</th><th>الحدث</th><th>مين</th></tr></thead><tbody>${r.recent.map((e) => `<tr><td class="tiny">${esc(U.ago(e.at))}</td><td>${esc(SEC[e.kind] || e.kind)}<div class="tiny">${esc(e.detail || "")}</div></td><td>${esc(e.who || "زائر")}<div class="tiny" dir="ltr" style="text-align:right">${esc(e.email || "")}</div></td></tr>`).join("")}</tbody></table></div>` : '<p class="tiny">لا أحداث.</p>'}</div>`;
       el.querySelector("#aB").onchange = async (e) => { try { await call("a_set_autoban", { p_on: e.target.checked }); toast(e.target.checked ? "الحظر التلقائي مفعّل" : "الحظر التلقائي متوقف"); T.route(); } catch (x) { toast(x.message, true); } };
       alertToggle(el, "bans", "إيميل عند أي محاولة اختراق (وعند الحظر التلقائي)");
+      healthBox(el); alertToggle(el, "errors", "إيميل عند أي عطل متكرر أو توقف الموقع", "#alertErr");
       el.querySelectorAll("[data-ban]").forEach((b) => (b.onclick = async () => { if (await banEmail(b.dataset.ban, b.dataset.name)) T.route(); }));
       el.querySelectorAll("[data-unban]").forEach((b) => (b.onclick = async () => { if (await unbanEmail(b.dataset.unban)) T.route(); }));
       el.querySelector("#bAdd").onclick = async () => { const em = el.querySelector("#bEm").value.trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return toast("اكتب إيميلًا صحيحًا", true); if (await banEmail(em)) T.route(); };
