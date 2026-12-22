@@ -691,7 +691,7 @@
   window.addEventListener("hashchange", route);
   $("lnHome").onclick = (e) => { e.preventDefault(); location.hash = ""; route(); };
   $("lnWho").onclick = () => $("lnG").click();
-  $("lnG").onclick = () => { const b = U.openSheet(`<h3>${ic("layers", "sm")} ${GRADES.length < 2 ? "صفّك" : "اختر الصف"}</h3>${GRADES.length < 2 ? `<p class="tiny">${GN(G)}</p>` : gradeChips()}<a class="btn outline block" style="margin-top:12px" href="survey.html?edit=1">${isT() ? "تعديل صفوفي وموادي" : "تغيير صفّي"}</a>`); b.querySelectorAll("[data-grade]").forEach((x) => (x.onclick = () => { U.closeSheet(); setGrade(x.dataset.grade); route(); })); };
+  $("lnG").onclick = () => { const b = U.openSheet(`<h3>${ic("layers", "sm")} ${GRADES.length < 2 ? "صفّك" : "اختر الصف"}</h3>${GRADES.length < 2 ? `<p class="tiny">${GN(G)}</p>` : gradeChips()}<p class="tiny" style="margin-top:12px">${isT() ? "صفوفك وموادك ثابتة" : "صفّك ثابت"} حسب ما اخترته عند إنشاء الحساب. إذا اخترت بالخطأ تواصل معنا على <b dir="ltr">${esc(C.CONTACT_PHONE || "")}</b>.</p>`); b.querySelectorAll("[data-grade]").forEach((x) => (x.onclick = () => { U.closeSheet(); setGrade(x.dataset.grade); route(); })); };
   if (ME && ls.get("nitajati_pub_open", "") !== today()) { ls.set("nitajati_pub_open", today()); ping("open"); }
   else if (!ME) ping("open");
   // في كل فتح نحدّث البيانات من الحساب (لو تغيّر الحساب على نفس الجهاز)، ثم نعرض الواجهة المناسبة

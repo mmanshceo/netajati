@@ -1,9 +1,8 @@
-// أسئلة البداية: إلزامية مرة واحدة بعد إنشاء الحساب، ويمكن تعديلها لاحقًا (survey.html?edit=1)
+// أسئلة البداية: إلزامية مرة واحدة بعد إنشاء الحساب، ولا تتغيّر بعد الحفظ
 // كل فحص هنا للراحة فقط — الفحص الحقيقي في الخادم (submit_survey)
 (function () {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const EDIT = /[?&]edit=1/.test(location.search);
   const TYPES = ["حكومية", "خاصة", "الأونروا", "الثقافة العسكرية"];
   const GR = [["7", "السابع"], ["8", "الثامن"], ["9", "التاسع"], ["10", "العاشر"], ["11", "الحادي عشر"], ["12", "الثاني عشر"]];
   const SUBJECTS = ["التربية الإسلامية", "اللغة العربية", "اللغة الإنجليزية", "الرياضيات", "العلوم", "الفيزياء", "الكيمياء", "العلوم الحياتية", "علوم الأرض والبيئة",
@@ -66,7 +65,7 @@
     $("mBars").innerHTML = STEPS.map((_, k) => `<span class="${k < i ? "done" : k === i ? "on" : ""}"></span>`).join("");
     $("mLabel").textContent = STEPS[i][1];
     $("back").classList.toggle("hide", i === 0);
-    $("next").textContent = i === n - 1 ? (EDIT ? "حفظ التعديلات" : "ابدأ") : "التالي";
+    $("next").textContent = i === n - 1 ? "ابدأ" : "التالي";
   }
   function go(i, dir) {
     S.step = i; msg(""); frame(); render();
@@ -133,8 +132,8 @@
     return chars.map((c, i) => (on[i] ? `<mark>${esc(c)}</mark>` : esc(c))).join("");
   }
 
-  // تنبيه عند التعديل: الاشتراك مربوط بالصف الذي دُفع له ولا ينتقل لصف آخر (الفحص في الخادم)
-  const subNote = () => EDIT ? `<div class="note">${ic.info}اشتراكك مربوط بالصف الذي دفعت له. إذا غيّرت الصف يحتاج الصف الجديد اشتراكًا جديدًا، ويبقى اشتراك صفك القديم كما هو حتى نهاية الفصل.</div>` : "";
+  // الاستبانة مرة واحدة: الخادم لا يقبل تغييرها بعد الحفظ
+  const subNote = () => `<div class="note">${ic.info}ستظهر لك ${S.role === "teacher" ? "صفوفك المختارة" : "مواد صفك"} فقط. تأكّد من اختيارك، لأنه لا يتغيّر بعد الحفظ.</div>`;
 
   // ---------- الخطوات ----------
   const R = {
@@ -167,7 +166,7 @@
           ${left ? `<div class="field">${ic.search}<input id="sub" placeholder="ابحث عن مادة: رياضيات، علوم، عربي…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="subL"></div><ul class="list hide" id="subL" role="listbox"></ul>`
             : `<p class="lead" style="margin:0">وصلت للحد. احذف مادة لتختار غيرها.</p>`}
         </div>` + gradesGroup("الصفوف التي تدرّسها", S.grades.length ? "اخترت " + S.grades.length : "اختر صفًا واحدًا أو أكثر", false) +
-        (EDIT ? subNote() : `<div class="note">${ic.info}ستظهر لك صفوفك المختارة فقط. تقدر تعدّلها لاحقًا.</div>`);
+        subNote();
     },
     heard() {
       const L = [["google", "بحث Google"], ["instagram", "إنستغرام"], ["facebook", "فيسبوك"], ["tiktok", "تيك توك"], ["friend", S.role === "teacher" ? "زميل" : "صديق"]]
@@ -285,16 +284,10 @@
   (async function start() {
     let a = null; try { a = await NA.account(); } catch (e) {}
     if (!a || !a.role) return location.replace("index.html");
-    if ((a.survey_done || a.owner) && !EDIT) return location.replace(NA.home(a));
+    if (a.survey_done || a.owner) return location.replace(NA.home(a));
     S.role = a.role === "teacher" ? "teacher" : a.role === "parent" ? "parent" : "student";
     STEPS = STEP_DEFS[S.role];
     S.name = a.role === "teacher" ? String(a.name || "") : "";
-    if (EDIT && a.survey_done) {
-      const m = await NA.rpc("my_survey").catch(() => null);
-      if (m && m.done) Object.assign(S, { name: m.real_name || S.name, type: m.school_type, dir: m.directorate, sid: m.school_id, sname: m.school_name || "",
-        other: !m.school_id, sother: m.school_other || "", subs: m.subjects || [], grades: (m.grades || []).map(String), heard: m.heard, heardOther: m.heard_other || "" });
-      const c = $("cancel"); c.href = NA.home(a); c.classList.remove("hide"); $("out").classList.add("hide");
-    }
     try { const r = await fetch("assets/data/schools.json?v=1"); DATA = await r.json(); }
     catch (e) { $("busy").textContent = "تعذّر تحميل قائمة المدارس — تحقّق من الإنترنت وأعد تحميل الصفحة."; return; }
     $("busy").classList.add("hide");
