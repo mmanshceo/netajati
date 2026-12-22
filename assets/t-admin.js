@@ -50,6 +50,30 @@
 
   // ===================== العملاء =====================
   const CF = { q: "", role: "all", sub: "all" };
+  // تغيير صفوف أي حساب، ومواد المعلّم: لصاحب المنصة فقط (المستخدم لا يقدر يغيّرها بنفسه)
+  async function gradesSheet(x) {
+    const G6 = [["7", "السابع"], ["8", "الثامن"], ["9", "التاسع"], ["10", "العاشر"], ["11", "الحادي عشر"], ["12", "الثاني عشر"]], NM = Object.fromEntries(G6);
+    const te = x.role === "teacher", one = x.role === "student", by = (a, b) => a - b;
+    let gr = (x.grades || []).map(String), sb = (x.subjects || []).slice(), all = [];
+    if (te) { try { const c = (await call("a_settings_get")).cfg; all = [...new Set([].concat(sb, ...Object.values(c.subjects || {})))]; } catch (e) { return toast(e.message, true); } }
+    const b = U.openSheet(`<h3>${ic("layers", "sm")} ${te ? "صفوف ومواد" : one ? "صف" : "صفوف"} ${esc(x.name)}</h3>
+      <p class="tiny" style="margin:4px 0 8px">${one ? "الطالب له صف واحد." : "اختر صفًّا أو أكثر."}</p>
+      <div class="row wrap" style="gap:6px" id="gsG">${G6.map(([g, n]) => `<button type="button" class="btn sm" data-sgg="${g}">${n}</button>`).join("")}</div>
+      ${te ? `<p class="tiny" style="margin:14px 0 8px">المواد (مادة أو مادتان):</p><div class="row wrap" style="gap:6px" id="gsS">${all.map((m, i) => `<button type="button" class="btn sm" data-sgs="${i}">${esc(m)}</button>`).join("")}</div>` : ""}
+      <div class="tiny" id="gsN" style="margin-top:12px;line-height:1.9"></div>
+      <div class="row" style="margin-top:14px"><button class="btn primary grow" id="gsOk">حفظ</button><button class="btn ghost" id="gsNo">إلغاء</button></div>`);
+    const set = (k, on) => { k.className = "btn sm " + (on ? "primary" : "outline"); k.setAttribute("aria-pressed", on); };
+    const paint = () => { b.querySelectorAll("[data-sgg]").forEach((k) => set(k, gr.includes(k.dataset.sgg))); b.querySelectorAll("[data-sgs]").forEach((k) => set(k, sb.includes(all[+k.dataset.sgs])));
+      const paid = (x.sub_grades || []).map(String), miss = paid.length ? gr.filter((g) => !paid.includes(g)) : [];
+      b.querySelector("#gsN").innerHTML = miss.length ? `<span class="pill warn">انتبه</span> اشتراكه على: ${paid.sort(by).map((g) => NM[g] || g).join("، ")}. لا ينتقل إلى ${miss.sort(by).map((g) => NM[g]).join("، ")}، ويحتاج اشتراكًا جديدًا للصف الجديد.` : "";
+      b.querySelector("#gsOk").disabled = !gr.length || (te && !sb.length); };
+    paint();
+    b.querySelectorAll("[data-sgg]").forEach((k) => (k.onclick = () => { const g = k.dataset.sgg; gr = one ? [g] : gr.includes(g) ? gr.filter((y) => y !== g) : gr.concat(g); paint(); }));
+    b.querySelectorAll("[data-sgs]").forEach((k) => (k.onclick = () => { const m = all[+k.dataset.sgs]; if (sb.includes(m)) sb = sb.filter((y) => y !== m); else if (sb.length >= 2) return toast("مادتان على الأكثر — ألغِ واحدة أولًا", true); else sb = sb.concat(m); paint(); }));
+    b.querySelector("#gsNo").onclick = U.closeSheet;
+    b.querySelector("#gsOk").onclick = async (e) => { e.target.disabled = true;
+      try { await call("a_set_survey", { p_id: x.id, p_grades: gr, p_subjects: te ? sb : null }); U.closeSheet(); toast("حُفظ التغيير لـ" + x.name); T.route(); } catch (er) { toast(er.message, true); paint(); } };
+  }
   T.view("customers", {
     title: "العملاء", sub: () => "كل الحسابات: الاسم، آخر زيارة، تاريخ إنشاء الحساب، والاشتراك",
     async render(el) {
@@ -76,13 +100,14 @@
         (!CF.q || norm([x.name, x.email, x.school, x.directorate].join(" ")).includes(norm(CF.q))));
       const draw = () => { const f = filt();
         el.querySelector("#cB").innerHTML = f.length ? f.slice(0, 500).map((x) => `<tr><td><b>${esc(x.name)}</b>${x.is_owner ? ' <span class="pill gold">أنت</span>' : ""}<div class="tiny" dir="ltr" style="text-align:right">${esc(x.email || "")}</div></td>
-          <td>${rolePill(x.role)}${x.grades ? `<div class="tiny">${esc(x.grades.slice().sort((a, b) => a - b).join("، "))}</div>` : ""}</td>
+          <td>${rolePill(x.role)}${x.grades ? `<div class="tiny">${esc(x.grades.slice().sort((a, b) => a - b).join("، "))}</div>` : ""}${x.role === "teacher" && (x.subjects || []).length ? `<div class="tiny">${esc(x.subjects.join("، "))}</div>` : ""}</td>
           <td class="tiny">${esc(x.school || "—")}${x.directorate ? `<div>${esc(x.directorate)}</div>` : ""}</td>
           <td class="tiny">${day(x.created_at)}</td><td class="tiny">${x.last_seen ? esc(U.ago(x.last_seen)) : "لم يدخل"}</td>
           <td>${x.subscribed ? (x.gift ? '<span class="pill gold">اشتراك هدية</span>' : '<span class="pill open">مشترك</span>') : '<span class="pill">غير مشترك</span>'}${x.banned ? ' <span class="pill" style="background:#b42318;color:#fff">محظور</span>' : ""}</td>
-          <td>${x.is_owner ? "" : `<div class="row wrap" style="gap:4px">${x.banned ? `<button class="btn ghost sm" data-cunban="${esc(x.email || "")}">فك الحظر</button>` : `<button class="btn ghost sm" data-cban="${esc(x.email || "")}" data-name="${esc(x.name)}">حظر</button>`}<button class="btn ghost sm" data-del="${esc(x.id)}" style="color:var(--bad,#b42318)">${ic("x", "sm")}حذف</button></div>`}</td></tr>`).join("")
+          <td>${x.is_owner ? "" : `<div class="row wrap" style="gap:4px">${x.grades ? `<button class="btn outline sm" data-cgr="${esc(x.id)}">${x.role === "teacher" ? "الصفوف والمواد" : "تغيير الصف"}</button>` : ""}${x.banned ? `<button class="btn ghost sm" data-cunban="${esc(x.email || "")}">فك الحظر</button>` : `<button class="btn ghost sm" data-cban="${esc(x.email || "")}" data-name="${esc(x.name)}">حظر</button>`}<button class="btn ghost sm" data-del="${esc(x.id)}" style="color:var(--bad,#b42318)">${ic("x", "sm")}حذف</button></div>`}</td></tr>`).join("")
           : `<tr><td colspan="7" class="tiny" style="text-align:center;padding:18px">لا نتائج.</td></tr>`;
         el.querySelector("#cN").textContent = f.length + " من " + rows.length;
+        el.querySelectorAll("[data-cgr]").forEach((b) => (b.onclick = () => { const x = rows.find((y) => y.id === b.dataset.cgr); if (x) gradesSheet(x); }));
         el.querySelectorAll("[data-cban]").forEach((b) => (b.onclick = async () => { if (await T.banEmail(b.dataset.cban, b.dataset.name)) T.route(); }));
         el.querySelectorAll("[data-cunban]").forEach((b) => (b.onclick = async () => { if (await T.unbanEmail(b.dataset.cunban)) T.route(); }));
         el.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
