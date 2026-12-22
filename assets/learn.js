@@ -691,7 +691,9 @@
   window.addEventListener("hashchange", route);
   $("lnHome").onclick = (e) => { e.preventDefault(); location.hash = ""; route(); };
   $("lnWho").onclick = () => $("lnG").click();
-  $("lnG").onclick = () => { const b = U.openSheet(`<h3>${ic("layers", "sm")} ${GRADES.length < 2 ? "صفّك" : "اختر الصف"}</h3>${GRADES.length < 2 ? `<p class="tiny">${GN(G)}</p>` : gradeChips()}<p class="tiny" style="margin-top:12px">${isT() ? "صفوفك وموادك ثابتة" : "صفّك ثابت"} حسب ما اخترته عند إنشاء الحساب. إذا اخترت بالخطأ تواصل معنا على <b dir="ltr">${esc(C.CONTACT_PHONE || "")}</b>.</p>`); b.querySelectorAll("[data-grade]").forEach((x) => (x.onclick = () => { U.closeSheet(); setGrade(x.dataset.grade); route(); })); };
+  // رابط محادثة واتساب مع رقم التواصل، برسالة جاهزة فيها الاسم والصف
+  const waLink = (t) => { const ph = String(C.CONTACT_PHONE || "").replace(/\D/g, ""); return "https://wa.me/" + (ph.startsWith("0") ? "962" + ph.slice(1) : ph) + "?text=" + encodeURIComponent("مرحبًا، " + t + "\nالاسم: " + ((ME && ME.name) || "") + "\n" + (isT() ? "صفوفي الآن: " : "صفّي الآن: ") + GRADES.map((g) => g[1]).join("، ")); };
+  $("lnG").onclick = () => { const b = U.openSheet(`<h3>${ic("layers", "sm")} ${GRADES.length < 2 ? "صفّك" : "اختر الصف"}</h3>${GRADES.length < 2 ? `<p class="tiny">${GN(G)}</p>` : gradeChips()}<p class="tiny" style="margin-top:12px">${isT() ? "صفوفك وموادك ثابتة" : "صفّك ثابت"} حسب ما اخترته عند إنشاء الحساب. إذا اخترت بالخطأ راسلنا على واتساب ونصحّحه لك.</p><a class="btn outline block" style="margin-top:10px" target="_blank" rel="noopener" href="${waLink(isT() ? "أريد تغيير صفوفي أو موادي على نتاجاتي." : "أريد تغيير صفّي على نتاجاتي.")}">${ic("chat", "sm")}راسلنا على واتساب</a>`); b.querySelectorAll("[data-grade]").forEach((x) => (x.onclick = () => { U.closeSheet(); setGrade(x.dataset.grade); route(); })); };
   if (ME && ls.get("nitajati_pub_open", "") !== today()) { ls.set("nitajati_pub_open", today()); ping("open"); }
   else if (!ME) ping("open");
   // في كل فتح نحدّث البيانات من الحساب (لو تغيّر الحساب على نفس الجهاز)، ثم نعرض الواجهة المناسبة
