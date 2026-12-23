@@ -146,3 +146,6 @@
 
 /* الجوال: شريط الأعلى لا يتجاوز عرض الشاشة */
 @media (max-width:640px){.appbar .container{gap:8px}.appbar .who{display:none}.appbar .btn{padding-inline:10px;white-space:nowrap}.appbar .brand{flex-shrink:0}.appbar #lnG{min-width:0;overflow:hidden;text-overflow:ellipsis}}
+
+/* بيانات المعلّم الثابتة وقائمة الشعب في السجلات */
+.rw{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface-2)}.rw-l{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;font-size:14px}.rw-l+.rw-l{border-top:1px solid var(--line)}.rw-l span{color:var(--ink-3);flex:none}.rw-l b{text-align:left;overflow-wrap:anywhere}

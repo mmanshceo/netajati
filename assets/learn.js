@@ -626,45 +626,88 @@
     if ($("spB")) $("spB").onclick = () => buy([G], ["book"], () => studentPlans());
   }
 
+  // رابط محادثة واتساب مع رقم التواصل، برسالة جاهزة فيها الاسم والصف
+  const waLink = (t) => { const ph = String(C.CONTACT_PHONE || "").replace(/\D/g, ""); return "https://wa.me/" + (ph.startsWith("0") ? "962" + ph.slice(1) : ph) + "?text=" + encodeURIComponent("مرحبًا، " + t + "\nالاسم: " + ((ME && ME.name) || "") + "\n" + (isT() ? "صفوفي الآن: " : "صفّي الآن: ") + GRADES.map((g) => g[1]).join("، ")); };
+
   // ===================== السجلات الرسمية بأسماء طلابك =====================
+  const stN = (n) => (n === 1 ? "طالب واحد" : n === 2 ? "طالبان" : n + (n >= 3 && n <= 10 ? " طلاب" : " طالبًا"));
+  // المعلّم ومدرسته ومديريته وصفّه من حسابه إجباريًّا (الخادم يفرضها في records_build)، والطلاب محفوظون لكل صف وشعبة (roster.js)
+  let MYS = null;
   async function recordsPage() {
-    await loadIdx(); await LR.loadOrders(VID, true); const idx = cur().idx;
+    const RO = window.Roster; await loadIdx(); await LR.loadOrders(VID, true); await RO.init();
+    if (!MYS) { try { MYS = await rpcFetch("my_survey", {}); } catch (e) {} }
+    const me = MYS || {}, g0 = G, mine = GRADES.map((x) => x[0]);
     const F = ls.get("nitajati_pub_rec", {}), mNow = new Date(), ym = F.month || (mNow.getFullYear() + "-" + String(mNow.getMonth() + 1).padStart(2, "0"));
-    const sel = F.sel || ["sum"];
+    if ((F.names || []).length) { if (!RO.grade(G).list.length) RO.setNames(G, RO.cleanSec(F.section) || "أ", F.names); ["names", "section", "teacher", "school", "directorate"].forEach((k) => delete F[k]); ls.set("nitajati_pub_rec", F); }   // نقل القائمة القديمة مرة واحدة
+    if (!RO.grade(G).list.length) RO.setNames(G, "أ", []);
+    const sel = F.sel || ["sum"], line = (t, v) => `<div class="rw-l"><span>${t}</span><b>${esc(v || "—")}</b></div>`;
     let h = crumb("السجلات الرسمية بأسماء طلابك", GN(G) + " — بنتاجات الكتاب حرفيًّا، فارغة للتعبئة اليدوية، بترويسة مدرستك") + gradeChips() +
       `<div class="rec-promo">${ic("award", "lg")}<div><b>سجلاتك الثمانية لـ${GN(G)} بـ${jt(PR.recAll)} طوال الفصل — ولكل شعبك</b><span>سجل واحد ${jt(PR.rec1)}، أو كل شيء لكل الصفوف بـ${jt(PR.capAll)}. عاين مجانًا بأسماء طلابك، وادفع عند الطباعة فقط عبر CliQ.</span></div></div>
       <div class="bd" style="margin-top:14px"><aside class="card pad bd-side">
-        <div class="lbl">بيانات الترويسة</div>
-        <label class="field"><span>المديرية</span><input class="input" id="rD" value="${esc(F.directorate || "")}" placeholder="مثال: لواء وادي السير"></label>
-        <label class="field"><span>المدرسة</span><input class="input" id="rS" value="${esc(F.school || (ME && ME.school) || "")}"></label>
-        <label class="field"><span>المعلّم/ة</span><input class="input" id="rT" value="${esc(F.teacher || (ME && ME.name) || "")}"></label>
-        <div class="fields two"><label class="field"><span>الصف</span><input class="input" id="rG" value="${esc(GN(G).replace("الصف ", ""))}"></label><label class="field"><span>الشعبة</span><input class="input" id="rC" value="${esc(F.section || "")}" placeholder="أ"></label></div>
+        <div class="lbl">${ic("lock", "sm")} السجل باسمك</div>
+        <div class="rw">${line("المعلّم/ة", me.real_name || (ME && ME.name))}${line("المدرسة", me.school_name || me.school_other)}${line("المديرية", me.directorate)}${line("الصف", GN(G).replace("الصف ", ""))}</div>
+        <p class="tiny" style="margin:6px 0 12px">من بيانات حسابك، وتظهر على كل سجل. فيها خطأ؟ <a target="_blank" rel="noopener" href="${waLink("أريد تصحيح بياناتي التي تظهر على السجلات.")}">راسلنا على واتساب</a></p>
+        <div class="lbl">${ic("users", "sm")} طلاب ${GN(G)}</div>
+        <div class="row wrap" style="gap:6px" id="rSec"></div>
+        <textarea class="input" id="rN" rows="9" style="margin-top:8px" placeholder="اكتب الأسماء أو الصقها من Excel — اسم في كل سطر"></textarea>
+        <div class="row sp wrap" style="gap:6px;margin-top:4px"><span class="tiny" id="rNc"></span><button class="btn ghost sm" id="rEd">تعديل الشعبة</button></div>
+        <div class="row wrap" style="gap:6px;margin-top:8px"><button class="btn outline sm" id="rTp">${ic("file", "sm")}<span id="rTpT"></span></button><button class="btn outline sm" id="rIm">${ic("layers", "sm")}استيراد من Excel</button><input type="file" id="rF" accept=".xlsx,.csv,.xls" class="hide"></div>
+        <p class="tiny" style="margin:8px 0 12px">أسماء طلابك تُحفظ على هذا الجهاز فقط ولا تُرسل إلينا. لنقلها إلى جهاز آخر، نزّلها هنا واستوردها هناك.</p>
         <label class="field"><span>الفصل والعام</span><input class="input" id="rY" value="${esc(F.term || "الفصل الأول 2026/2027")}"></label>
         <label class="field"><span>شهر كشف الحضور</span><input class="input" type="month" id="rM" value="${ym}"></label>
-        <div class="lbl" style="margin-top:12px">أسماء الطلبة</div>
-        <textarea class="input" id="rN" rows="9" placeholder="الصق عمود الأسماء من Excel — اسم في كل سطر">${esc((F.names || []).join("\n"))}</textarea>
-        <div class="tiny" id="rNc"></div>
       </aside><section class="bd-main"><div class="bd-bar"><b id="rSum"></b><span class="grow"></span><button class="btn outline" id="rPrev">${ic("eye", "sm")}معاينة مجانية</button><button class="btn primary" id="rPrint">${ic("printer", "sm")}اطبع</button></div>
         <div class="rec-list">${LR.REC.map(([k, t, d, o]) => `<label class="rec-c ${sel.includes(k) ? "on" : ""}"><input type="checkbox" class="rK" value="${k}" ${sel.includes(k) ? "checked" : ""}>
           <span class="rec-i">${ic(k === "attendance" ? "cal" : k === "daily" ? "bolt" : k === "verbal" ? "award" : "list")}</span><span class="grow"><b>${t}</b><span class="tiny">${d} · ${o === "l" ? "A4 أفقي" : "A4 عمودي"}</span></span><span class="rec-st"></span></label>`).join("")}</div></section></div>`;
     $("ln").innerHTML = h; wire();
-    const ctx = () => ({ directorate: $("rD").value.trim(), school: $("rS").value.trim(), teacher: $("rT").value.trim(), grade: $("rG").value.trim(), section: $("rC").value.trim(), term: $("rY").value.trim(), month: $("rM").value || ym, names: LR.parseNames($("rN").value) });
+    const names = () => LR.parseNames($("rN").value).map(RO.cleanName).filter((x) => x.length >= 3);
+    const ctx = () => ({ section: RO.grade(g0).cur, term: $("rY").value.trim(), month: $("rM").value || ym, names: names() });
     const chosen = () => [...document.querySelectorAll(".rK:checked")].map((c) => c.value);
     const unlocked = (k) => has(G, "rec:" + k);   // للعرض فقط — الخادم هو من يقرر عند الطباعة
+    const count = (saved) => { const n = names().length; $("rNc").textContent = n ? stN(n) + (saved === false ? " — تعذّر الحفظ على هذا الجهاز" : " · محفوظ ✓") : "لم تُدخل أسماء بعد"; };
+    const drawSec = () => { const x = RO.grade(g0);
+      $("rSec").innerHTML = x.list.map((s) => `<button type="button" class="btn sm ${s === x.cur ? "primary" : "outline"}" data-sec="${esc(s)}" aria-pressed="${s === x.cur}">شعبة ${esc(s)} <span class="num">(${x.sec[s].length})</span></button>`).join("") + `<button type="button" class="btn ghost sm" id="rAdd">＋ شعبة</button>`;
+      document.querySelectorAll("#rSec [data-sec]").forEach((b) => (b.onclick = () => { RO.select(g0, b.dataset.sec); draw(); })); $("rAdd").onclick = () => secSheet(null);
+      $("rTpT").textContent = mine.some((g) => { const y = RO.grade(g); return y.list.some((s) => y.sec[s].length); }) ? "نزّل طلابي Excel" : "نزّل القالب"; };
+    const draw = () => { const x = RO.grade(g0); $("rN").value = (x.sec[x.cur] || []).join("\n"); drawSec(); count(); };
+    // إضافة شعبة أو تغيير اسمها أو حذفها
+    function secSheet(old) {
+      const x = RO.grade(g0); if (!old && x.list.length >= RO.MAXSEC) return toast("وصلت للحد الأعلى من الشعب", true);
+      const b = U.openSheet(`<h3>${ic("users", "sm")} ${old ? "تعديل شعبة " + esc(old) : "شعبة جديدة"} — ${GN(g0)}</h3><label class="field" style="margin:10px 0 14px"><span>اسم الشعبة</span><input class="input" id="scN" maxlength="12" value="${esc(old || "")}" placeholder="مثال: ب"></label>
+        <div class="row wrap"><button class="btn primary grow" id="scOk">${old ? "حفظ" : "إضافة"}</button>${old ? `<button class="btn danger" id="scDel">حذف الشعبة</button>` : ""}<button class="btn ghost" id="scNo">إلغاء</button></div>`);
+      const inp = b.querySelector("#scN"); inp.focus();
+      const ok = () => { const v = RO.cleanSec(inp.value); if (!v) return toast("اكتب اسم الشعبة", true); if (v !== old && x.list.includes(v)) return toast("هذه الشعبة موجودة", true); if (old) RO.rename(g0, old, v); else RO.setNames(g0, v, []); U.closeSheet(); draw(); };
+      b.querySelector("#scOk").onclick = ok; inp.onkeydown = (e) => { if (e.key === "Enter") ok(); }; b.querySelector("#scNo").onclick = U.closeSheet;
+      if (old) b.querySelector("#scDel").onclick = async () => { const n = x.sec[old].length; if (n && !(await U.confirmSheet("حذف شعبة " + old + "؟", `ستُحذف الأسماء من هذا الجهاز (${stN(n)}).`, "احذف", true))) return; RO.remove(g0, old); if (!RO.grade(g0).list.length) RO.setNames(g0, "أ", []); U.closeSheet(); draw(); };
+    }
+    // استيراد: يعرض ما وجده لكل صف وشعبة قبل الحفظ
+    async function importFile(file) {
+      let r; try { r = await RO.readFile(file, { g: g0, s: RO.grade(g0).cur }); } catch (e) { return toast(e.message, true); }
+      const { groups, skip } = RO.group(r.items, mine), sk = Object.keys(skip), has0 = groups.some((x) => ((RO.grade(x.g).sec[x.s]) || []).length);
+      if (!groups.length) return toast("الأسماء في الملف لصفوف ليست من صفوفك: " + sk.map((g) => RO.GN[g]).join("، "), true);
+      const b = U.openSheet(`<h3>${ic("users", "sm")} وجدنا ${stN(groups.reduce((a, x) => a + x.names.length, 0))}</h3>
+        <div class="rw" style="margin:10px 0">${groups.map((x) => { const o = ((RO.grade(x.g).sec[x.s]) || []).length; return `<div class="rw-l"><span>${GN(x.g)} — شعبة ${esc(x.s)}</span><b>${stN(x.names.length)}${o ? ` <small class="tiny">(عندك الآن ${o})</small>` : ""}</b></div>`; }).join("")}</div>
+        ${sk.length ? `<p class="tiny">لن نستورد ${sk.map((g) => skip[g] + " من " + RO.GN[g]).join("، ")}: ليست من صفوف حسابك.</p>` : ""}${r.bad ? `<p class="tiny">تركنا أسطرًا لم نعرف صفّها: ${r.bad}.</p>` : ""}
+        <div class="row wrap" style="margin-top:12px"><button class="btn primary grow" id="imA">${has0 ? "أضف الجدد للموجودين" : "احفظ الطلاب"}</button>${has0 ? `<button class="btn outline" id="imR">استبدل القوائم</button>` : ""}<button class="btn ghost" id="imN">إلغاء</button></div>`);
+      const go = (rep) => { const a = RO.apply(groups, rep); U.closeSheet(); if (!groups.some((x) => x.g === g0)) { toast("حُفظ الطلاب عند " + [...new Set(groups.map((x) => GN(x.g)))].join("، ")); } else toast(!a.ok ? "تعذّر الحفظ على هذا الجهاز" : a.cut ? "حُفظ الطلاب. الزائد عن 80 للشعبة لم يُحفظ (" + a.cut + ")" : "حُفظ الطلاب", !a.ok); 
+        const e = RO.grade(g0); if (!e.sec[e.cur].length) { const f = e.list.find((s) => e.sec[s].length); if (f) RO.select(g0, f); } draw(); };
+      b.querySelector("#imA").onclick = () => go(false); if (has0) b.querySelector("#imR").onclick = () => go(true); b.querySelector("#imN").onclick = U.closeSheet;
+    }
     const refresh = () => {
-      const c = ctx(), ks = chosen(); ls.set("nitajati_pub_rec", { directorate: c.directorate, school: c.school, teacher: c.teacher, section: c.section, term: c.term, month: c.month, names: c.names, sel: ks });
-      $("rNc").textContent = c.names.length ? c.names.length + " طالبًا" : "لم تُدخل أسماء بعد";
+      const c = ctx(), ks = chosen(); ls.set("nitajati_pub_rec", { term: c.term, month: c.month, sel: ks });
       document.querySelectorAll(".rec-c").forEach((el) => { const k = el.querySelector("input").value; el.classList.toggle("on", el.querySelector("input").checked);
-        el.querySelector(".rec-st").innerHTML = unlocked(k, c.names) ? '<span class="pill open">مفعّل ✓</span>' : ""; });
-      const need = ks.filter((k) => !unlocked(k, c.names));
+        el.querySelector(".rec-st").innerHTML = unlocked(k) ? '<span class="pill open">مفعّل ✓</span>' : ""; });
+      const need = ks.filter((k) => !unlocked(k));
       $("rSum").textContent = ks.length ? (need.length ? `المختار ${ks.length} · الطباعة: ${need.length === 1 ? jt(PR.rec1) : jt(PR.recAll) + " لكل السجلات"} لـ${GN(G)}` : "كل المختار مفعّل — اطبع متى شئت") : "اختر سجلًّا واحدًا على الأقل";
     };
-    ["rD", "rS", "rT", "rG", "rC", "rY", "rM", "rN"].forEach((id) => ($(id).oninput = refresh));
-    document.querySelectorAll(".rK").forEach((c) => (c.onchange = refresh));
-    refresh();
-    const valid = () => { const c = ctx(); if (!chosen().length) { toast("اختر سجلًّا واحدًا على الأقل", true); return null; } if (!c.names.length) { toast("الصق أسماء طلابك أولًا", true); return null; } if (!c.section) { toast("اكتب الشعبة", true); return null; } return c; };
+    $("rN").oninput = () => { const ok = RO.setNames(g0, RO.grade(g0).cur, names()); count(ok); drawSec(); };
+    ["rY", "rM"].forEach((id) => ($(id).oninput = refresh)); document.querySelectorAll(".rK").forEach((c) => (c.onchange = refresh));
+    $("rEd").onclick = () => secSheet(RO.grade(g0).cur);
+    $("rTp").onclick = async () => { const b = $("rTp"); b.disabled = true; try { await RO.template(mine); toast("نُزّل الملف — عبّئه ثم اضغط «استيراد من Excel»"); } catch (e) { toast(e.message, true); } b.disabled = false; };
+    $("rIm").onclick = () => $("rF").click(); $("rF").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) await importFile(f); };
+    draw(); refresh();
+    const valid = () => { const c = ctx(); if (!chosen().length) { toast("اختر سجلًّا واحدًا على الأقل", true); return null; } if (!c.names.length) { toast("أضف أسماء طلابك أولًا", true); return null; } return c; };
     $("rPrev").onclick = () => { const c = valid(); if (!c) return; LR.printRecords(G, chosen(), c, true); };
-    $("rPrint").onclick = () => { const c = valid(); if (!c) return; const ks = chosen(), need = ks.filter((k) => !unlocked(k, c.names));
+    $("rPrint").onclick = () => { const c = valid(); if (!c) return; const ks = chosen(), need = ks.filter((k) => !unlocked(k));
       if (!need.length) { LR.printRecords(G, ks, c, false).then((ok) => ok && ping("sheet")); return; }
       buy([G], need.map((k) => "rec:" + k), () => { recordsPage(); LR.printRecords(G, ks, c, false); }); };
   }
@@ -691,8 +734,6 @@
   window.addEventListener("hashchange", route);
   $("lnHome").onclick = (e) => { e.preventDefault(); location.hash = ""; route(); };
   $("lnWho").onclick = () => $("lnG").click();
-  // رابط محادثة واتساب مع رقم التواصل، برسالة جاهزة فيها الاسم والصف
-  const waLink = (t) => { const ph = String(C.CONTACT_PHONE || "").replace(/\D/g, ""); return "https://wa.me/" + (ph.startsWith("0") ? "962" + ph.slice(1) : ph) + "?text=" + encodeURIComponent("مرحبًا، " + t + "\nالاسم: " + ((ME && ME.name) || "") + "\n" + (isT() ? "صفوفي الآن: " : "صفّي الآن: ") + GRADES.map((g) => g[1]).join("، ")); };
   $("lnG").onclick = () => { const b = U.openSheet(`<h3>${ic("layers", "sm")} ${GRADES.length < 2 ? "صفّك" : "اختر الصف"}</h3>${GRADES.length < 2 ? `<p class="tiny">${GN(G)}</p>` : gradeChips()}<p class="tiny" style="margin-top:12px">${isT() ? "صفوفك وموادك ثابتة" : "صفّك ثابت"} حسب ما اخترته عند إنشاء الحساب. إذا اخترت بالخطأ راسلنا على واتساب ونصحّحه لك.</p><a class="btn outline block" style="margin-top:10px" target="_blank" rel="noopener" href="${waLink(isT() ? "أريد تغيير صفوفي أو موادي على نتاجاتي." : "أريد تغيير صفّي على نتاجاتي.")}">${ic("chat", "sm")}راسلنا على واتساب</a>`); b.querySelectorAll("[data-grade]").forEach((x) => (x.onclick = () => { U.closeSheet(); setGrade(x.dataset.grade); route(); })); };
   if (ME && ls.get("nitajati_pub_open", "") !== today()) { ls.set("nitajati_pub_open", today()); ping("open"); }
   else if (!ME) ping("open");
