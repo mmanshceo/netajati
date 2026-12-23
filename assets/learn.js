@@ -421,7 +421,7 @@
       BD.picked = []; BD.drawn = []; BD.title = ""; history.replaceState(null, "", "#/build");
     }
     if (!BD.lessons.length) BD.lessons = [idx.lessons[0].code];
-    if (!BD.school && ME) BD.school = ME.school || "";
+    await loadMys(); if (!BD.school) BD.school = (MYS && (MYS.school_name || MYS.school_other)) || "";
     if (!BD.teacher && isT()) BD.teacher = ME.name || "";
     await Promise.all(BD.lessons.map(bank));
     const pool = BD.lessons.flatMap((c) => cur().bank[c]), avail = pool.length, pro = has(G, "ws");
@@ -444,15 +444,14 @@
         <p class="tiny" style="margin:6px 0 0">${BD.forms === "S" ? "لكل طالب أسئلة وترتيب مختلفان، والمفتاح المجمّع في آخر الملف." : BD.forms > 1 ? "النماذج مختلفة الأسئلة والترتيب، ولكل نموذج مفتاحه." : "اختر عدة نماذج للحدّ من النقل بين الطلبة."}</p></div>
       <div class="lbl" style="margin-top:16px">بيانات الورقة</div>
       <label class="field"><span>العنوان</span><input class="input" id="bT" value="${esc(BD.title)}" placeholder="${esc(defTitle)}"></label>
-      <div class="fields two"><label class="field"><span>المدرسة</span><input class="input" id="bS" value="${esc(BD.school)}"></label><label class="field"><span>المعلّم/ة (اختياري)</span><input class="input" id="bTe" value="${esc(BD.teacher)}"></label></div>
+      ${BD.kind === "test" && BD.wl.on ? idCard() : `<div class="fields two"><label class="field"><span>المدرسة</span><input class="input" id="bS" value="${esc(BD.school)}"></label><label class="field"><span>المعلّم/ة (اختياري)</span><input class="input" id="bTe" value="${esc(BD.teacher)}"></label></div>`}
       ${BD.kind === "test" ? `<label class="field"><span>المدة (دقيقة، اختياري)</span><input class="input" id="bDu" inputmode="numeric" value="${esc(BD.duration)}"></label>` : ""}
       ${BD.kind === "test" ? `<div class="wlbox"><label class="check"><input type="checkbox" id="bWL" ${BD.wl.on ? "checked" : ""}> <span><b>ترويستي الخاصة — بدون اسم المنصة</b><span class="tiny" style="display:block">للاختبار الأول والنهائي: اسمك ومدرستك والتاريخ الذي تريده${has(G, "wl") ? " · مفعّلة لك" : " · " + jt(PR.wl) + " للصف طوال الفصل"}</span></span></label>
         ${BD.wl.on ? `<div class="fields two" style="margin-top:8px"><label class="field"><span>اسم الاختبار</span><select class="input" id="wE">${["الاختبار الأول", "الاختبار النهائي", "اختبار قصير", "امتحان تجريبي"].map((x) => `<option ${x === BD.wl.exam ? "selected" : ""}>${x}</option>`).join("")}</select></label>
           <label class="field"><span>التاريخ</span><input class="input" id="wT" value="${esc(BD.wl.date || "")}" placeholder="مثال: الأحد 2026/11/2"></label></div>
-          <label class="field"><span>المديرية</span><input class="input" id="wD" value="${esc(BD.wl.directorate || "")}" placeholder="لواء وادي السير"></label>
-          <div class="fields two"><label class="field"><span>الصف</span><input class="input" id="wG" value="${esc(BD.wl.grade || GN(G).replace("الصف ", ""))}"></label><label class="field"><span>الشعبة</span><input class="input" id="wS" value="${esc(BD.wl.section || "")}"></label></div>
+          <label class="field"><span>الشعبة</span><input class="input" id="wS" value="${esc(BD.wl.section || "")}" placeholder="أ"></label>
           <div class="fields two"><label class="field"><span>العلامة الكلية</span><input class="input" id="wM" inputmode="numeric" value="${esc(BD.wl.marks || "")}" placeholder="عدد الأسئلة"></label><label class="field"><span>الفصل</span><input class="input" id="wF" value="${esc(BD.wl.term || "الأول 2026/2027")}"></label></div>
-          <p class="tiny">المدرسة واسم المعلّم من الخانات أعلاه، والمدة من خانة المدة.</p>` : ""}</div>` : ""}
+          <p class="tiny">الاسم والمدرسة والمديرية والصف من حسابك (في «بيانات الورقة»)، والمدة من خانة المدة.</p>` : ""}</div>` : ""}
       <label class="check" style="margin-top:8px"><input type="checkbox" id="bO" ${BD.showOutcome ? "checked" : ""}> إظهار رمز النتاج بجانب كل سؤال في ورقة الطالب</label>
       <label class="check"><input type="checkbox" id="bE" ${BD.explain ? "checked" : ""}> شرح الإجابات في صفحة المفتاح</label>
     </aside><section class="bd-main"><div class="bd-bar"><b id="bCount"></b><span class="grow"></span><button class="btn ghost sm" id="bClr">مسح</button><button class="btn primary" id="bPrint">${ic("printer", "sm")}معاينة وطباعة</button></div><div id="bList"></div></section></div>`;
@@ -465,10 +464,10 @@
     if ($("bNames")) { const cnt = () => { BD.names = $("bNames").value; const n = LR.parseNames(BD.names).length; $("bNc").textContent = n ? n + " طالبًا = " + n + " نموذجًا" : "الصق الأسماء"; }; $("bNames").oninput = cnt; cnt(); }
     document.querySelectorAll(".bL").forEach((c) => (c.onchange = () => { BD.lessons = [...document.querySelectorAll(".bL:checked")].map((x) => x.value); if (!BD.lessons.length) { c.checked = true; BD.lessons = [c.value]; toast("اختر درسًا واحدًا على الأقل"); }
       BD.drawn = BD.drawn.filter((id) => BD.lessons.includes(id.split("-")[0])); BD.picked = BD.picked.filter((id) => BD.lessons.includes(id.split("-")[0])); rerender(); }));
-    const keepWl = () => { if (!$("wE")) return; Object.assign(BD.wl, { exam: $("wE").value, date: $("wT").value.trim(), directorate: $("wD").value.trim(), grade: $("wG").value.trim(), section: $("wS").value.trim(), marks: $("wM").value.replace(/\D/g, ""), term: $("wF").value.trim() }); };
-    if ($("bWL")) $("bWL").onchange = (e) => { BD.wl.on = e.target.checked; if (BD.wl.on && isT()) { BD.teacher = BD.teacher || ME.name || ""; BD.school = BD.school || ME.school || ""; } rerender(); };
-    ["wE", "wT", "wD", "wG", "wS", "wM", "wF"].forEach((id) => { if ($(id)) $(id).onchange = keepWl; });
-    function keep() { if (!$("bT")) return; BD.title = $("bT").value.trim(); BD.school = $("bS").value.trim(); BD.teacher = $("bTe").value.trim(); BD.showOutcome = $("bO").checked; BD.explain = $("bE").checked; if ($("bDu")) BD.duration = $("bDu").value.replace(/\D/g, ""); if ($("bNames")) BD.names = $("bNames").value; keepWl(); }
+    const keepWl = () => { if (!$("wE")) return; Object.assign(BD.wl, { exam: $("wE").value, date: $("wT").value.trim(), section: $("wS").value.trim(), marks: $("wM").value.replace(/\D/g, ""), term: $("wF").value.trim() }); };
+    if ($("bWL")) $("bWL").onchange = (e) => { BD.wl.on = e.target.checked; rerender(); };
+    ["wE", "wT", "wS", "wM", "wF"].forEach((id) => { if ($(id)) $(id).onchange = keepWl; });
+    function keep() { if (!$("bT")) return; BD.title = $("bT").value.trim(); if ($("bS")) { BD.school = $("bS").value.trim(); BD.teacher = $("bTe").value.trim(); } BD.showOutcome = $("bO").checked; BD.explain = $("bE").checked; if ($("bDu")) BD.duration = $("bDu").value.replace(/\D/g, ""); if ($("bNames")) BD.names = $("bNames").value; keepWl(); }
     ["bT", "bS", "bTe", "bO", "bE", "bDu"].forEach((id) => { if ($(id)) $(id).onchange = keep; });
     if ($("bN")) $("bN").onchange = (e) => { BD.n = +e.target.value; };
     if ($("bX")) $("bX").onchange = (e) => { BD.mix = e.target.value; };
@@ -484,7 +483,7 @@
   // ورقة بنموذج واحد حتى 20 سؤالًا باسم المنصة مجانية وتُطبع مباشرة.
   // النماذج المتعددة والمتمايزة وأكثر من 20 سؤالًا والترويسة الخاصة يبنيها الخادم بعد فحص الاشتراك (paper_build)
   async function doPrint(pool, defTitle) {
-    if ($("bT")) { BD.title = $("bT").value.trim(); BD.school = $("bS").value.trim(); BD.teacher = $("bTe").value.trim(); BD.showOutcome = $("bO").checked; BD.explain = $("bE").checked; if ($("bDu")) BD.duration = $("bDu").value.replace(/\D/g, ""); if ($("bNames")) BD.names = $("bNames").value; }
+    if ($("bT")) { BD.title = $("bT").value.trim(); if ($("bS")) { BD.school = $("bS").value.trim(); BD.teacher = $("bTe").value.trim(); } BD.showOutcome = $("bO").checked; BD.explain = $("bE").checked; if ($("bDu")) BD.duration = $("bDu").value.replace(/\D/g, ""); if ($("bNames")) BD.names = $("bNames").value; }
     const ids = BD.mode === "random" ? BD.drawn : BD.picked; if (!ids.length) return toast(BD.mode === "random" ? "اضغط «اسحب الأسئلة» أولًا" : "اختر سؤالًا واحدًا على الأقل", true);
     const by = {}; pool.forEach((q) => (by[q.id] = q)); const n = ids.length, idx = cur().idx, g = G;
     const names = BD.forms === "S" && !BD.diff ? LR.parseNames(BD.names) : [];
@@ -493,10 +492,9 @@
     const base = { kind: BD.kind, title: BD.title || defTitle, subtitle: lsN.map((l) => "الدرس " + l.l + ": " + l.title).join(" · "), subject: idx.subject, grade: idx.grade,
       school: BD.school, teacher: BD.teacher, duration: BD.duration, showOutcome: BD.showOutcome, withExplain: BD.explain };
     const wlOn = BD.kind === "test" && BD.wl.on, k = BD.diff ? 3 : BD.forms === "S" ? names.length : BD.forms;
-    if (wlOn && (!BD.teacher || !BD.school)) return toast("اكتب اسم المدرسة واسمك للترويسة الخاصة", true);
     if (k === 1 && BD.forms !== "S" && n <= 20 && !wlOn) { PrintPro.printPro(Object.assign(base, { forms: [{ label: "", student: "", questions: ids.map((id) => toPrintQ(by[id])) }] })); ping("sheet"); return; }
     const spec = { codes: BD.lessons, ids, mode: BD.mode, mix: BD.mix, forms: k, students: BD.forms === "S" && !BD.diff, diff: !!BD.diff,
-      wl: wlOn ? Object.assign({}, BD.wl, { school: BD.school, teacher: BD.teacher, duration: BD.duration, marks: BD.wl.marks || String(n) }) : null };   // أسماء الطلبة لا تُرسل
+      wl: wlOn ? Object.assign({}, BD.wl, { duration: BD.duration, marks: BD.wl.marks || String(n) }) : null };   // أسماء الطلبة لا تُرسل
     const run = async () => {
       const win = window.open("", "_blank");   // تُفتح فورًا مع الضغطة حتى لا يحجبها المتصفح
       if (!win) { toast("اسمح للمتصفح بفتح نافذة جديدة للطباعة", true); return null; }
@@ -633,20 +631,23 @@
   const stN = (n) => (n === 1 ? "طالب واحد" : n === 2 ? "طالبان" : n + (n >= 3 && n <= 10 ? " طلاب" : " طالبًا"));
   // المعلّم ومدرسته ومديريته وصفّه من حسابه إجباريًّا (الخادم يفرضها في records_build)، والطلاب محفوظون لكل صف وشعبة (roster.js)
   let MYS = null;
+  async function loadMys() { if (!MYS) { try { MYS = await rpcFetch("my_survey", {}); } catch (e) {} } return MYS || {}; }
+  // بطاقة بيانات المعلّم الثابتة: تظهر في السجلات وفي الاختبار بالترويسة الخاصة
+  function idCard() { const me = MYS || {}, line = (t, v) => `<div class="rw-l"><span>${t}</span><b>${esc(v || "—")}</b></div>`;
+    return `<div class="rw">${line("المعلّم/ة", me.real_name || (ME && ME.name))}${line("المدرسة", me.school_name || me.school_other)}${line("المديرية", me.directorate)}${line("الصف", GN(G).replace("الصف ", ""))}</div>
+        <p class="tiny" style="margin:6px 0 12px">من بيانات حسابك، وتظهر على الورقة إجباريًّا. فيها خطأ؟ <a target="_blank" rel="noopener" href="${waLink("أريد تصحيح بياناتي التي تظهر على السجلات والاختبارات.")}">راسلنا على واتساب</a></p>`; }
   async function recordsPage() {
     const RO = window.Roster; await loadIdx(); await LR.loadOrders(VID, true); await RO.init();
-    if (!MYS) { try { MYS = await rpcFetch("my_survey", {}); } catch (e) {} }
-    const me = MYS || {}, g0 = G, mine = GRADES.map((x) => x[0]);
+    await loadMys(); const g0 = G, mine = GRADES.map((x) => x[0]);
     const F = ls.get("nitajati_pub_rec", {}), mNow = new Date(), ym = F.month || (mNow.getFullYear() + "-" + String(mNow.getMonth() + 1).padStart(2, "0"));
     if ((F.names || []).length) { if (!RO.grade(G).list.length) RO.setNames(G, RO.cleanSec(F.section) || "أ", F.names); ["names", "section", "teacher", "school", "directorate"].forEach((k) => delete F[k]); ls.set("nitajati_pub_rec", F); }   // نقل القائمة القديمة مرة واحدة
     if (!RO.grade(G).list.length) RO.setNames(G, "أ", []);
-    const sel = F.sel || ["sum"], line = (t, v) => `<div class="rw-l"><span>${t}</span><b>${esc(v || "—")}</b></div>`;
+    const sel = F.sel || ["sum"];
     let h = crumb("السجلات الرسمية بأسماء طلابك", GN(G) + " — بنتاجات الكتاب حرفيًّا، فارغة للتعبئة اليدوية، بترويسة مدرستك") + gradeChips() +
       `<div class="rec-promo">${ic("award", "lg")}<div><b>سجلاتك الثمانية لـ${GN(G)} بـ${jt(PR.recAll)} طوال الفصل — ولكل شعبك</b><span>سجل واحد ${jt(PR.rec1)}، أو كل شيء لكل الصفوف بـ${jt(PR.capAll)}. عاين مجانًا بأسماء طلابك، وادفع عند الطباعة فقط عبر CliQ.</span></div></div>
       <div class="bd" style="margin-top:14px"><aside class="card pad bd-side">
         <div class="lbl">${ic("lock", "sm")} السجل باسمك</div>
-        <div class="rw">${line("المعلّم/ة", me.real_name || (ME && ME.name))}${line("المدرسة", me.school_name || me.school_other)}${line("المديرية", me.directorate)}${line("الصف", GN(G).replace("الصف ", ""))}</div>
-        <p class="tiny" style="margin:6px 0 12px">من بيانات حسابك، وتظهر على كل سجل. فيها خطأ؟ <a target="_blank" rel="noopener" href="${waLink("أريد تصحيح بياناتي التي تظهر على السجلات.")}">راسلنا على واتساب</a></p>
+        ${idCard()}
         <div class="lbl">${ic("users", "sm")} طلاب ${GN(G)}</div>
         <div class="row wrap" style="gap:6px" id="rSec"></div>
         <textarea class="input" id="rN" rows="9" style="margin-top:8px" placeholder="اكتب الأسماء أو الصقها من Excel — اسم في كل سطر"></textarea>
