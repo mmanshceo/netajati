@@ -27,7 +27,8 @@
     // منظومة المعلّم كلها لصاحب المنصة فقط — أي حساب آخر يذهب للمنصة
     T.S.owner = !!a.owner; T.ME_NAME = a.name;
     if (!T.S.owner) return location.replace("hub.html");
-    boot();
+    await T.mfa.gate();   // رمز التلفون أولًا (والخادم يفرضه أيضًا)
+    await boot(); T.mfa.banner();
   });
   // تحديث صامت للبيانات كل ٣ دقائق إن كانت الصفحة ظاهرة (مثلًا بعد تسليم الطلبة)
   setInterval(async () => {

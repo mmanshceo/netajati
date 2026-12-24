@@ -47,8 +47,7 @@
     b.querySelector("#pyGo").onclick = async () => {
       const btn = b.querySelector("#pyGo"); U.spin(btn, true, "جارٍ الإرسال…");
       try { const payer = b.querySelector("#pyN").value.trim();
-        const r = cfg.kind === "sub" || cfg.kind === "book" ? await U.rpcFetch("public_sub_create", { p_vid: cfg.vid, p_grades: cfg.grades, p_items: cfg.items, p_payer: payer })
-          : await U.rpcFetch("public_order_create", { p_vid: cfg.vid, p_kind: cfg.kind, p_records: cfg.records || null, p_section: cfg.section || "", p_hashes: cfg.names ? hashes(cfg.names) : [], p_payer: payer });
+        const r = await U.rpcFetch("public_sub_create", { p_vid: cfg.vid, p_grades: cfg.grades, p_items: cfg.items, p_payer: payer });
         if (r.ok && r.amount != null && +r.amount !== +cfg.amount) b.querySelector(".pay-hero b").textContent = String(+r.amount).replace(/\.5$/, "½");
         if (!r.ok) throw new Error(r.error); btn.classList.add("hide"); await loadOrders(cfg.vid, true); waitFor(r.no, r.id); }
       catch (e) { U.spin(btn, false); U.toast(e.message, true); }
