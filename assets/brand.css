@@ -4,12 +4,12 @@
    ===================================================================== */
 :root, :root[data-skin="green"]{
   --bg:#ede7dd; --bg-2:#e5ded2; --surface:#fffdf9; --surface-2:#f5f0e7; --line:#ddd5c7; --line-2:#c3c9c6;
-  --ink:#151a18; --ink-2:#4f5955; --ink-3:#7f8884;
+  --ink:#101412; --ink-2:#2f3935; --ink-3:#46514c;
   --accent:#06402a; --accent-2:#0b5a3c; --accent-ink:#ffffff; --accent-soft:#e2eee7; --accent-line:#bdd5c6;
-  --gold:#bf902a; --gold-soft:#f5ecd4;
+  --gold:#bf902a; --gold-soft:#f5ecd4; --gold-ink:#74520c;
   --hero:#06402a; --hero-ink:#fffdf9; --hero-2:#0b4a33;
-  --ok:#1f6b45; --ok-bg:#e2efe6; --warn:#946414; --warn-bg:#f7eedb; --danger:#a1302a; --danger-bg:#f8e6e4;
-  --l1:#a1302a; --l1-bg:#f8e6e4; --l2:#946414; --l2-bg:#f7eedb; --l3:#22477c; --l3-bg:#e7ecf4; --l4:#1f6b45; --l4-bg:#e2efe6;
+  --ok:#1f6b45; --ok-bg:#e2efe6; --warn:#7d5310; --warn-bg:#f7eedb; --danger:#a1302a; --danger-bg:#f8e6e4;
+  --l1:#a1302a; --l1-bg:#f8e6e4; --l2:#7d5310; --l2-bg:#f7eedb; --l3:#22477c; --l3-bg:#e7ecf4; --l4:#1f6b45; --l4-bg:#e2efe6;
   /* جسور لملف app.css القديم */
   --brand:var(--accent); --brand-2:var(--accent-2); --brand-ink:var(--accent-ink); --brand-soft:var(--accent-soft);
   --sh:0 1px 2px rgba(20,24,32,.05), 0 10px 30px -18px rgba(20,24,32,.25);
@@ -23,9 +23,9 @@
 }
 :root[data-skin="night"]{
   --bg:#101513; --bg-2:#141a17; --surface:#18201c; --surface-2:#1f2924; --line:#2c3631; --line-2:#3a443f;
-  --ink:#eef1ef; --ink-2:#a3aca8; --ink-3:#737d78;
+  --ink:#f6f8f7; --ink-2:#d5dcd8; --ink-3:#b9c3be;
   --accent:#8dcba9; --accent-2:#a4d8bb; --accent-ink:#0b1f16; --accent-soft:#1a2b23; --accent-line:#2f4a3c;
-  --gold:#d6ab3c; --gold-soft:#2b2414; --hero:#0b4a33; --hero-ink:#eef1ef; --hero-2:#0e5a3e;
+  --gold:#d6ab3c; --gold-soft:#2b2414; --gold-ink:#e8c564; --hero:#0b4a33; --hero-ink:#eef1ef; --hero-2:#0e5a3e;
   --ok:#86c08f; --ok-bg:#16241a; --warn:#e0b45c; --warn-bg:#2a2214; --danger:#ff8a80; --danger-bg:#2c1716;
   --l1:#ff8a80; --l1-bg:#2c1716; --l2:#e0b45c; --l2-bg:#2a2214; --l3:#8fb3e0; --l3-bg:#162130; --l4:#86c08f; --l4-bg:#16241a;
   --sh:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -18px rgba(0,0,0,.7); --sh-lg:0 24px 60px -24px rgba(0,0,0,.8);
@@ -36,8 +36,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth}
 html,body{margin:0;padding:0}
-body{font-family:var(--f-body);background:var(--bg);color:var(--ink);font-size:15.5px;line-height:1.7;
-  overflow-x:hidden;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{font-family:var(--f-body);background:var(--bg);color:var(--ink);font-size:15.5px;font-weight:500;line-height:1.7;
+  overflow-x:hidden;text-rendering:optimizeLegibility}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 button:disabled{opacity:.55;cursor:not-allowed}
@@ -77,7 +77,7 @@ a:hover{text-decoration:underline}
 .btn.outline{border-color:var(--line-2);background:var(--surface);color:var(--ink)}
 .btn.outline:hover{border-color:var(--accent);color:var(--accent)}
 .btn.ghost{color:var(--ink-2)} .btn.ghost:hover{background:var(--surface-2);color:var(--ink)}
-.btn.danger{background:var(--danger);color:#fff}
+.btn.danger{background:var(--danger);color:#fff}:root[data-skin="night"] .btn.danger,:root[data-skin="night"] .toast.err{color:#2b0d0a}
 .btn.lg{min-height:52px;font-size:16px;padding:0 24px}
 .btn.sm{min-height:36px;font-size:13.5px;padding:0 12px}
 .btn.block{width:100%}
@@ -105,7 +105,7 @@ select.input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 .bar{height:7px;border-radius:99px;background:var(--surface-2);overflow:hidden}
 .bar>i{display:block;height:100%;background:var(--accent);border-radius:inherit;transition:width .5s cubic-bezier(.2,.8,.2,1)}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;letter-spacing:.02em;color:var(--gold);text-transform:none}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;letter-spacing:.02em;color:var(--gold-ink);text-transform:none}
 .eyebrow::before{content:"";width:18px;height:2px;background:currentColor}
 
 /* ---------- شريط الموقع ---------- */
@@ -290,7 +290,7 @@ select.input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 .exam-top .bar{height:4px;border-radius:0;margin-top:10px}
 .exam-main{max-width:820px;margin-inline:auto;padding:22px 20px calc(60px + var(--safe-b))}
 .qcard{padding:26px}
-.qnum{font-size:13px;font-weight:700;color:var(--gold);margin-bottom:8px}
+.qnum{font-size:13px;font-weight:700;color:var(--gold-ink);margin-bottom:8px}
 .stem{font-size:18.5px;line-height:1.95;font-weight:500;white-space:pre-wrap}
 .qimg{max-width:100%;border-radius:12px;margin-top:14px;border:1px solid var(--line)}
 .opts{display:grid;gap:10px;margin-top:20px}
@@ -335,7 +335,7 @@ select.input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 @media (max-width:600px){.site-nav .brand .wm span{display:none}.site-nav .container{height:62px}}
 
 /* ---------- حماية الاختبار ---------- */
-.gbar{display:flex;align-items:center;gap:8px;justify-content:center;font-size:12.5px;font-weight:600;color:var(--gold);background:var(--gold-soft);padding:6px 12px;text-align:center}
+.gbar{display:flex;align-items:center;gap:8px;justify-content:center;font-size:12.5px;font-weight:600;color:var(--gold-ink);background:var(--gold-soft);padding:6px 12px;text-align:center}
 .gbar .ic{flex:none}
 .wmark{position:fixed;inset:0;z-index:40;pointer-events:none;display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;gap:40px 60px;
   transform:rotate(-24deg) scale(1.4);opacity:.075;overflow:hidden;user-select:none}
@@ -434,7 +434,7 @@ table.t .num{text-align:center;font-variant-numeric:tabular-nums}
 .honor-ph{display:grid;place-items:center;margin-bottom:10px}.honor-ph .av-img,.honor-ph .avatar{box-shadow:0 0 0 4px #d6ab3c,0 0 0 8px rgba(214,171,60,.25)}
 .honor h2{font-family:var(--f-serif);font-size:28px;margin:4px 0 2px}
 .honor-ranks{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0 4px}
-.hr-chip{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;padding:6px 14px;border-radius:999px;background:var(--gold-soft);color:var(--gold);border:1px solid var(--gold)}
+.hr-chip{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;padding:6px 14px;border-radius:999px;background:var(--gold-soft);color:var(--gold-ink);border:1px solid var(--gold)}
 .hr-chip .rk-star{width:20px;height:20px}
 .honor blockquote,.motiv blockquote{margin:16px auto 6px;max-width:560px;font-family:var(--f-serif);font-size:18px;line-height:1.9;color:var(--ink);
   padding:12px 16px;border-inline-start:4px solid var(--gold);background:var(--surface-2);border-radius:10px;text-align:start}
@@ -478,7 +478,7 @@ table.t .num{text-align:center;font-variant-numeric:tabular-nums}
 .wk{display:flex;gap:4px;margin-top:8px}.wk i{width:14px;height:14px;border-radius:4px;background:var(--surface-2);border:1px solid var(--line)}.wk i.on{background:#f97316;border-color:#ea580c}
 @media (max-width:640px){.pspot{grid-template-columns:auto 1fr}.pspot-b{grid-column:1/-1;grid-template-columns:1fr 1fr}}
 .lessons{display:grid;gap:10px}
-.lu{font-weight:700;color:var(--gold);margin-top:8px;font-size:14px}
+.lu{font-weight:700;color:var(--gold-ink);margin-top:8px;font-size:14px}
 .lc2{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
 .lc2-b{display:grid;gap:6px;flex:none}
 .pq .opt{width:100%}
@@ -513,7 +513,7 @@ table.t .num{text-align:center;font-variant-numeric:tabular-nums}
   background:linear-gradient(100deg,var(--gold-soft),var(--surface) 65%);border:1px solid var(--line);box-shadow:var(--sh)}
 .free-strip .fs-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--gold);color:#fff;flex:none}
 .free-strip .fs-t{flex:1;display:grid;gap:2px}.free-strip .fs-t b{font-size:15.5px}.free-strip .fs-t span{font-size:13px;color:var(--ink-2)}
-.nav-free{color:var(--gold)!important;font-weight:700}
+.nav-free{color:var(--gold-ink)!important;font-weight:700}
 @media (max-width:640px){.free-strip a{flex-wrap:wrap}.free-strip .fs-ic{display:none}.free-strip .btn{width:100%;justify-content:center}}
 /* ===== ورقة الاختبار الرسمي الإلكترونية (الأول/النهائي) ===== */
 .qcard.ppr{padding:22px 26px;background:#fff;color:#141a0c;border:1.5px solid #c9cfba;box-shadow:0 14px 40px -24px rgba(0,0,0,.35)}

@@ -167,7 +167,7 @@
     const G6 = [["7", "السابع"], ["8", "الثامن"], ["9", "التاسع"], ["10", "العاشر"], ["11", "الحادي عشر"], ["12", "الثاني عشر"]];
     let gr = (x.grades || []).map(String);
     const b = U.openSheet(`<h3>${ic("award", "sm")} إهداء اشتراك لـ${esc(x.name)}</h3>
-      <p class="tiny" style="margin-bottom:12px">${x.role === "teacher" ? "يحصل على كل خدمات المعلّم" : "يحصل على الملزمة كاملة"} للصفوف التي تختارها حتى نهاية الفصل، مجانًا، ولا يُحسب في الأرباح.</p>
+      <p class="tiny" style="margin-bottom:12px">${x.role === "teacher" ? "يحصل على كل خدمات المعلّم" : "يحصل على الملزمة كاملة"} للصفوف التي تختارها، مثل الاشتراك المدفوع تمامًا وبنفس تاريخ نهاية الفصل. مجانًا، ولا يُحسب في الأرباح.</p>
       <div class="row wrap" style="gap:6px;margin-bottom:16px" id="gfG">${G6.map(([g, n]) => `<button type="button" class="btn sm" data-gg="${g}">${n}</button>`).join("")}</div>
       <div class="row"><button class="btn primary grow" id="gfOk">أهدِ الاشتراك</button><button class="btn ghost" id="gfNo">إلغاء</button></div>`);
     const paint = () => { b.querySelectorAll("[data-gg]").forEach((k) => { const on = gr.includes(k.dataset.gg); k.className = "btn sm " + (on ? "primary" : "outline"); k.setAttribute("aria-pressed", on); }); b.querySelector("#gfOk").disabled = !gr.length; };
@@ -175,7 +175,7 @@
     b.querySelectorAll("[data-gg]").forEach((k) => (k.onclick = () => { const g = k.dataset.gg; gr = gr.includes(g) ? gr.filter((y) => y !== g) : gr.concat(g); paint(); }));
     b.querySelector("#gfNo").onclick = U.closeSheet;
     b.querySelector("#gfOk").onclick = async (e) => { e.target.disabled = true;
-      try { await call("a_gift", { p_id: x.id, p_grades: gr }); U.closeSheet(); toast("أُهدي الاشتراك لـ" + x.name); T.route(); } catch (er) { toast(er.message, true); paint(); } };
+      try { const g = await call("a_gift", { p_id: x.id, p_grades: gr }); U.closeSheet(); toast("أُهدي الاشتراك لـ" + x.name + (g && g.expires_at ? " حتى " + day(g.expires_at) : "")); T.route(); } catch (er) { toast(er.message, true); paint(); } };
   }
   T.view("subs", {
     title: "الاشتراكات والأرباح", sub: () => "كل الطلبات: متى طُلب، ومتى ينتهي، وتفعيل أو إنهاء",
@@ -332,7 +332,7 @@
       const card = (id, icn, t, body) => `<div class="card pad" style="margin-top:14px" id="${id}"><h3 style="font-size:16px;margin-bottom:12px">${ic(icn, "sm")} ${t}</h3>${body}</div>`;
       el.innerHTML = card("sPr", "key", "الأسعار (بالدينار)", `<div class="g2">${PRN.map(([k, t, h]) => `<label class="field"><span>${t}${h ? ` <small class="tiny">— ${h}</small>` : ""}</span><input class="input" type="number" min="0" max="30" step="0.05" data-pr="${k}" value="${esc(P[k])}"></label>`).join("")}</div>
           <p class="tiny" style="margin-top:8px">السعر الجديد يُطبَّق على الطلبات الجديدة فقط. الطلبات السابقة تبقى بسعرها.</p><button class="btn primary" id="sPrS" style="margin-top:10px">حفظ الأسعار</button>`)
-        + card("sSe", "cal", "نهاية الفصل", `<p class="tiny" style="margin-bottom:8px">كل اشتراك جديد ينتهي في هذا التاريخ. إذا تركته فارغًا يُحسب تلقائيًّا (<b>${day(r.sem_end_auto)}</b>).</p>
+        + card("sSe", "cal", "نهاية الفصل", `<p class="tiny" style="margin-bottom:8px">كل اشتراك، عادي أو هدية، ينتهي في هذا التاريخ. إذا تركته فارغًا يُحسب تلقائيًّا (<b>${day(r.sem_end_auto)}</b>).${r.subs_other ? ` <b>${nf(r.subs_other)} من الاشتراكات الفعّالة عليها تاريخ مختلف</b> — احفظ التاريخ من جديد لتوحيدها.` : ""}</p>
           <div class="row wrap" style="gap:8px"><input class="input" type="date" id="sSeD" value="${esc(c.sem_end || "")}" style="width:auto"><button class="btn primary" id="sSeS">حفظ</button><button class="btn ghost" id="sSeA">رجوع للتلقائي</button></div>`)
         + card("sPa", "phone", "الدفع والتواصل", `<div class="g2"><label class="field"><span>اسم CliQ الذي يحوّل عليه العملاء</span><input class="input" id="pCl" dir="ltr" value="${esc(c.cliq || "")}"></label>
             <label class="field"><span>اسم صاحب الحساب (يظهر للتأكد)</span><input class="input" id="pCn" value="${esc(c.cliq_name || "")}"></label>
@@ -357,8 +357,14 @@
       // الأسعار
       el.querySelector("#sPrS").onclick = () => { const p = {}; el.querySelectorAll("[data-pr]").forEach((i) => (p[i.dataset.pr] = Number(i.value))); save({ prices: p }, "حُفظت الأسعار"); };
       // الفصل
-      el.querySelector("#sSeS").onclick = () => save({ sem_end: el.querySelector("#sSeD").value || "" }, "حُفظ تاريخ نهاية الفصل");
-      el.querySelector("#sSeA").onclick = () => save({ sem_end: "" }, "رجع التاريخ للتلقائي");
+      const semSet = (v) => { const go = (all) => save({ sem_end: v, sem_apply: all }, all ? "حُفظ التاريخ، وطُبّق على كل الاشتراكات" : "حُفظ التاريخ للاشتراكات الجديدة"), n = +r.subs_on || 0;
+        if (!n) return go(false);
+        const b = U.openSheet(`<h3>${ic("cal", "sm")} نهاية الفصل: ${day(v || r.sem_end_auto)}</h3><p class="muted" style="margin:6px 0 14px">عندك ${n === 1 ? "اشتراك فعّال واحد" : n === 2 ? "اشتراكان فعّالان" : nf(n) + (n <= 10 ? " اشتراكات فعّالة" : " اشتراكًا فعّالًا")} (عادي وهدية). هل نغيّر تاريخ انتهائها أيضًا؟</p>
+          <div style="display:grid;gap:8px"><button class="btn primary block" id="seAll">نعم، كل الاشتراكات تنتهي بهذا التاريخ</button><button class="btn outline block" id="seNew">لا، الاشتراكات الجديدة فقط</button><button class="btn ghost block" id="seNo">إلغاء</button></div>
+          <p class="tiny" style="margin-top:12px">اختر «الجديدة فقط» عندما تجهّز تاريخ فصل قادم، حتى لا يتمدد اشتراك دُفع للفصل الحالي.</p>`);
+        b.querySelector("#seAll").onclick = () => { U.closeSheet(); go(true); }; b.querySelector("#seNew").onclick = () => { U.closeSheet(); go(false); }; b.querySelector("#seNo").onclick = U.closeSheet; };
+      el.querySelector("#sSeS").onclick = () => semSet(el.querySelector("#sSeD").value || "");
+      el.querySelector("#sSeA").onclick = () => semSet("");
       // الدفع
       el.querySelector("#pS").onclick = () => save({ cliq: el.querySelector("#pCl").value, cliq_name: el.querySelector("#pCn").value, whatsapp: el.querySelector("#pWa").value, phone: el.querySelector("#pPh").value });
       // المواد

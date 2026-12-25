@@ -1,140 +1,131 @@
-// الخطة الدراسية وتحليل المحتوى ودفتر تحضير الدروس: محتوى الدروس من الخادم بعد فحص الاشتراك (plan_build)، والترتيب والتواريخ هنا
+// الخطة الفصلية وتحليل المحتوى ودفتر التحضير: ملفات كاملة محفوظة في الخادم.
+// الخادم يفحص الاشتراك ويكتب اسم المعلم ومدرسته وأسماء المدير والمشرف في خاناتها (doc_get)، والعرض والطباعة هنا.
 (function () {
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const DOCS = [
-    ["term", "الخطة الدراسية", "لكل وحدة: النتاجات والمواد والاستراتيجيات والتقويم والأنشطة، مع توزيع الدروس على أسابيع الفصل", "cal"],
-    ["analysis", "تحليل المحتوى", "لكل درس: المفاهيم، والحقائق، والقيم، والمهارات، والأشكال، والأنشطة وقضايا المناقشة", "layers"],
-    ["prep", "دفتر تحضير الدروس", "غلاف، وتحضير كامل لكل درس: التهيئة، والشرح، ودعم التميّز، والواجب، والتأمل الذاتي", "book"]
-  ];
-  // استراتيجيات التدريس والتقويم المعتمدة
-  const ST = ["التدريس المباشر", "حل المشكلات والاستقصاء", "التعلم في مجموعات", "التعلم من خلال النشاط", "التفكير الناقد"];
-  const pad = (n) => String(n).padStart(2, "0"), iso = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()), at = (s) => new Date(s + "T12:00:00"), dm = (d) => d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear();
-  const START = "2026-08-23", END = "2026-12-14";   // دوام الفصل الأول 2026/2027 حتى بدء الاختبارات النهائية (يعدّلها المعلم)
-  const sunday = (s) => { const d = at(s); d.setDate(d.getDate() - d.getDay()); return d; };
-  const weeks = (c) => Math.max(1, Math.floor((at(c.end) - sunday(c.start)) / (7 * 864e5)) + 1);
-  // توزيع حصص الفصل على الدروس بحسب عدد صفحات كل درس (مع حصتين للمراجعة إن اتسع الوقت)
-  function auto(ls, c) {
-    const n = weeks(c) * c.w, tot = Math.max(ls.length, n > ls.length + 4 ? n - 2 : n), out = {}, pg = (l) => l.pages[1] - l.pages[0] + 1; ls.forEach((l) => (out[l.code] = 1));
-    for (let k = ls.length; k < tot; k++) { const l = ls.slice().sort((a, b) => pg(b) / out[b.code] - pg(a) / out[a.code])[0]; if (out[l.code] >= 8) break; out[l.code]++; } return out;
+  const KINDS = {
+    term: ["الخطة الدراسية الفصلية", "النتاجات والاستراتيجيات والتقويم لكل وحدة، موزّعة على أسابيع الفصل", "cal"],
+    analysis: ["تحليل المحتوى", "المفاهيم والحقائق والقيم والمهارات والأنشطة لكل درس", "layers"],
+    prep: ["دفتر تحضير الدروس", "تحضير كامل لكل درس: التهيئة والشرح والتطبيق والغلق، مع زمن كل مرحلة", "book"]
+  };
+  const TERM = { 1: "الفصل الأول", 2: "الفصل الثاني" };
+  const pgs = (n) => (n === 1 ? "صفحة واحدة" : n === 2 ? "صفحتان" : n + (n % 100 >= 3 && n % 100 <= 10 ? "\u00a0صفحات" : "\u00a0صفحة"));
+
+  // ---------- المتاح لهذا المعلم (صفوفه ومواده فقط) ----------
+  let M = null, P = null;   // M: {docs, me}
+  function load(force) {
+    if (M && !force) return Promise.resolve(M);
+    if (!P) P = U.rpcFetch("docs_mine", {}).then((r) => { if (r && r.ok) M = r; }).catch(() => {}).then(() => { P = null; return M; });
+    return P;
   }
-  function schedule(ls, c) { let i = 0; const s0 = sunday(c.start), o = {};
-    ls.forEach((l) => { const n = c.per[l.code] || 1, a = Math.floor(i / c.w), b = Math.floor((i + n - 1) / c.w), f = new Date(s0), t = new Date(s0); f.setDate(f.getDate() + a * 7); t.setDate(t.getDate() + b * 7 + 4); i += n; if (t > at(c.end) && t - at(c.end) < 5 * 864e5) t.setTime(at(c.end).getTime());
-      o[l.code] = { n, a: a + 1, b: b + 1, from: a === 0 && at(c.start) > f ? at(c.start) : f, to: t }; }); return o; }
+  const docs = () => (M ? M.docs : []), uniq = (a) => [...new Set(a)];
+  const grades = () => uniq(docs().map((d) => d.grade)).sort((a, b) => a - b);
+  const subjects = (g) => uniq(docs().filter((d) => d.grade === String(g)).map((d) => d.subject));
+  const has = (g, s) => docs().some((d) => d.grade === String(g) && (!s || d.subject === s));
 
   // ---------- الصفحة ----------
+  const V = { s: "", open: false };   // المادة المعروضة، وهل بطاقة البيانات مفتوحة
+  const splitSec = (t) => uniq(String(t || "").split(/[،,\n]+/).map((x) => x.trim()).filter(Boolean)).slice(0, 8);
   async function page(A) {   // A: ما تحتاجه من learn.js
-    const { $, G, GN, idx, ls, has, crumb, gradeChips, wire, toast, buy, jt, PR, uid } = A, KEY = "nitajati_plan_" + uid, all = ls.get(KEY, {}), S = all[G] || (all[G] = {});
-    const c = Object.assign({ start: START, end: END, w: G === "11" || G === "12" ? 3 : 1, sec: "", man: false, docs: ["term", "analysis", "prep"], codes: null }, S.c || {}); S.ed = S.ed || {};
-    if (!c.man || !c.per) c.per = auto(idx.lessons, c); const save = () => { S.c = c; ls.set(KEY, all); };
-    const pro = has(G, "rec:sum") && has(G, "rec:det"), sel = new Set(c.codes || idx.lessons.map((l) => l.code));
-    const draw = () => {
-      const sc = schedule(idx.lessons, c), last = sc[idx.lessons[idx.lessons.length - 1].code].to, over = last > new Date(at(c.end).getTime() + 5 * 864e5), y = window.scrollY;
-      $("ln").innerHTML = crumb("الخطة والتحليل ودفتر التحضير", GN(G) + " — " + esc(idx.subject)) + gradeChips() + `
-        <div class="rec-promo">${ic("award", "lg")}<div><b>خطتك وتحليلك وتحضيرك لـ${GN(G)} جاهزة للطباعة</b><span>${pro ? "مفعّلة لك. اختر المستندات واطبع، وتستطيع تعديل أي نص قبل الطباعة." : "هدية مع باقة السجلات الثمانية (" + jt(PR.recAll) + " للصف طوال الفصل). عاين أول درس مجانًا."}</span></div></div>
-        <div class="rec-list pn-docs">${DOCS.map(([k, t, d, i]) => `<label class="rec-c ${c.docs.includes(k) ? "on" : ""}"><input type="checkbox" class="pnD" value="${k}" ${c.docs.includes(k) ? "checked" : ""}><span class="rec-i">${ic(i)}</span><span class="grow"><b>${t}</b><span class="tiny">${d}</span></span></label>`).join("")}</div>
-        <div class="bd-bar pn-bar"><span class="grow tiny">اضغط على أي نص في الصفحة التي تفتح لتعدّله، ويُحفظ تعديلك على هذا الجهاز.</span><button class="btn outline" id="pnV">${ic("eye", "sm")}معاينة${pro ? "" : " مجانية"}</button><button class="btn primary" id="pnP">${ic("printer", "sm")}اطبع</button></div>
-        <section class="card pad"><h3 class="pl-h">${ic("cal", "sm")} وزّع الفصل</h3>
-          <div class="pn-f"><label class="field"><span>بداية التدريس</span><input class="input" type="date" id="pnS" value="${c.start}"></label><label class="field"><span>آخر يوم تدريس</span><input class="input" type="date" id="pnE" value="${c.end}"></label>
-            <label class="field"><span>حصصك في الأسبوع</span><select class="input" id="pnW">${[1, 2, 3, 4, 5].map((n) => `<option ${n === c.w ? "selected" : ""}>${n}</option>`).join("")}</select></label><label class="field"><span>الشعبة (اختياري)</span><input class="input" id="pnC" maxlength="20" value="${esc(c.sec)}" placeholder="أ، ب"></label></div>
-          <p class="tiny ${over ? "pn-w" : ""}" id="pnN">${over ? "الدروس تنتهي بعد آخر يوم تدريس. قلّل حصص بعض الدروس، أو اضغط «وزّع تلقائيًا»." : "الدروس تنتهي في " + dm(last) + "."}</p>
-          <div class="pn-ls">${idx.units.map((u) => `<div class="pn-u"><label class="check"><input type="checkbox" class="pnU" value="${u.seq}" ${idx.lessons.filter((l) => l.u === u.seq).every((l) => sel.has(l.code)) ? "checked" : ""}> <b>الوحدة ${u.seq}: ${esc(u.title)}</b></label></div>` + idx.lessons.filter((l) => l.u === u.seq).map((l) => { const x = sc[l.code];
-            return `<div class="pn-l"><label class="check grow"><input type="checkbox" class="pnL" value="${l.code}" ${sel.has(l.code) ? "checked" : ""}> <span>${l.l}. ${esc(l.title)}<small>الأسبوع ${x.a === x.b ? x.a : x.a + "–" + x.b} · ${dm(x.from)} – ${dm(x.to)}</small></span></label>
-              <span class="pn-st"><button type="button" data-st="${l.code}" data-d="-1" aria-label="أقل" ${x.n < 2 ? "disabled" : ""}>−</button><b class="num">${x.n}</b><button type="button" data-st="${l.code}" data-d="1" aria-label="أكثر">+</button><small>${x.n === 1 ? "حصة" : "حصص"}</small></span></div>`; }).join("")).join("")}</div>
-          <button class="btn ghost sm" id="pnA" style="margin-top:8px">${ic("refresh", "sm")}وزّع تلقائيًا</button></section>`;
-      wire(); window.scrollTo(0, y);
-      const re = () => { save(); draw(); }, qa = (q) => [...document.querySelectorAll(q)];
-      qa(".pnD").forEach((b) => (b.onchange = () => { c.docs = DOCS.map((d) => d[0]).filter((k) => qa(".pnD:checked").some((x) => x.value === k)); re(); }));
-      const codes = () => { c.codes = idx.lessons.map((l) => l.code).filter((k) => sel.has(k)); if (c.codes.length === idx.lessons.length) c.codes = null; re(); };
-      qa(".pnL").forEach((b) => (b.onchange = () => { b.checked ? sel.add(b.value) : sel.delete(b.value); codes(); }));
-      qa(".pnU").forEach((b) => (b.onchange = () => { idx.lessons.filter((l) => l.u === +b.value).forEach((l) => (b.checked ? sel.add(l.code) : sel.delete(l.code))); codes(); }));
-      qa("[data-st]").forEach((b) => (b.onclick = () => { c.man = true; c.per[b.dataset.st] = Math.min(12, Math.max(1, (c.per[b.dataset.st] || 1) + +b.dataset.d)); re(); }));
-      const date = (id, k) => ($(id).onchange = (e) => { const v = e.target.value; if (!/^20\d\d-\d\d-\d\d$/.test(v)) return; const n = Object.assign({}, c, { [k]: v }); if (n.end <= n.start) { toast("آخر يوم تدريس يجب أن يكون بعد البداية", true); return draw(); } c[k] = v; if (!c.man) c.per = auto(idx.lessons, c); re(); });
-      date("pnS", "start"); date("pnE", "end"); $("pnW").onchange = (e) => { c.w = +e.target.value; c.man = false; c.per = auto(idx.lessons, c); re(); };
-      $("pnA").onclick = () => { c.man = false; c.per = auto(idx.lessons, c); re(); }; $("pnC").onchange = (e) => { c.sec = e.target.value.trim(); save(); };
-      const go = (pv) => { if (!c.docs.length) return toast("اختر مستندًا واحدًا على الأقل", true); if (!sel.size) return toast("اختر درسًا واحدًا على الأقل", true); c.sec = $("pnC").value.trim(); save(); return print(A, c, S, idx.lessons.map((l) => l.code).filter((k) => sel.has(k)), pv, () => ls.set(KEY, all)); };
-      $("pnV").onclick = () => go(true);
-      $("pnP").onclick = () => { if (pro) return go(false); if (!c.docs.length || !sel.size) return toast("اختر مستندًا ودرسًا على الأقل", true); buy([G], A.recs, () => page(A)); };
-    };
-    draw();
+    const { $, G, GN, ls, has: paid, crumb, gradeChips, wire, toast, buy, jt, PR } = A;
+    await load(true); if (!M) throw new Error("load");
+    const subs = subjects(G), S = subs.includes(V.s) ? V.s : subs.includes(A.subj) ? A.subj : subs[0], me = M.me;
+    const top = crumb("الخطة والتحليل ودفتر التحضير", "ملفات كاملة مكتوب عليها اسمك ومدرستك، جاهزة للطباعة") + gradeChips();
+    if (!S) { const g = grades();
+      $("ln").innerHTML = top + `<div class="card pad soon">${ic("clock", "lg")}<div><h3>ملفات ${GN(G)} قيد التجهيز</h3><p>${g.length ? "الجاهز الآن من صفوفك: " + g.map(GN).join("، ") + "." : "نجهّز ملفات موادك الآن، وستظهر هنا فور جاهزيتها."}</p>
+        ${g.length ? `<div class="row wrap" style="gap:8px">${g.map((x) => `<button class="btn primary" data-grade="${x}">افتح ملفات ${GN(x)}</button>`).join("")}</div>` : ""}</div></div>`;
+      return wire(); }
+    const pro = paid(G, "rec:sum") && paid(G, "rec:det"), sup = me.sup[S] || { n: "", g: "m" }, saved = me.sec[G];
+    // F: ما في البطاقة الآن. الجنس يُقترح من اسم المدرسة حتى يؤكده المعلم
+    const F = { gender: me.gender || me.auto || "", principal: me.principal, principal_g: me.principal_g || me.auto || "m", supervisor: sup.n, supervisor_g: sup.g, sec: (saved || (A.sections ? A.sections(G) : [])).join("، ") };
+    let dirty = !me.gender || !saved && !!F.sec;
+    const shut = !V.open && me.gender && me.principal && sup.n;
+    const two = (k, a, b) => `<div class="seg pn-g" role="group" data-k="${k}">${[["m", a], ["f", b]].map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${F[k] === v}">${t}</button>`).join("")}</div>`;
+    const lock = (t, v, x) => `<div class="pn-r"><div class="pn-n"><span>${t}</span><b>${ic("lock", "sm")}${esc(v || "—")}</b></div>${x || ""}</div>`;
+    const inp = (id, t, v, x, ph) => `<div class="pn-r"><label class="field grow"><span>${t}</span><input class="input" id="${id}" maxlength="60" value="${esc(v)}" placeholder="${ph || "اكتب الاسم"}" autocomplete="off"></label>${x || ""}</div>`;
+    const card = shut
+      ? `<section class="card pad pn-me shut"><span class="pn-ok">${ic("check", "sm")}</span><div class="grow"><b>بياناتك مكتوبة على كل الملفات</b><span class="tiny">${me.gender === "f" ? "المعلّمة" : "المعلّم"} ${esc(me.name)} · ${me.principal_g === "f" ? "المديرة" : "المدير"} ${esc(me.principal)} · ${sup.g === "f" ? "المشرفة" : "المشرف"} ${esc(sup.n)}</span></div><button class="btn outline sm" id="pnEd">تعديل</button></section>`
+      : `<section class="card pad pn-me"><h3 class="pl-h">${ic("user", "sm")} البيانات التي تُكتب على الملفات</h3>
+          ${lock("المعلّم/ة", me.name, two("gender", "معلّم", "معلّمة"))}
+          ${!me.gender ? `<p class="tiny pn-hint">${me.auto ? "اخترناها من اسم مدرستك، وغيّرها إن لم تكن صحيحة." : "اختر معلّم أو معلّمة حتى نكتبها صحيحة على الملفات."}</p>` : ""}
+          ${lock("المدرسة", [me.school, me.directorate].filter(Boolean).join(" — "))}
+          ${inp("pnP", "مدير المدرسة أو مديرتها", F.principal, two("principal_g", "مدير", "مديرة"))}
+          ${inp("pnS", "المشرف التربوي لمبحث " + esc(S), F.supervisor, two("supervisor_g", "مشرف", "مشرفة"))}
+          ${inp("pnC", "شعبك في " + GN(G) + " (اختياري)", F.sec, "", "مثال: أ، ب")}
+          <div class="row wrap" style="gap:10px;margin-top:14px"><button class="btn primary" id="pnSv">حفظ البيانات</button><span class="tiny grow">تعبّئها مرة واحدة وتُكتب على كل ملفاتك. الخانة التي تتركها فارغة تبقى منقّطة لتكتبها بيدك.</span></div></section>`;
+    const sets = uniq(docs().filter((d) => d.grade === G && d.subject === S).map((d) => d.term + "|" + d.title));
+    $("ln").innerHTML = top + (subs.length > 1 ? `<div class="pn-sb" role="tablist" aria-label="المادة">${subs.map((s) => `<button class="chip ${s === S ? "on" : ""}" role="tab" aria-selected="${s === S}" data-s="${esc(s)}">${esc(s)}</button>`).join("")}</div>` : "") +
+      (pro ? "" : `<div class="rec-promo pn-buy">${ic("award", "lg")}<div class="grow"><b>كل ملفات ${GN(G)} بـ${jt(PR.recAll)} طوال الفصل</b><span>عاين الصفحات الأولى مجانًا وشاهد اسمك عليها، ثم اشترك لتفتحها كاملة وتطبعها.</span></div><button class="btn gold" id="pnBuy">اشترك واطبع</button></div>`) + `<div class="${shut ? "" : "pn-w"}">${card}<div>` +
+      sets.map((k) => { const L = docs().filter((d) => d.grade === G && d.subject === S && d.term + "|" + d.title === k), a = L[0];
+        return `<section class="card pad pn-set"><div class="row sp wrap" style="gap:8px"><div><h3>${esc(a.title)}</h3><span class="tiny">${esc(a.track)} · ${esc(a.units)}</span></div><span class="pill gold">${TERM[a.term]}</span></div>
+          ${L.map((d) => { const x = KINDS[d.kind]; return `<div class="pn-d"><span class="rec-i">${ic(x[2])}</span><div class="grow"><b>${x[0]}</b><span class="tiny">${pgs(d.n)} · ${x[1]}</span></div>
+            <div class="pn-b"><button class="btn outline sm" data-doc="${d.id}">${ic("eye", "sm")}${pro ? "افتح" : "معاينة مجانية"}</button><button class="btn primary sm" data-prt="${d.id}">${ic("printer", "sm")}اطبع</button></div></div>`; }).join("")}</section>`; }).join("") + "</div></div>";
+    wire();
+    const qa = (q) => [...document.querySelectorAll(q)], again = () => page(A);
+    qa("[data-s]").forEach((b) => (b.onclick = () => { V.s = b.dataset.s; V.open = false; again(); }));
+    if ($("pnEd")) $("pnEd").onclick = () => { V.open = true; again(); };
+    qa(".pn-g button").forEach((b) => (b.onclick = () => { const g = b.parentNode; F[g.dataset.k] = b.dataset.v; dirty = true; g.classList.remove("bad"); g.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
+    [["pnP", "principal"], ["pnS", "supervisor"], ["pnC", "sec"]].forEach(([id, k]) => { if ($(id)) $(id).oninput = (e) => { F[k] = e.target.value; dirty = true; }; });
+    const need = () => { if (F.gender) return true; const g = document.querySelector('.pn-g[data-k="gender"]'); if (g) { g.classList.add("bad"); g.scrollIntoView({ block: "center" }); } toast("اختر أولًا: معلّم أم معلّمة", true); return false; };
+    async function saveMe() {
+      const r = await U.rpcFetch("doc_people_set", { p: { gender: F.gender, principal: F.principal, principal_g: F.principal_g, subject: S, supervisor: F.supervisor, supervisor_g: F.supervisor_g, grade: G, sections: splitSec(F.sec) } });
+      if (!r || !r.ok) throw new Error((r && r.error) || "تعذّر الحفظ، حاول مرة ثانية"); M.me = r.me; dirty = false; }
+    if ($("pnSv")) $("pnSv").onclick = async () => { if (!need()) return; const b = $("pnSv"); U.spin(b, true, "جارٍ الحفظ…"); try { await saveMe(); V.open = false; toast("حُفظت بياناتك، وستُكتب على كل ملفاتك"); again(); } catch (e) { U.spin(b, false); toast(e.message, true); } };
+    const sub = () => buy([G], A.recs, again), go = (id, prt) => need() && show({ id, prt, ls, toast, uid: A.uid, sub, price: jt(PR.recAll), before: () => (dirty ? saveMe() : null) });
+    if ($("pnBuy")) $("pnBuy").onclick = sub;
+    qa("[data-doc]").forEach((b) => (b.onclick = () => go(+b.dataset.doc, false)));
+    qa("[data-prt]").forEach((b) => (b.onclick = () => (pro ? go(+b.dataset.prt, true) : sub())));
   }
 
-  // ---------- المستندات ----------
-  const uls = (a) => (a && a.length ? "<ul>" + a.map((x) => `<li>${esc(x)}</li>`).join("") + "</ul>" : "");
-  const isKnow = (o) => /^(تعرف|تعرّف|توضيح|بيان|ذكر|فهم|إدراك|تقدير|التعريف)/.test(o.trim());
-  function skills(l) { const o = l.outcomes.filter((x) => !isKnow(x)).map((x) => x.replace(/\.$/, "")), f = (l.figs || []).join(" ");
-    if (l.calc) o.push("إجراء العمليات الحسابية وتفسير الناتج"); if (/جدول/.test(f)) o.push("قراءة الجداول وتفسيرها"); if (/مقارنة/.test(f)) o.push("المقارنة والتصنيف"); if (/خريطة/.test(f)) o.push("تنظيم المعلومات في خريطة مفاهيم"); return o.slice(0, 7); }
-  function strat(l) { const f = (l.figs || []).join(" ") + (l.steps || []).join(" "), a = [ST[0]]; if (l.calc || /مثال|خطوات/.test(f)) a.push(ST[1]); a.push(ST[2]); if (/خريطة|جدول/.test(f)) a.push(ST[3]); if ((l.acts || []).length) a.push(ST[4]); return a; }
-  const hw = (l) => (l.check && l.check.length ? l.check[l.check.length - 1] : "حل أسئلة الدرس");
-  // حقل قابل للتعديل: المفتاح ثابت لكل درس حتى يرجع تعديل المعلم في كل مرة
-  const cell = (ed, k, html, tag, attr) => `<${tag || "td"} ${attr || ""} class="e" data-k="${k}" contenteditable="true" spellcheck="false">${ed[k] != null ? esc(ed[k]).replace(/\n/g, "<br>") : html}</${tag || "td"}>`;
+  // ---------- نافذة العرض والطباعة ----------
+  const url = (f) => new URL("assets/" + f, location.href).href;
+  const CSS = () => `@font-face{font-family:NtNaskh;src:url("${url("naskh-r.woff?v=1")}") format("woff");font-weight:400;font-display:block}@font-face{font-family:NtNaskh;src:url("${url("naskh-b.woff?v=1")}") format("woff");font-weight:700;font-display:block}
+    @page{size:A4 landscape;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0}body{font-family:NtNaskh,"Noto Naskh Arabic","Traditional Arabic",serif;color:#000;direction:rtl;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .pg{position:relative;width:841.8pt;height:595.2pt;overflow:hidden;background:#fff;break-after:page}.pg:last-child{break-after:auto}
+    .hd,.ft{position:absolute;right:36pt;left:36pt;display:flex;align-items:center;font-size:10pt;line-height:16pt;font-weight:700}.hd{top:15pt;border-bottom:1pt solid #0f2537;padding:1pt 0 3pt}.ft{bottom:15pt;border-top:1pt solid #0f2537;padding:3pt 0 1pt}.hd>*,.ft>*{padding:0 3.5pt;overflow:hidden;white-space:nowrap}
+    .hd>:nth-child(1){width:200pt}.hd>:nth-child(2){width:339.9pt;text-align:center;font-size:9pt;color:#0f2537}.hd>:nth-child(3){width:230pt;text-align:center}.ft>:nth-child(1){width:260pt}.ft>:nth-child(2){width:249.9pt;text-align:center}.ft>:nth-child(3){width:260pt;text-align:center;font-size:9pt}
+    .bd{position:absolute;top:50pt;right:36pt;width:769.9pt;height:502.8pt}.bd p{margin:0;white-space:pre-wrap;overflow-wrap:break-word}.bd table{border-collapse:collapse;table-layout:fixed;margin:0 auto}.bd td{border:.75pt solid #000;padding:1pt 3.5pt;vertical-align:middle;text-align:right}.bd td.t{vertical-align:top}
+    .b{font-weight:700}.n{font-weight:400}.bd p.c{text-align:center}.k{color:#0f2537}.u{color:#1f3864}.x{color:#000}.A{background:#eeece1}.B{background:#ddd9c3}.C{background:#d6e3bc}.D{background:#fbd4b4}.F{background:#f2f2f2}.bd p.i{height:51.65pt;margin-bottom:6pt}.i img{width:244.8pt;height:51.65pt;display:block}bdi{unicode-bidi:isolate}
+    .tb{position:sticky;top:0;z-index:9;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 16px;background:#06402a;color:#fff;font:500 15px/1.6 Tajawal,Tahoma,sans-serif}.tb b{font-size:16px}.tb .g{flex:1;min-width:200px}.tb small{display:block;font-size:13.5px;color:#f6ecd3}
+    .tb button{border:0;border-radius:10px;min-height:44px;padding:0 18px;font:700 15px Tajawal,Tahoma,sans-serif;cursor:pointer;background:#d6ab3c;color:#1d1a08}.tb button.o{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55)}
+    @media screen{body{background:#d9ddd6}.pg{zoom:var(--z,1);margin:14px auto;box-shadow:0 12px 34px -18px rgba(0,0,0,.5)}td[contenteditable]{cursor:text}td[contenteditable]:hover{box-shadow:inset 0 0 0 2px #d6ab3c}td[contenteditable]:focus{outline:2.5px solid #bf902a;outline-offset:-2px;background:#fffbe9}}
+    @media print{.tb{display:none}.pg{zoom:1;margin:0;box-shadow:none}}`;
+  const LOCK = `@media print{body *{display:none!important}body:after{content:"نسخة معاينة. الطباعة للمشتركين";display:block;font:700 22px sans-serif;text-align:center;margin-top:40mm}}.wm{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:8}.wm span{font:800 min(15vw,120px) Tajawal,sans-serif;color:rgba(168,119,31,.2);transform:rotate(-24deg);white-space:nowrap}`;
 
-  const head = (t, sub, r, x) => `<div class="rh"><div class="rs">${r.id.directorate ? "مديرية التربية والتعليم " + esc(r.id.directorate) + "<br>" : ""}${esc(r.id.school)}<br>المعلّم/ة: ${esc(r.id.teacher)}</div><div class="rt"><h1>${t}</h1><span>${sub || ""}</span></div><div class="rs l">المبحث: ${esc(r.subject)}<br>الصف: ${esc(x.grade)}${x.sec ? " — الشعبة: " + esc(x.sec) : ""}<br>الفصل الأول 2026/2027</div></div>`;
-  const sign = (r) => `<div class="sg"><span>معلّم المبحث: ${esc(r.id.teacher)} ................</span><span>مدير المدرسة: ....................</span><span>المشرف التربوي: ....................</span></div>`;
+  // تعديلات المعلم على النص تُحفظ على جهازه، بوسوم التنسيق فقط
+  function clean(h) { const d = new DOMParser().parseFromString("<body>" + h, "text/html"), ok = { P: 1, SPAN: 1, BDI: 1, BR: 1, B: 1, DIV: 1 };
+    d.body.querySelectorAll("*").forEach((e) => { if (!ok[e.tagName]) return e.replaceWith(d.createTextNode(e.textContent)); [...e.attributes].forEach((a) => { if (!(a.name === "class" || a.name === "dir" || (a.name === "style" && /^[\w\s:;.,%#-]*$/.test(a.value)))) e.removeAttribute(a.name); }); });
+    return d.body.innerHTML; }
+  // لو طال النص (اسم طويل أو تعديل) يصغر محتوى الصفحة حتى يبقى كله ظاهرًا
+  function fit(pg) { const b = pg.querySelector(".bd"), i = b.firstElementChild; let z = 1; i.style.zoom = ""; while (z > 0.6 && i.getBoundingClientRect().height > b.getBoundingClientRect().height + 1) { z -= 0.02; i.style.zoom = z.toFixed(2); } }
+  function fitLine(e, w) { let f = parseFloat(w.getComputedStyle(e).fontSize); while (f > 8 && e.scrollWidth > e.clientWidth + 1) { f -= 0.4; e.style.fontSize = f + "px"; } }
 
-  function termDoc(r, x, ed) {
-    const out = [];
-    r.units.forEach((u) => { const L = r.lessons.filter((l) => l.u === u.seq); if (!L.length) return; const a = x.sc[L[0].code], b = x.sc[L[L.length - 1].code], n = L.reduce((s, l) => s + x.sc[l.code].n, 0), k = "t" + u.seq, st = ST.filter((s) => L.some((l) => strat(l).includes(s)));
-      out.push(["l", head("الخطة الدراسية", "الوحدة " + u.seq + ": " + esc(u.title), r, x) + `<div class="inf"><span>عدد الدروس: <b>${L.length}</b></span><span>عدد الحصص: <b>${n}</b></span><span>الصفحات: <b>${L[0].pages[0]}–${L[L.length - 1].pages[1]}</b></span><span>الفترة الزمنية: من <b>${dm(a.from)}</b> إلى <b>${dm(b.to)}</b></span></div>
-        <table class="t"><thead><tr><th rowspan="2" style="width:31%">النتاجات</th><th rowspan="2">المواد والتجهيزات<small>مصادر التعلّم</small></th><th rowspan="2">استراتيجيات التدريس</th><th colspan="2">التقويم</th><th rowspan="2" style="width:17%">أنشطة مرافقة</th><th rowspan="2" style="width:13%">التأمل الذاتي</th></tr><tr><th>الاستراتيجية</th><th>الأداة</th></tr></thead><tbody><tr>
-          ${cell(ed, k + ".o", uls(L.flatMap((l) => l.outcomes)))}${cell(ed, k + ".m", uls(["الكتاب المدرسي", "كتاب التمارين إن وُجد", "السبورة أو جهاز العرض", "أوراق عمل", "أمثلة من الحياة اليومية"]))}${cell(ed, k + ".s", uls(st))}${cell(ed, k + ".a", uls(["الملاحظة", "الورقة والقلم", "التواصل", "المعتمد على الأداء"]))}${cell(ed, k + ".d", uls(["قائمة رصد", "سلم تقدير", "سجل وصف سير التعلم", "اختبار قصير"]))}
-          ${cell(ed, k + ".x", uls(["ورقة عمل لكل درس", "اختبار تشخيصي للوحدة"].concat(L.some((l) => l.calc) ? ["تدريبات حسابية إضافية"] : ["تقرير أو لوحة عن أحد دروس الوحدة"])))}${cell(ed, k + ".r", "أشعر بالرضا عن:<br><br>التحديات:<br><br>مقترحات التحسين:<br><br>")}</tr></tbody></table>
-        <table class="t sm"><thead><tr><th style="width:36%">الدرس</th><th>الصفحات</th><th>عدد الحصص</th><th>الأسبوع</th><th>من</th><th>إلى</th><th style="width:22%">ملاحظات التنفيذ</th></tr></thead><tbody>${L.map((l) => { const s = x.sc[l.code]; return `<tr><td class="nm">${l.l}. ${esc(l.title)}</td><td>${l.pages[0]}–${l.pages[1]}</td><td>${s.n}</td><td>${s.a === s.b ? s.a : s.a + "–" + s.b}</td><td>${dm(s.from)}</td><td>${dm(s.to)}</td>${cell(ed, "n" + l.code, "")}</tr>`; }).join("")}</tbody></table>` + sign(r)]); });
-    return out;
-  }
-  function analysisDoc(r, x, ed) {
-    return r.lessons.map((l) => { const u = r.units.find((z) => z.seq === l.u) || {}, k = "a" + l.code;
-      return ["l", head("تحليل المحتوى", "الوحدة " + l.u + ": " + esc(u.title), r, x) + `<div class="inf"><span>الدرس ${l.l}: <b>${esc(l.title)}</b></span><span>الصفحات: <b>${l.pages[0]}–${l.pages[1]}</b></span><span>عدد الحصص: <b>${x.sc[l.code].n}</b></span></div>
-        <table class="t"><thead><tr><th>المفردات والمفاهيم والمصطلحات</th><th style="width:27%">الحقائق والأفكار والتعميمات</th><th>القيم والاتجاهات</th><th>المهارات</th><th>الرسومات والصور والأشكال التوضيحية</th><th style="width:19%">الأنشطة والأسئلة وقضايا المناقشة</th></tr></thead><tbody><tr>
-        ${cell(ed, k + ".t", uls(l.terms))}${cell(ed, k + ".f", uls(l.facts))}${cell(ed, k + ".v", uls(l.values))}${cell(ed, k + ".s", uls(skills(l)))}${cell(ed, k + ".g", uls((l.figs || []).slice(0, 7)))}${cell(ed, k + ".q", uls((l.acts || []).slice(0, 4).concat((l.check || []).slice(0, 2))))}</tr></tbody></table>` + sign(r)]; });
-  }
-  function prepDoc(r, x, ed) {
-    const out = [["p", `<div class="cov"><p>المملكة الأردنية الهاشمية<br>وزارة التربية والتعليم وتنمية الموارد البشرية${r.id.directorate ? "<br>مديرية التربية والتعليم " + esc(r.id.directorate) : ""}</p><h1>دفتر تحضير الدروس</h1><table><tr><td>المعلّم/ة</td><td>${esc(r.id.teacher)}</td></tr><tr><td>المدرسة</td><td>${esc(r.id.school)}</td></tr><tr><td>المبحث</td><td>${esc(r.subject)}</td></tr><tr><td>الصف</td><td>${esc(x.grade)}${x.sec ? " — " + esc(x.sec) : ""}</td></tr><tr><td>العام الدراسي</td><td>2026/2027 — الفصل الأول</td></tr></table></div>`]];
-    r.lessons.forEach((l) => { const u = r.units.find((z) => z.seq === l.u) || {}, s = x.sc[l.code], k = "p" + l.code, N = s.n, gi = x.all.findIndex((z) => z.code === l.code), prev = x.all[gi - 1], st = (l.steps || []).slice(0, 16).map((t) => t.replace(/: \d+\. /, ": ").replace("مثالًا: مثال:", "مثالًا:")), per = Math.ceil(st.length / N) || 1;
-      const mid = N === 1 ? uls(st) : Array.from({ length: N }, (_, i) => { const p = st.slice(i * per, i * per + per); return `<p class="h">الحصة ${i + 1}</p>` + uls(p.length ? p : ["تدريبات وتطبيقات على ما سبق", "حل أسئلة الدرس ومناقشتها"]); }).join("");
-      out.push(["p", head("خطة درس", "الوحدة " + l.u + ": " + esc(u.title), r, x) + `<div class="inf"><span>الدرس ${l.l}: <b>${esc(l.title)}</b></span><span>الصفحات: <b>${l.pages[0]}–${l.pages[1]}</b></span><span>الحصص: <b>${N}</b></span><span>من <b>${dm(s.from)}</b> إلى <b>${dm(s.to)}</b></span></div>
-        <table class="t kv"><tbody><tr><th>النتاجات الخاصة</th>${cell(ed, k + ".o", uls(l.outcomes))}<th>المفاهيم</th>${cell(ed, k + ".t", esc((l.terms || []).slice(0, 8).join("، ")))}</tr>
-          <tr><th>التعلّم القبلي</th>${cell(ed, k + ".b", prev ? esc("درس «" + prev.title + "»") : "خبرات الطلبة اليومية")}<th>المواد والأدوات</th>${cell(ed, k + ".m", "الكتاب المدرسي، السبورة أو جهاز العرض، ورقة عمل")}</tr>
-          <tr><th>التكامل الأفقي</th>${cell(ed, k + ".h", l.calc ? "الرياضيات: العمليات الحسابية والنسب" : "........................")}<th>التكامل الرأسي</th>${cell(ed, k + ".v", "........................")}</tr>
-          <tr><th>استراتيجيات التدريس</th>${cell(ed, k + ".s", esc(strat(l).join("، ")))}<th>التقويم وأدواته</th>${cell(ed, k + ".a", "الملاحظة (قائمة رصد)، الورقة والقلم (اختبار قصير)، التواصل (أسئلة وأجوبة)")}</tr></tbody></table>
-        <table class="t"><thead><tr><th style="width:15%">مرحلة الدرس</th><th>دور المعلّم</th><th style="width:29%">دور الطالب</th><th style="width:9%">الزمن<small>دقيقة</small></th></tr></thead><tbody>
-          <tr><th>التهيئة والاندماج</th>${cell(ed, k + ".1", (l.hook ? "يطرح سؤال التهيئة: " + esc(l.hook) + "<br>" : "") + "يعرض نتاجات الدرس.")}${cell(ed, k + ".1s", uls(["يفكّر ويجيب عن سؤال التهيئة", "يربط الدرس بخبرته السابقة"]))}${cell(ed, k + ".1t", String(5 * N))}</tr>
-          <tr><th>الشرح والتفسير</th>${cell(ed, k + ".2", mid)}${cell(ed, k + ".2s", uls(["يشارك في المناقشة ويدوّن المفاهيم", "يقرأ الجداول والمخططات ويفسّرها"].concat(l.calc ? ["يحلّ الأمثلة الحسابية على دفتره"] : ["يعطي أمثلة من حياته اليومية"], ["يعمل مع مجموعته ويعرض النتائج"])))}${cell(ed, k + ".2t", String(28 * N))}</tr>
-          <tr><th>التوسّع ودعم التميّز</th>${cell(ed, k + ".3", (l.acts && l.acts[0] ? "<b>للمتميّزين:</b> " + esc(l.acts[0]) + "<br>" : "") + "<b>للدعم:</b> ورقة عمل بأسئلة متدرّجة مع متابعة فردية.<br><b>الخاتمة:</b> يلخّص الدرس ويسأل: " + esc((l.check || [])[0] || ""))}${cell(ed, k + ".3s", uls(["يجيب عن سؤال التفكير", "يحلّ ورقة العمل", "يلخّص ما تعلّمه"]))}${cell(ed, k + ".3t", String(12 * N))}</tr></tbody></table>
-        <table class="t kv"><tbody><tr><th>الواجب البيتي</th>${cell(ed, k + ".w", esc(hw(l)), "td", 'colspan="3"')}</tr></tbody></table>
-        <table class="t rf"><tbody><tr><th>التأمل الذاتي</th>${cell(ed, k + ".r1", "أشعر بالرضا عن: ")}${cell(ed, k + ".r2", "تحديات واجهتني: ")}${cell(ed, k + ".r3", "مقترحات للتحسين: ")}</tr></tbody></table>
-        <table class="t sm"><thead><tr><th>اليوم والتاريخ</th><th>الشعبة</th><th>الحصة</th><th style="width:30%">النتاجات المتحققة</th><th style="width:28%">الواجب البيتي</th></tr></thead><tbody>${"<tr><td></td><td></td><td></td><td></td><td></td></tr>".repeat(3)}</tbody></table>` + sign(r)]); });
-    return out;
+  async function show(o) {
+    const w = window.open("", "_blank"); if (!w) return o.toast("اسمح للمتصفح بفتح نافذة جديدة", true);   // نفتحها فورًا مع الضغطة حتى لا يحجبها المتصفح
+    w.document.write('<p dir="rtl" style="font:16px Tahoma,sans-serif;padding:30px">جارٍ تجهيز الملف…</p>');
+    let r; try { await o.before(); r = await U.rpcFetch("doc_get", { p_id: o.id }); if (!r || !r.ok) throw new Error((r && r.error) || "تعذّر تجهيز الملف"); } catch (e) { w.close(); return o.toast(e.message, true); }
+    const K = KINDS[r.kind][0], KEY = "nitajati_doc_" + o.uid + "_" + r.id + "_" + r.rev, ed = r.locked ? {} : o.ls.get(KEY, {}), img = url("moe.webp?v=1");
+    const hd = `<div class="hd"><span>${esc(r.dir)}</span><span>${esc(r.head)}</span><span>${esc(r.school)}</span></div>`, ft = (i) => `<div class="ft"><span>${esc(r.tt)}: ${esc(r.tn)}</span><span>صفحة ${i + 1} من ${r.n}</span><span dir="ltr">${esc(r.form)}</span></div>`;
+    w.document.open(); w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(r.head.split(" | ").slice(0, 3).join(" - "))}</title><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet"><style>${CSS()}${r.locked ? LOCK : ""}</style></head><body>
+      <div class="tb"><div class="g"><b>${K} — ${esc(r.title)}</b><small>${r.locked ? "معاينة أول " + pgs(r.pages.length) + " من " + r.n + ". الملف كاملًا والطباعة للمشتركين" : pgs(r.n) + " · اضغط على أي خانة في الجدول لتعدّلها قبل الطباعة"}</small></div>${r.locked ? `<button id="sub">اشترك بـ${esc(o.price)}</button>` : `<button class="o" id="rst" ${Object.keys(ed).length ? "" : "hidden"}>أرجع النص الأصلي</button><button id="prt">طباعة أو حفظ PDF</button>`}</div>
+      ${r.locked ? '<div class="wm"><span>نسخة معاينة</span></div>' : ""}${r.pages.map((p, i) => `<section class="pg">${hd}<div class="bd"><div class="in">${p.replace("§IMG§", img)}</div></div>${ft(i)}</section>`).join("")}</body></html>`); w.document.close();
+    const d = w.document, sheets = [...d.querySelectorAll(".pg")], scale = () => d.documentElement.style.setProperty("--z", Math.min(1, (d.documentElement.clientWidth - 12) / 1122.5).toFixed(3));
+    const real = (f) => { d.documentElement.style.setProperty("--z", 1); f(); scale(); };   // القياس بحجم الورقة الحقيقي لا بحجم الشاشة
+    const all = () => real(() => { sheets.forEach(fit); d.querySelectorAll(".hd>*,.ft>*").forEach((e) => fitLine(e, w)); });
+    scale(); w.addEventListener("resize", scale);
+    if (r.locked) d.getElementById("sub").onclick = () => { w.close(); window.focus(); o.sub(); };
+    else {
+      const rst = d.getElementById("rst"), back = [];
+      sheets.forEach((pg, a) => pg.querySelectorAll(".bd td").forEach((td, b) => { if (td.querySelector(".w")) return; const k = a + "." + b, org = clean(td.innerHTML); back.push(() => { td.innerHTML = org; }); if (ed[k] != null) td.innerHTML = clean(ed[k]); td.contentEditable = "true"; td.spellcheck = false;   // خانات الاسم والمدرسة ثابتة
+        td.onpaste = (e) => { e.preventDefault(); d.execCommand("insertText", false, (e.clipboardData || w.clipboardData).getData("text/plain")); };
+        td.onblur = () => { const h = clean(td.innerHTML); if (h === org) delete ed[k]; else ed[k] = h.slice(0, 20000); o.ls.set(KEY, ed); rst.hidden = !Object.keys(ed).length; real(() => fit(pg)); }; }));
+      d.getElementById("prt").onclick = () => { if (d.activeElement) d.activeElement.blur(); w.focus(); w.print(); };
+      rst.onclick = () => { if (!w.confirm("نحذف تعديلاتك على هذا الملف ونرجع النص الأصلي؟")) return; Object.keys(ed).forEach((k) => delete ed[k]); o.ls.set(KEY, ed); back.forEach((f) => f()); rst.hidden = true; real(() => sheets.forEach(fit)); };
+    }
+    // الخط والشعار قبل القياس والطباعة، ولا ننتظرهما أكثر من ثوانٍ لو بطؤ الإنترنت
+    const wait = (p) => Promise.race([Promise.resolve(p).catch(() => {}), new Promise((s) => setTimeout(s, 5000))]), im = d.querySelector(".i img");
+    await wait(Promise.all([d.fonts ? d.fonts.ready : null, im && !im.complete ? new Promise((s) => { im.onload = im.onerror = s; }) : null])); all();
+    if (o.prt && !r.locked) setTimeout(() => { w.focus(); w.print(); }, 250);
   }
 
-  const CSS = `@page{size:A4;margin:8mm}@page land{size:A4 landscape;margin:7mm}*{box-sizing:border-box}body{margin:0;background:#e6e8de;font-family:Tajawal,Tahoma,sans-serif;color:#141a0c;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .tb{position:sticky;top:0;z-index:9;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:10px 16px;background:#06402a;color:#fff;font-size:15px}.tb button{background:#d6ab3c;color:#1d1a08;border:0;border-radius:10px;padding:10px 16px;font:700 15px Tajawal,Tahoma;cursor:pointer}.tb .g{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}.tb .lk{background:#fff3d6;color:#5a3d00;border-radius:8px;padding:6px 10px;font-weight:700}
-    .pg{background:#fff;margin:14px auto;padding:8mm;box-shadow:0 10px 30px -18px rgba(0,0,0,.4);width:210mm}.pg.l{width:297mm;padding:7mm}
-    @media print{body{background:#fff}.tb{display:none}.pg,.pg.l{margin:0;padding:0;box-shadow:none;width:auto;break-after:page}.pg.l{page:land}.pg:last-child{break-after:auto}}
-    .rh{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;border-bottom:2.5px solid #06402a;padding-bottom:6px;margin-bottom:7px}.rs{font-size:11.5px;font-weight:600;line-height:1.7}.rs.l{text-align:left}.rt{text-align:center}.rt h1{font-size:22px;margin:0;color:#06402a}.rt span{font-size:12.5px;color:#7a5410;font-weight:700}
-    .inf{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:12.5px;margin:0 0 7px}table.t{border-collapse:collapse;width:100%;font-size:12px;margin-bottom:7px;line-height:1.55}.t th,.t td{border:1px solid #6e7660;padding:5px 7px;vertical-align:top;text-align:right}
-    .t thead th{background:#06402a;color:#fff;text-align:center;vertical-align:middle;font-weight:700}.t thead small{display:block;font-weight:400}.t tbody th{background:#eef2ea;color:#06402a;font-weight:700;vertical-align:middle;text-align:center;width:13%}.kv td{width:37%}.rf{table-layout:fixed}.rf td{height:44px}.pi{padding:0 1px}.t.sm{font-size:11.5px}.t.sm td{text-align:center;height:22px}.t.sm td.nm{text-align:right;font-weight:600}
-    ul{margin:0;padding-inline-start:15px}li{margin:0 0 2px}.h{margin:3px 0 1px;font-weight:700;color:#7a5410}.sg{display:flex;justify-content:space-around;margin-top:12px;font-weight:700;font-size:12.5px}
-    .cov{min-height:262mm;display:flex;flex-direction:column;align-items:center;justify-content:space-around;text-align:center;border:3px double #06402a;padding:14mm}.cov p{font-size:17px;line-height:2;margin:0}.cov h1{font-size:46px;color:#06402a;margin:0}.cov table{border-collapse:collapse;font-size:18px;min-width:120mm}.cov td{border:1px solid #6e7660;padding:10px 16px;text-align:right}.cov td:first-child{background:#eef2ea;font-weight:700;color:#06402a}
-    @media screen{.e{cursor:text}.e:hover{background:#fffbe9}.e:focus{outline:2px solid #d6ab3c;background:#fffbe9}}`;
-  const LOCK = `@media print{body *{display:none!important}body:after{content:'نسخة معاينة — الطباعة للمشتركين';display:block;font:700 22px sans-serif;text-align:center;margin-top:40mm}}.lockwm{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:50}.lockwm span{font:800 70px sans-serif;color:rgba(168,119,31,.2);transform:rotate(-26deg)}`;
-
-  // كل مستند في صفحة واحدة بأكبر خط يتسع، ولا ينزل عن حد مقروء
-  function fitAll(d) { const mm = 96 / 25.4; d.querySelectorAll(".pg").forEach((pg) => { const pi = pg.querySelector(".pi"), land = pg.classList.contains("l"), max = (land ? 194 : 279) * mm * 0.97, padY = 2 * (land ? 7 : 8) * mm;
-    for (let z = 1; z >= 0.62; z -= 0.02) { pi.style.zoom = z.toFixed(2); if (pg.getBoundingClientRect().height - padY <= max) break; } }); }
-  async function print(A, c, S, codes, pv, persist) {
-    const { G, GN, idx, toast } = A, w = window.open("", "_blank"); if (!w) { toast("اسمح للمتصفح بفتح نافذة جديدة للطباعة", true); return false; }
-    w.document.write('<p dir="rtl" style="font:16px Tahoma,sans-serif;padding:30px">جارٍ التجهيز…</p>');
-    const x = { sc: schedule(idx.lessons, c), sec: c.sec, grade: GN(G).replace("الصف ", ""), all: idx.lessons }, pages = []; let locked = false;
-    try { for (const k of c.docs) { const r = await U.rpcFetch("plan_build", { p_grade: G, p_kind: k, p_codes: codes }); if (!r || !r.ok) throw new Error((r && r.error) || "تعذّر التجهيز"); locked = locked || r.locked; pages.push(...(k === "term" ? termDoc : k === "analysis" ? analysisDoc : prepDoc)(r, x, S.ed)); } }
-    catch (e) { w.close(); toast(e.message, true); return false; }
-    const lk = locked ? "معاينة أول درس — باقي الدروس والطباعة لمشتركي السجلات" : "";
-    w.document.open(); w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>الخطة والتحليل والتحضير — ${esc(GN(G))}</title><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"><style>${CSS}${locked ? LOCK : ""}</style></head><body>
-      <div class="tb"><span>${pages.length} ${pages.length > 2 && pages.length < 11 ? "صفحات" : "صفحة"} · اضغط على أي نص لتعدّله</span>${lk ? `<span class="lk">${lk}</span>` : `<span><button class="g" id="rst">أرجع النص الأصلي</button> <button id="prt">طباعة / حفظ PDF</button></span>`}</div>${locked ? '<div class="lockwm"><span>نسخة معاينة</span></div>' : ""}${pages.map(([o, h]) => `<section class="pg ${o === "l" ? "l" : ""}"><div class="pi">${h}</div></section>`).join("")}</body></html>`); w.document.close();
-    const d = w.document, fit = () => fitAll(d); fit(); try { d.fonts.ready.then(fit); } catch (e) {}
-    d.querySelectorAll(".e").forEach((el) => { const t0 = el.innerText; el.onpaste = (e) => { e.preventDefault(); d.execCommand("insertText", false, (e.clipboardData || w.clipboardData).getData("text/plain")); }; el.onblur = () => { const t = el.innerText.replace(/\n{3,}/g, "\n\n").trim(); if (t !== t0.trim()) { S.ed[el.dataset.k] = t.slice(0, 3000); persist(); fit(); } }; });
-    if (!locked) { const p = () => { if (d.activeElement) d.activeElement.blur(); fit(); w.focus(); w.print(); }; d.getElementById("prt").onclick = p;
-      d.getElementById("rst").onclick = () => { if (!w.confirm("نحذف كل تعديلاتك ونرجع النص الأصلي؟")) return; S.ed = {}; persist(); w.close(); toast("رجع النص الأصلي"); }; if (!pv) setTimeout(p, 900); }
-    return !locked;
-  }
-  window.LearnPlan = { page, DOCS, auto, schedule };
+  window.LearnPlan = { load, page, grades, subjects, has, KINDS, get me() { return M && M.me; } };
 })();

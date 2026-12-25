@@ -16,6 +16,7 @@
   const PR = { rec1: 0.5, recAll: 1, ws: 1, wl: 0.5, book: 1, capGrade: 2, capAll: 5 };
   // نص السعر بالعربي: ½ دينار، دينار واحد، 1.5 دينار، 5 دنانير
   const jt = (v) => { v = Number(v); return v === 0.5 ? "½ دينار" : v === 1 ? "دينار واحد" : v === 2 ? "ديناران" : v >= 3 && v <= 10 && v % 1 === 0 ? v + " دنانير" : v.toLocaleString("ar-JO") + " دينار"; };
+  const unit = (v) => (Number(v) === 2 ? "ديناران" : v >= 3 && v <= 10 && v % 1 === 0 ? "دنانير" : "دينار");
   const jn = (v) => Number(v).toLocaleString("ar-JO", { maximumFractionDigits: 2 });
   const ITEMS = { ws: "أوراق العمل والاختبارات الاحترافية", wl: "الاختبارات بترويستك الخاصة", book: "ملزمة الدروس للطباعة" };
   const LR = window.LearnRecords;
@@ -24,7 +25,7 @@
   const S_LOW = [FIN, "التربية الإسلامية", "اللغة العربية", "اللغة الإنجليزية", "الرياضيات", "العلوم", "الاجتماعيات", "المهارات الرقمية", "التربية المهنية", "التربية الفنية", "التربية الرياضية"];
   const S_MID = [FIN, "التربية الإسلامية", "اللغة العربية", "اللغة الإنجليزية", "الرياضيات", "الفيزياء", "الكيمياء", "العلوم الحياتية", "علوم الأرض والبيئة", "التاريخ", "الجغرافيا", "التربية الوطنية والمدنية", "المهارات الرقمية"];
   const S_HIGH = [FIN, "التربية الإسلامية", "اللغة العربية", "اللغة الإنجليزية", "الرياضيات", "الفيزياء", "الكيمياء", "العلوم الحياتية", "علوم الأرض والبيئة", "التاريخ", "المهارات الرقمية"];
-  const STU_SUBJ = { "7": S_LOW, "8": S_LOW, "9": S_MID, "10": S_MID, "11": S_HIGH, "12": S_HIGH };
+  const STU_SUBJ = { "7": S_LOW, "8": S_LOW, "9": S_MID, "10": S_MID, "11": S_HIGH, "12": S_HIGH.concat("الجغرافيا", "الفلسفة", "علوم النفس والاجتماع") };
   const TERMS = [["1", "الفصل الأول"], ["2", "الفصل الثاني"]];
 
   // ---------- تخزين محلي آمن ----------
@@ -51,6 +52,11 @@
     if (c.subjects) Object.keys(c.subjects).forEach((g) => { if (Array.isArray(c.subjects[g]) && c.subjects[g].length) STU_SUBJ[g] = c.subjects[g]; });
     if (Array.isArray(c.ready)) READY = c.ready; }
   applyCfg(window.SETTINGS_CACHED);
+  // المتوفر فعلًا لهذا المعلّم: خدمات الثقافة المالية (سجلات وأوراق وملزمة)، وملفات الخطة والتحضير لكل صف ومادة (plan.js). لا نعرض للبيع إلا الموجود
+  const finOn = () => !isT() || (subjList().includes(FIN) && READY.some((x) => x.startsWith(FIN + "|")));
+  const docGr = () => (isT() ? LearnPlan.grades() : []);
+  const grFor = (a) => (a.length > 1 ? "للصفوف " : "للصف ") + a.map((g) => GN(g).replace("الصف ", "")).join(" و");
+  const dmy = (d) => (d ? String(d).split("-").reverse().map(Number).join("/") : "");
 
   // ---------- البيانات ----------
   const D = {};
@@ -122,6 +128,7 @@
   function header() {
     const w = $("lnWho"); if (!ME) { w.classList.add("hide"); $("lnG").classList.add("hide"); return; }
     w.classList.remove("hide"); $("lnName").textContent = firstName(ME.name); $("lnRole").textContent = isT() ? "معلّم" : "طالب";
+    const wm = document.querySelector("#lnHome .wm span"); if (wm && isT() && !subjList().includes(FIN)) wm.textContent = subjList().join(" · ");   // معلّم مادة أخرى يرى مادته لا «الثقافة المالية»
     $("lnG").classList.remove("hide"); $("lnG").innerHTML = `${ic("layers", "sm")}${GN(G)}`;
   }
 
@@ -151,20 +158,23 @@
       <div class="gr-pick">${GRADES.length > 1 ? pick("pkGr", "الصف", GRADES.map(([g, n]) => [g, n]), G) : ""}${pick("pkSub", "المادة", subjList().map((x) => [x, x]), curSubj())}${pick("pkTerm", "الفصل", TERMS, TERM)}</div></div>
       ${t || !ready() ? "" : (() => { const stk = streak(), mk = mistakesAll().length; return `<div class="kpis sm"><div class="kpi"><b class="num">${stk}</b><span>${stk === 1 ? "يوم" : "أيام"} متتالية</span></div><div class="kpi"><b class="num">${Object.values(P.q).reduce((a, s) => a + s.n, 0)}</b><span>سؤالًا حللته</span></div>
         <div class="kpi"><b class="num">${mk}</b><span>في دفتر أخطائي</span></div><div class="kpi"><b class="num">${Object.keys(P.diag).length}/${idx.units.length}</b><span>تشخيص الوحدات</span></div></div>`; })()}</section>`;
+    const sg = t ? subGrades() : [], dg = docGr(), dHere = t && LearnPlan.has(G, curSubj());
+    const subOk = () => `<div class="sub-ok">${ic("check", "sm")}<span><b>${sg.every(isGift) ? "اشتراكك هدية من نتاجاتي" : "اشتراكك فعّال"}${until() ? " حتى " + dmy(until()) : ""}</b> · الصفوف: ${sg.sort((a, b) => a - b).map((g) => GN(g).replace("الصف ", "")).join("، ")}</span>${sg.length === 6 ? "" : `<button class="btn outline sm" data-go="plans">وسّع اشتراكك</button>`}</div>`;
+    const docTile = () => tile("plan", "cal", "الخطة الدراسية وتحليل المحتوى ودفتر التحضير", dHere ? "ثلاثة ملفات كاملة لمبحثك، مكتوب عليها اسمك ومدرستك وجاهزة للطباعة" : dg.length ? "جاهزة الآن " + grFor(dg) + "، وباقي صفوفك وموادك قيد التجهيز" : "نجهّزها لصفوفك وموادك، وستظهر هنا فور جاهزيتها", dg.length ? "جديد" : "قريبًا", "first");
     if (!ready()) {
+      if (t) h += (sg.length ? subOk() : "") + `<div class="tiles">${docTile()}</div>`;
       h += `<div class="card pad soon">${ic("clock", "lg")}<div><h3>${esc(curSubj())} — ${TERMS.find((x) => x[0] === TERM)[1]}</h3>
-        <p>نجهّز محتوى هذه المادة الآن، وسيظهر هنا فور جاهزيته.</p>
-        <div class="row wrap" style="gap:8px">${subjList().includes(FIN) && READY.some((x) => x.startsWith(FIN + "|")) ? `<button class="btn primary" id="toFin">افتح ${FIN} — الفصل الأول</button>` : ""}${t ? `<button class="btn outline" data-go="plans">الاشتراك والأسعار</button>` : ""}</div></div></div>`;
+        <p>${dHere ? "أوراق العمل والاختبارات والسجلات والملزمة لهذه المادة قيد التجهيز، وستظهر هنا فور جاهزيتها." : "نجهّز محتوى هذه المادة الآن، وسيظهر هنا فور جاهزيته."}</p>
+        <div class="row wrap" style="gap:8px">${subjList().includes(FIN) && READY.some((x) => x.startsWith(FIN + "|")) ? `<button class="btn primary" id="toFin">افتح ${FIN} — الفصل الأول</button>` : ""}${t && (dg.length || finOn()) ? `<button class="btn outline" data-go="plans">الاشتراك والأسعار</button>` : ""}</div></div></div>`;
       $("ln").innerHTML = h; wire(); wirePick();
       if ($("toFin")) $("toFin").onclick = () => { SUBJ = FIN; TERM = (READY.find((x) => x.startsWith(FIN + "|")) || FIN + "|1").split("|")[1]; ls.set("nitajati_subj", SUBJ); ls.set("nitajati_term", TERM); route(); };
       return;
     }
     if (t) {
-      const sg = subGrades(), full = sg.length === 6;
-      h += sg.length ? `<div class="sub-ok">${ic("check", "sm")}<span><b>${sg.every(isGift) ? "اشتراكك هدية من نتاجاتي" : "اشتراكك فعّال"}${until() ? " حتى " + esc(until()) : ""}</b> · الصفوف: ${sg.sort((a, b) => a - b).map((g) => GN(g).replace("الصف ", "")).join("، ")}</span>${full ? "" : `<button class="btn outline sm" data-go="plans">وسّع اشتراكك</button>`}</div>`
-        : `<div class="sub-cta"><div class="sc-t"><span class="pill gold">عرض الفصل</span><h3>كل شيء لكل الصفوف بـ <b class="num">${jn(PR.capAll)}</b> ${PR.capAll >= 3 && PR.capAll <= 10 ? "دنانير" : "دينار"} فقط</h3><p>خطتك وتحضيرك وسجلاتك الثمانية، وأوراق عمل بنماذج متعددة ولكل طالب، واختباراتك بترويستك، وملزمة كل صف — طوال الفصل. أي أقل من 30 قرشًا في الأسبوع.</p></div>
+      h += sg.length ? subOk()
+        : `<div class="sub-cta"><div class="sc-t"><span class="pill gold">عرض الفصل</span><h3>كل شيء لكل الصفوف بـ <b class="num">${jn(PR.capAll)}</b> ${PR.capAll >= 3 && PR.capAll <= 10 ? "دنانير" : "دينار"} فقط</h3><p>سجلاتك الثمانية، وأوراق عمل بنماذج متعددة ولكل طالب، واختباراتك بترويستك، وملزمة كل صف${dg.length ? "، ومعها الخطة والتحليل ودفتر التحضير " + grFor(dg) : ""} — طوال الفصل. أي أقل من 30 قرشًا في الأسبوع.</p></div>
           <div class="sc-b"><button class="btn gold lg" data-go="plans">اشترك الآن</button><span class="tiny">أو اختر ما تحتاجه فقط — يبدأ من ${jt(Math.min(PR.rec1, PR.wl))}</span></div></div>`;
-      h += `<div class="tiles">${tile("plan", "cal", "الخطة الدراسية وتحليل المحتوى ودفتر التحضير", "خطة الفصل بتواريخها، وتحليل كل درس، وتحضيره كاملًا — باسمك ومدرستك، جاهزة للطباعة والتعديل", "جديد", "first")}
+      h += `<div class="tiles">${docTile()}
         ${tile("build", "file", "أوراق العمل والاختبارات", "اسحب أو اختر الأسئلة · مفتاح وجدول مواصفات · نماذج متعددة ولكل طالب · متمايزة", "الأكثر استخدامًا", "hot")}
         ${tile("records", "award", "السجلات الرسمية", "8 سجلات بأسماء طلابك ونتاجات الكتاب حرفيًّا — جاهزة على A4", "")}
         ${tile("lessons", "book", "ملزمة الدروس", "تلخيص بصري لكل درس: مفاهيم ومخططات وخرائط ذهنية — للعرض والطباعة", "")}
@@ -208,12 +218,12 @@
         <tr><td>نماذج متعددة (2–4) أو نموذج لكل طالب بمفتاح مجمّع</td><td>—</td><td class="pro">✓</td></tr>
         <tr><td>أوراق متمايزة بثلاثة مستويات وأكثر من 20 سؤالًا</td><td>—</td><td class="pro">✓</td></tr>
         <tr><td>الاختبار الأول والنهائي بترويستك دون اسم المنصة</td><td>معاينة</td><td class="pro">✓</td></tr>
-        <tr><td>الخطة الدراسية وتحليل المحتوى ودفتر التحضير</td><td>معاينة</td><td class="pro">✓</td></tr>
+        ${docGr().length ? `<tr><td>الخطة الدراسية وتحليل المحتوى ودفتر التحضير (${grFor(docGr())})</td><td>معاينة</td><td class="pro">✓</td></tr>` : ""}
         <tr><td>السجلات الرسمية الثمانية بأسماء طلابك</td><td>معاينة</td><td class="pro">✓</td></tr>
         <tr><td>طباعة ملزمة الصف كاملة</td><td>معاينة</td><td class="pro">✓</td></tr></tbody></table>
       <div class="why-cta"><button class="btn gold lg" data-go="plans">اشترك بـ${jt(PR.capAll)} لكل شيء</button><span class="tiny">الدفع عبر CliQ · التفعيل بعد التأكد من التحويل · صالح حتى نهاية الفصل</span></div></section>`;
   }
-  function cmpTable() { const R = [["تتصفّح الدروس على الشاشة", "✓"], ["ورقة عمل أو اختبار بنموذج واحد (لحد 20 سؤال)", "10 دروس باليوم"], ["نموذج لكل طالب، أو 2–4 نماذج مع المفتاح", "—"], ["أوراق متمايزة، وأكثر من 20 سؤال", "—"], ["الخطة وتحليل المحتوى ودفتر التحضير", "معاينة"], ["السجلات الثمانية بأسماء طلابك", "معاينة"], ["اختباراتك بترويستك وبدون اسم المنصة", "معاينة"], ["طباعة ملزمة الصف كاملة", "معاينة"]];
+  function cmpTable() { const R = [["تتصفّح الدروس على الشاشة", "✓"], ["ورقة عمل أو اختبار بنموذج واحد (لحد 20 سؤال)", "10 دروس باليوم"], ["نموذج لكل طالب، أو 2–4 نماذج مع المفتاح", "—"], ["أوراق متمايزة، وأكثر من 20 سؤال", "—"], ...(docGr().length ? [["الخطة وتحليل المحتوى ودفتر التحضير " + grFor(docGr()), "معاينة"]] : []), ["السجلات الثمانية بأسماء طلابك", "معاينة"], ["اختباراتك بترويستك وبدون اسم المنصة", "معاينة"], ["طباعة ملزمة الصف كاملة", "معاينة"]];
     return `<section class="why"><h2>${ic("spark")} شو الفرق لما تشترك؟</h2><table class="cmp-t"><thead><tr><th></th><th>مجانًا</th><th class="pro">مشترك</th></tr></thead><tbody>${R.map(([t, f]) => `<tr><td>${t}</td><td>${f}</td><td class="pro">✓</td></tr>`).join("")}</tbody></table></section>`; }
   function unitsBlock(t) {
     const idx = cur().idx;
@@ -555,17 +565,20 @@
   // ما يأخذه المشترك: فائدة واضحة بأيقونة بدل سطر طويل
   function perks(grades, items) {
     const recs = items.filter((i) => i.startsWith("rec:")).map((i) => i.slice(4)), L = [];
-    if (recs.length > 1) L.push(["award", "سجلاتك الثمانية جاهزة بأسماء طلابك", "اطبع وسلّم، بلا رسم جداول ولا نسخ نتاجات"], ["cal", "خطتك وتحليلك ودفتر تحضيرك", "للفصل كله، بتواريخه وباسم مدرستك"]);
-    else if (recs.length) L.push(["award", "«" + ((LR.REC.find((r) => r[0] === recs[0]) || [])[1] || "سجل") + "» بأسماء طلابك", "لكل شعبك طوال الفصل"]);
-    if (items.includes("ws")) L.push(["file", "ورقة عمل أو اختبار في دقيقة", "نموذج مختلف لكل طالب، والمفتاح جاهز"]);
-    if (items.includes("wl")) L.push(["shield", "اختباراتك باسمك ومدرستك", "بترويستك أنت، ودون اسم المنصة"]);
-    if (items.includes("book")) L.push(["book", isT() ? "ملزمة الصف كاملة لطلابك" : "ملزمة صفّك كاملة", "مخططات وخرائط ذهنية وأسئلة بإجاباتها"]);
+    const dg = grades.filter((g) => isT() && LearnPlan.has(g)), fin = finOn();   // نذكر المتوفر لهذا المعلّم فقط
+    if (recs.length > 1) { if (fin) L.push(["award", "سجلاتك الثمانية جاهزة بأسماء طلابك", "اطبع وسلّم، بلا رسم جداول ولا نسخ نتاجات"]);
+      if (dg.length) L.push(["cal", "خطتك وتحليلك ودفتر تحضيرك", (dg.length < grades.length ? grFor(dg) + "، " : "") + "باسمك ومدرستك وبتواريخ الفصل"]); }
+    else if (recs.length && fin) L.push(["award", "«" + ((LR.REC.find((r) => r[0] === recs[0]) || [])[1] || "سجل") + "» بأسماء طلابك", "لكل شعبك طوال الفصل"]);
+    if (fin && items.includes("ws")) L.push(["file", "ورقة عمل أو اختبار في دقيقة", "نموذج مختلف لكل طالب، والمفتاح جاهز"]);
+    if (fin && items.includes("wl")) L.push(["shield", "اختباراتك باسمك ومدرستك", "بترويستك أنت، ودون اسم المنصة"]);
+    if (fin && items.includes("book")) L.push(["book", isT() ? "ملزمة الصف كاملة لطلابك" : "ملزمة صفّك كاملة", "مخططات وخرائط ذهنية وأسئلة بإجاباتها"]);
     return `<ul class="perks">${L.map(([i, t, d]) => `<li><span>${ic(i, "sm")}</span><div><b>${esc(t)}</b><small>${esc(d)}</small></div></li>`).join("")}</ul><p class="perks-g">${ic("layers", "sm")}${grades.length === 6 ? "لكل الصفوف 7–12" : grades.map(GN).map(esc).join("، ")} · حتى نهاية الفصل</p>`;
   }
   function describe(grades, items) {
     const recs = items.filter((i) => i.startsWith("rec:")).map((i) => i.slice(4)), parts = [];
-    if (recs.length) parts.push(recs.length >= 2 ? "السجلات الرسمية الثمانية والخطة ودفتر التحضير" : "سجل «" + ((LR.REC.find((r) => r[0] === recs[0]) || [])[1] || "") + "»");
-    ["ws", "wl", "book"].forEach((k) => { if (items.includes(k)) parts.push(ITEMS[k]); });
+    const dg = isT() && grades.some((g) => LearnPlan.has(g)), fin = finOn();
+    if (recs.length) parts.push(recs.length >= 2 ? [fin || !dg ? "السجلات الرسمية الثمانية" : "", dg ? "الخطة والتحليل ودفتر التحضير" : ""].filter(Boolean).join(" و") : "سجل «" + ((LR.REC.find((r) => r[0] === recs[0]) || [])[1] || "") + "»");
+    if (fin) ["ws", "wl", "book"].forEach((k) => { if (items.includes(k)) parts.push(ITEMS[k]); });
     return parts.join(" + ") + " — " + (grades.length === 6 ? "لكل الصفوف" : grades.map(GN).join("، ")) + "، حتى نهاية الفصل.";
   }
   function upsell(missing, onActive) {
@@ -573,7 +586,7 @@
     const b = U.openSheet(`<h3>${ic("key", "sm")} هذه الميزة للمشتركين</h3>
       <p class="muted" style="margin:4px 0 12px">${missing.map((m) => "«" + ITEMS[m] + "»").join(" و")} — افتحها لـ${GN(G)} طوال الفصل، أو خذ كل شيء لكل الصفوف.</p>
       <div class="up-g"><button class="up-o" id="upOne"><b class="num">${jd(one)}</b><span>دينار</span><em>${missing.map((m) => ITEMS[m]).join(" + ")}<br>${GN(G)}</em></button>
-        <button class="up-o best" id="upAll"><i>الأوفر</i><b class="num">${allP}</b><span>دنانير</span><em>كل شيء لكل الصفوف 7–12<br>سجلات وتحضير + أوراق عمل + ترويسة + ملزمة</em></button></div>
+        <button class="up-o best" id="upAll"><i>الأوفر</i><b class="num">${allP}</b><span>دنانير</span><em>كل شيء لكل الصفوف 7–12<br>سجلات${docGr().length ? " وتحضير" : ""} + أوراق عمل + ترويسة + ملزمة</em></button></div>
       <button class="btn ghost block" id="upPl" style="margin-top:10px">اختر بنفسك من صفحة الاشتراكات</button>`);
     b.querySelector("#upOne").onclick = () => { U.closeSheet(); buy([G], missing, onActive); };
     b.querySelector("#upAll").onclick = () => { U.closeSheet(); buy(ALLG.map((g) => g[0]), ["ws", "wl", "book", ...LR.REC.map((r) => "rec:" + r[0])], onActive); };
@@ -581,7 +594,27 @@
   }
 
   // ===================== صفحة الاشتراكات (مربعات اختيار + سعر حيّ) =====================
-  const PL = { grades: null, items: null };
+  const PL = { grades: null, items: null, dg: null };
+  const payInfo = () => `<ul class="pl-f"><li>${ic("bolt", "sm")}<span>ادفع من تلفونك عبر CliQ إلى <b dir="ltr">${esc(C.CLIQ || "sahm1990")}</b></span></li><li>${ic("check", "sm")}<span>بنفعّلك أول ما يوصل التحويل، وغالبًا بوقت قصير</span></li><li>${ic("shield", "sm")}<span>بضل شغّال لآخر الفصل، على 3 أجهزة إلك</span></li><li>${ic("chat", "sm")}<span>عندك سؤال؟ <a href="https://wa.me/962${String(C.CONTACT_PHONE || "").replace(/^0/, "")}" target="_blank" rel="noopener">احكي معنا واتساب</a></span></li></ul>`;
+  const ordList = (ord) => (ord.length ? `<div class="lbl" style="margin:20px 0 8px">طلباتي واشتراكاتي</div>` + ord.map((o) => `<div class="card pad row sp wrap" style="margin-bottom:8px"><span><b>${o.gift ? "اشتراك هدية" : "طلب " + o.no}</b> · ${o.kind === "sub" || o.kind === "book" ? esc(describe(o.grades || [], o.items || [])) : o.kind === "wl" ? "اختبار بترويسة خاصة" : "سجلات " + esc(o.section)}</span>
+      <span class="pill ${o.status === "active" ? "open" : o.status === "pending" ? "soon" : ""}">${o.status === "active" ? "مفعّل حتى " + dmy(o.until) : o.status === "pending" ? "بانتظار التأكيد" : "منتهي"}</span></div>`).join("") : "");
+  // معلّم مادة لم تجهز خدماتها بعد: نعرض له ملفات الخطة والتحضير إن وُجدت لصفوفه، ولا نبيعه ما ليس موجودًا
+  function docPlans(ord) {
+    const dg = docGr(), sel = (PL.dg = (PL.dg || dg).filter((g) => dg.includes(g))), recs = LR.REC.map((r) => "rec:" + r[0]);
+    let h = crumb("الاشتراك والأسعار", dg.length ? "ادفع مرة وحدة، واطبع لآخر الفصل" : "");
+    if (!dg.length) h += `<div class="card pad soon">${ic("clock", "lg")}<div><h3>مادتك لسا عم نجهّزها</h3><p>ما بدنا ناخذ منك إشي قبل ما تجهز. أول ما تنزل بتلاقيها هون.</p><a class="btn outline" target="_blank" rel="noopener" href="${waLink("بدي أعرف متى تجهز مادتي على نتاجاتي: " + subjList().join("، ") + ".")}">${ic("chat", "sm")}احكي معنا واتساب</a></div></div>`;
+    else { const p = price(sel, recs), subs = [...new Set(sel.flatMap((g) => LearnPlan.subjects(g)))];
+      h += `<div class="best-deal"><div><span class="pill gold">جاهزين هسا</span><h2>خطتك وتحليلك ودفتر تحضيرك، عليهم اسمك ومدرستك</h2><p>ملفات كاملة ${grFor(dg)}، مكتوبة درس درس للفصل كله. عبّي اسم المدير والمشرف مرة وحدة، وكبسة طباعة وخلصنا.</p></div>
+          <div class="bd-p"><b class="num">${jd(PR.recAll)}</b><span>${unit(PR.recAll)} للصف طول الفصل</span><button class="btn gold lg" data-go="plan">شوفهم قبل ما تدفع</button></div></div>
+        <div class="pl"><section class="card pad">${dg.length > 1 ? `<h3 class="pl-h">${ic("layers", "sm")} شو صفوفك؟</h3><div class="pl-g" style="margin-bottom:16px">${dg.map((g) => `<label class="pl-c ${sel.includes(g) ? "on" : ""}"><input type="checkbox" class="plD" value="${g}" ${sel.includes(g) ? "checked" : ""}><b>${g}</b><span>${GN(g).replace("الصف ", "")}</span></label>`).join("")}</div>` : ""}
+          <h3 class="pl-h">${ic("file", "sm")} شو رح توخذ؟</h3><div class="pl-recs big">${Object.keys(LearnPlan.KINDS).map((k) => `<span class="pl-r on">✓ ${esc(LearnPlan.KINDS[k][0])}</span>`).join("")}</div>
+          <p class="tiny" style="font-size:14px">لمبحث: ${esc(subs.join("، "))}. أوراق العمل والسجلات لمادتك لسا قيد التجهيز، ومش محسوبة بهالسعر.</p></section>
+        <aside class="card pad pl-sum"><h3>${ic("key", "sm")} المجموع</h3><div class="pl-tot"><b class="num">${jd(p.total)}</b><span>${unit(p.total)}</span></div>
+          ${sel.length ? perks(sel, recs) : `<p class="tiny">اختار صف واحد على الأقل.</p>`}<button class="btn primary block lg" id="plGo" ${sel.length ? "" : "disabled"}>اشترك هسا · ${jd(p.total)} دينار</button>${payInfo()}</aside></div>`; }
+    $("ln").innerHTML = h + ordList(ord); wire();
+    document.querySelectorAll(".plD").forEach((c) => (c.onchange = () => { PL.dg = [...document.querySelectorAll(".plD:checked")].map((x) => x.value); docPlans(ord); }));
+    if ($("plGo")) $("plGo").onclick = () => buy(sel, recs, () => { location.hash = "#/plan"; route(); });
+  }
   async function plansPage() {
     await LR.loadOrders(VID, true);
     if (!isT()) return studentPlans();
@@ -589,16 +622,18 @@
     const recSel = PL.items.filter((i) => i.startsWith("rec:"));
     const p = price(PL.grades, PL.items), all = price(ALLG.map((g) => g[0]), ["ws", "wl", "book", "rec:sum", "rec:det"]).total;
     const ord = LR.O.list.filter((o) => o.kind === "sub" || o.kind === "book" || o.kind === "records" || o.kind === "wl");
+    if (!finOn()) return docPlans(ord);
+    const dall = docGr(), dsel = PL.grades.filter((g) => LearnPlan.has(g));   // صفوف لها ملفات خطة وتحضير جاهزة
     const every = LR.REC.map((r) => "rec:" + r[0]), full = recSel.length >= 2, mineIt = PL.items.concat(full ? every : []);
     const chip = (t, on) => `<span class="pl-r ${on ? "on" : ""}">${on ? "✓ " : ""}${esc(t)}</span>`;
     let h = crumb("الاشتراك والأسعار", "اختار اللي بلزمك بس، والسعر بينحسب قدّامك") + `
-      <div class="best-deal"><div><span class="pill gold">الأوفر إلك</span><h2>كل إشي لكل الصفوف، وارتاح طول الفصل</h2><p>جهّز ملفك كامل من مكان واحد: سجلات وخطط وتحضير وأوراق عمل واختبارات وملازم. كبسة طباعة وخلصنا.</p></div>
+      <div class="best-deal"><div><span class="pill gold">الأوفر إلك</span><h2>كل إشي لكل الصفوف، وارتاح طول الفصل</h2><p>جهّز ملفك كامل من مكان واحد: سجلات وأوراق عمل واختبارات وملازم${dall.length ? "، ومعهم الخطة والتحضير " + grFor(dall) : ""}. كبسة طباعة وخلصنا.</p></div>
         <div class="bd-p"><b class="num">${all}</b><span>دنانير للفصل كله</span><button class="btn gold lg" id="plAll">بدّي كل إشي</button><span class="tiny" style="color:#f6ecd3">بدل <s>${price(ALLG.map((g) => g[0]), ["ws", "wl", "book", "rec:sum", "rec:det"]).per * ALLG.length}</s> دينار لو أخذت كل صف لحاله</span></div></div>
       <section class="card pad pl-top"><h3 class="pl-h">${ic("award", "sm")} شو بتطبع بكبسة وحدة؟</h3>
-        <p class="tiny">8 سجلات رسمية بأسماء طلابك، ومعهم 3 ملفات للتحضير. كلهم بـ${jt(PR.recAll)} للصف طول الفصل.</p>
-        <div class="pl-recs big">${LR.REC.map(([k, t]) => chip(t, full || recSel[0] === "rec:" + k)).join("")}${LearnPlan.DOCS.map((d) => chip(d[1], full)).join("")}</div>
+        <p class="tiny">8 سجلات رسمية بأسماء طلابك${dsel.length ? "، ومعهم 3 ملفات للتحضير" + (PL.grades.length > dsel.length ? " " + grFor(dsel) : "") : ""}. كلهم بـ${jt(PR.recAll)} للصف طول الفصل.${dall.length && !dsel.length ? " ملفات الخطة والتحضير جاهزة هسا " + grFor(dall) + "." : ""}</p>
+        <div class="pl-recs big">${LR.REC.map(([k, t]) => chip(t, full || recSel[0] === "rec:" + k)).join("")}${dsel.length ? Object.keys(LearnPlan.KINDS).map((k) => chip(LearnPlan.KINDS[k][0], full)).join("") : ""}</div>
         <div class="seg" id="plRm"><button data-v="all" aria-pressed="${full}">بدّي الكل · ${jd(PR.recAll)} د</button><button data-v="1" aria-pressed="${recSel.length === 1}">سجل واحد · ${jd(PR.rec1)} د</button><button data-v="0" aria-pressed="${recSel.length === 0}">بدون سجلات</button></div>
-        ${recSel.length === 1 ? `<select class="input" id="plR1" style="margin-top:8px" aria-label="اختر السجل">${LR.REC.map(([k, t]) => `<option value="rec:${k}" ${recSel[0] === "rec:" + k ? "selected" : ""}>${esc(t)}</option>`).join("")}</select><p class="tiny" style="margin-top:6px">زيد ${jd(+(PR.recAll - PR.rec1).toFixed(2))} دينار بس، وخذ الثمانية ومعهم الخطة ودفتر التحضير.</p>` : ""}</section>
+        ${recSel.length === 1 ? `<select class="input" id="plR1" style="margin-top:8px" aria-label="اختر السجل">${LR.REC.map(([k, t]) => `<option value="rec:${k}" ${recSel[0] === "rec:" + k ? "selected" : ""}>${esc(t)}</option>`).join("")}</select><p class="tiny" style="margin-top:6px">زيد ${jd(+(PR.recAll - PR.rec1).toFixed(2))} دينار بس، وخذ الثمانية${dsel.length ? " ومعهم الخطة ودفتر التحضير" : " كلهم"}.</p>` : ""}</section>
       <div class="pl"><section class="card pad"><h3 class="pl-h">${ic("layers", "sm")} شو صفوفك؟</h3>
         <div class="pl-g">${GRADES.map(([g, n]) => `<label class="pl-c ${PL.grades.includes(g) ? "on" : ""}"><input type="checkbox" class="plG" value="${g}" ${PL.grades.includes(g) ? "checked" : ""}><b>${g}</b><span>${n}</span></label>`).join("")}
           <label class="pl-c all ${PL.grades.length === GRADES.length ? "on" : ""}"><input type="checkbox" id="plGA" ${PL.grades.length === GRADES.length ? "checked" : ""}><b>${ic("check", "sm")}</b><span>${GRADES.length < ALLG.length ? "كل صفوفي" : "كل الصفوف"}</span></label></div>
@@ -608,17 +643,15 @@
            ["book", "ملزمة الصف كاملة", "مخططات وخرائط ذهنية وأسئلة بإجاباتها. اطبعها ووزّعها على طلابك", PR.book]].map(([k, t, d, pr]) =>
           `<label class="pl-i ${PL.items.includes(k) ? "on" : ""}"><input type="checkbox" class="plI" value="${k}" ${PL.items.includes(k) ? "checked" : ""}><span class="grow"><b>${t}</b><span class="tiny">${d}</span></span><span class="pl-pr"><b class="num">${jd(pr)}</b> د</span></label>`).join("")}</section>
         <aside class="card pad pl-sum"><h3>${ic("key", "sm")} شو رح توخذ؟</h3>
-          <div class="pl-tot"><b class="num">${jd(p.total)}</b><span>${p.total === 2 ? "ديناران" : p.total >= 3 && p.total <= 10 && p.total % 1 === 0 ? "دنانير" : "دينار"}</span></div>
+          <div class="pl-tot"><b class="num">${jd(p.total)}</b><span>${unit(p.total)}</span></div>
           ${PL.grades.length && PL.items.length ? perks(PL.grades, mineIt) : `<p class="tiny">${PL.grades.length ? "اختار إشي واحد على الأقل." : "اختار صف واحد على الأقل."}</p>`}
           ${p.raw > p.total ? `<div class="pl-save">${ic("spark", "sm")} وفّرت ${jd(+(p.raw - p.total).toFixed(2))} دينار لأنك أخذتهم مع بعض</div>` : ""}
           ${PL.grades.length < 6 && p.total > all ? `<div class="pl-nudge hot">اختيارك بـ<b class="num">${jd(p.total)}</b> دنانير، و<b>كل إشي لكل الصفوف</b> بـ<b class="num">${all}</b> بس! وفّر ${jd(+(p.total - all).toFixed(2))} دينار. <button class="btn gold sm" id="plUp">خذ الكل بـ${all}</button></div>`
             : PL.grades.length < 6 && p.total >= 3 && p.total < all ? `<div class="pl-nudge">زيد ${jd(+(all - p.total).toFixed(2))} بس، وخذ <b>كل إشي لكل الصفوف</b>. <button class="btn gold sm" id="plUp">خذ الكل بـ${all}</button></div>`
             : PL.grades.length < 6 && p.total === all ? `<div class="pl-nudge">بنفس السعر بتوخذ <b>كل إشي لكل الصفوف</b>. <button class="btn gold sm" id="plUp">خذ الكل بـ${all}</button></div>` : ""}
           <button class="btn primary block lg" id="plGo" ${PL.grades.length && PL.items.length ? "" : "disabled"}>اشترك هسا · ${jd(p.total)} دينار</button>
-          <ul class="pl-f"><li>${ic("bolt", "sm")}<span>ادفع من تلفونك عبر CliQ إلى <b dir="ltr">${esc(C.CLIQ || "sahm1990")}</b></span></li><li>${ic("check", "sm")}<span>بنفعّلك أول ما يوصل التحويل، وغالبًا بوقت قصير</span></li><li>${ic("shield", "sm")}<span>بضل شغّال لآخر الفصل، على 3 أجهزة إلك</span></li><li>${ic("chat", "sm")}<span>عندك سؤال؟ <a href="https://wa.me/962${String(C.CONTACT_PHONE || "").replace(/^0/, "")}" target="_blank" rel="noopener">احكي معنا واتساب</a></span></li></ul></aside></div>`;
-    if (ord.length) h += `<div class="lbl" style="margin:20px 0 8px">طلباتي واشتراكاتي</div>` + ord.map((o) => `<div class="card pad row sp wrap" style="margin-bottom:8px"><span><b>${o.gift ? "اشتراك هدية" : "طلب " + o.no}</b> · ${o.kind === "sub" || o.kind === "book" ? esc(describe(o.grades || [], o.items || [])) : o.kind === "wl" ? "اختبار بترويسة خاصة" : "سجلات " + esc(o.section)}</span>
-      <span class="pill ${o.status === "active" ? "open" : o.status === "pending" ? "soon" : ""}">${o.status === "active" ? "مفعّل حتى " + o.until : o.status === "pending" ? "بانتظار التأكيد" : "منتهي"}</span></div>`).join("") +
-      ``;
+          ${payInfo()}</aside></div>`;
+    h += ordList(ord);
     h += cmpTable();
     $("ln").innerHTML = h; wire();
     const redraw = () => plansPage();
@@ -634,7 +667,7 @@
   async function studentPlans() {
     await LR.loadOrders(VID, true); const ok = has(G, "book");
     $("ln").innerHTML = crumb("ملزمتي للطباعة", GN(G)) + `<div class="best-deal"><div><span class="pill gold">ملزمة ${GN(G)}</span><h2>اطبع ملزمة صفّك كاملة</h2><p>تلخيص كل دروس الفصل بالمخططات والخرائط الذهنية والأمثلة ومسرد المصطلحات و«أختبر نفسي» بإجاباتها — تطبعها متى شئت حتى نهاية الفصل. عرض الدروس على الشاشة يبقى مجانيًّا دائمًا.</p></div>
-      <div class="bd-p">${ok && isGift(G) ? `<b style="font-size:26px">اشتراكك هدية</b><span>من نتاجاتي${until() ? " · حتى " + esc(until()) : ""}</span>` : `<b class="num">${jn(PR.book)}</b><span>دينار للفصل</span>`}${ok ? `<button class="btn primary lg" id="spP">اطبع الملزمة</button>` : `<button class="btn gold lg" id="spB">اطلبها الآن</button><button class="btn ghost sm" id="spV">معاينة مجانية</button>`}</div></div>`;
+      <div class="bd-p">${ok && isGift(G) ? `<b style="font-size:26px">اشتراكك هدية</b><span>من نتاجاتي${until() ? " · حتى " + dmy(until()) : ""}</span>` : `<b class="num">${jn(PR.book)}</b><span>دينار للفصل</span>`}${ok ? `<button class="btn primary lg" id="spP">اطبع الملزمة</button>` : `<button class="btn gold lg" id="spB">اطلبها الآن</button><button class="btn ghost sm" id="spV">معاينة مجانية</button>`}</div></div>`;
     wire(); await loadIdx();
     if ($("spP")) $("spP").onclick = () => printBooklet();
     if ($("spV")) $("spV").onclick = () => printBooklet();
@@ -733,8 +766,9 @@
 
   // ===================== الخطة وتحليل المحتوى ودفتر التحضير (plan.js) =====================
   async function planPage() {
-    await loadIdx(); await LR.loadOrders(VID, true); const se = await NA.session();
-    return LearnPlan.page({ $, G, GN, idx: cur().idx, ls, has, crumb, gradeChips, wire, toast, buy, jt, PR, recs: LR.REC.map((r) => "rec:" + r[0]), uid: (se && se.user && se.user.id) || "x" }).catch(() => toast("تعذّر التحميل", true));
+    await Promise.all([LR.loadOrders(VID, true), Roster.init()]); const se = await NA.session();
+    const sections = (g) => { const x = Roster.grade(g); return x.list.filter((s) => x.sec[s].length); };   // شعب فيها طلاب محفوظون على هذا الجهاز
+    return LearnPlan.page({ $, G, GN, ls, has, crumb, gradeChips, wire, toast, buy, jt, PR, sections, subj: curSubj(), recs: LR.REC.map((r) => "rec:" + r[0]), uid: (se && se.user && se.user.id) || "x" }).catch(() => toast("تعذّر التحميل", true));
   }
 
   // ===================== الموجّه =====================
@@ -742,7 +776,7 @@
     if (!ME) { $("ln").innerHTML = '<div class="card pad tiny">جارٍ التحميل…</div>'; syncMe().then((ok) => ok && route()); return; }
     header();
     const [k, a] = (location.hash || "").replace("#/", "").split("/");
-    if (k && k !== "plans" && !ready()) { location.hash = ""; return; }
+    if (k && k !== "plans" && !(k === "plan" && isT()) && !ready()) { location.hash = ""; return; }
     if (k === "lesson" && a) return lessonPage(a).catch(() => toast("تعذّر التحميل", true));
     if (k === "lessons") return lessonsPage();
     if (k === "build") return builder(a).catch((e) => loadErr(e, "تعذّر تحميل الأسئلة"));
@@ -767,7 +801,7 @@
   syncMe().then(async (ok) => {
     if (!ok) return;
     try { applyCfg(await Promise.race([window.SETTINGS, new Promise((r) => setTimeout(r, 2500))])); } catch (e) {}
-    await LR.loadOrders(VID); header();
+    await Promise.all([LR.loadOrders(VID), isT() ? LearnPlan.load() : null]); header();
     route();
   });
 })();

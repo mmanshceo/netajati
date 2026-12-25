@@ -64,7 +64,7 @@
   .bk-qa{display:grid;gap:8px}.bk-qa details,.bk-qa .it{border:1.3px solid var(--bk-line);border-radius:12px;padding:8px 12px;background:var(--bk-soft)}
   .bk-qa summary{cursor:pointer;font-weight:700}.bk-qa .a{margin-top:6px;color:#2f3c18;white-space:pre-wrap}
   .bk-sum{border-radius:18px;padding:14px 16px;background:linear-gradient(120deg,#fbf5e6,#fff);border:2px solid #bf902a;margin-bottom:14px;break-inside:avoid}
-  .bk-sum h3{margin:0 0 8px;color:#7a5410;display:flex;gap:8px;align-items:center}
+  .bk-sum h3{margin:0 0 8px;color:#5e400a;display:flex;gap:8px;align-items:center}
   .bk-sum ol{margin:0;padding-inline-start:22px}.bk-sum li{margin:3px 0}
   .bk-terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
   .bk-term{border:1.3px solid var(--bk-line);border-radius:12px;padding:8px 12px;background:#fff}
@@ -123,7 +123,7 @@
     const answers = `<section class="pg"><h2 class="th">${svg("check", 22)} إجابات «أختبر نفسي»</h2>${items.map((x) => `<div class="ans"><b>${esc(x.d.title)}</b><ol>${((x.d.booklet || {}).check || []).map((c) => `<li>${esc(c.a)}</li>`).join("")}</ol></div>`).join("")}</section>`;
     w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ملزمة ${esc(ctx.gradeName)} — ${PLATFORM}</title>
       <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-      <style>@page{size:A4;margin:10mm 10mm 13mm;@bottom-center{content:"© ${PLATFORM} للاختبارات الذكية وتقويم الأداء — يُمنع النسخ لغير الاستخدام الشخصي";font:7.5pt Tajawal,sans-serif;color:#666}@bottom-left{content:counter(page);font:8pt Arial,sans-serif;color:#666}${ctx.owner ? `@top-center{content:"نسخة خاصة بـ: ${String(ctx.owner).replace(/["\\<>{};]/g, "")}";font:7.5pt Tajawal,sans-serif;color:#888}` : ""}}
+      <style>@page{size:A4;margin:10mm 10mm 13mm;@bottom-center{content:"© ${PLATFORM} للاختبارات الذكية وتقويم الأداء — يُمنع النسخ لغير الاستخدام الشخصي";font:7.5pt Tajawal,sans-serif;color:#333}@bottom-left{content:counter(page);font:8pt Arial,sans-serif;color:#333}${ctx.owner ? `@top-center{content:"نسخة خاصة بـ: ${String(ctx.owner).replace(/["\\<>{};]/g, "")}";font:7.5pt Tajawal,sans-serif;color:#444}` : ""}}
       body{margin:0;background:#e6e8de;font-family:Tajawal,Tahoma,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:14px}
       .tb{position:sticky;top:0;z-index:9;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:#2f3c18;color:#fff}
       .tb button{background:#bf902a;color:#fff;border:0;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer}.tb .lk{background:#fff3d6;color:#5a3d00;border-radius:8px;padding:6px 10px;font-weight:700}

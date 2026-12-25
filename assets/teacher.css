@@ -204,7 +204,7 @@ table.t td .input{min-height:38px;font-size:14px;padding:0 10px}
 .qitem ol li.ok{background:var(--ok-bg);color:var(--ok);font-weight:700}
 .big-code{font-family:var(--f-disp);font-size:28px;font-weight:800;letter-spacing:.2em;color:var(--accent);background:var(--accent-soft);border-radius:12px;padding:4px 14px}
 .pill.draft{background:var(--warn-bg);color:var(--warn)} .pill.scheduled{background:var(--l3-bg);color:var(--l3)} .pill.bad{background:var(--danger-bg);color:var(--danger)}
-.pill.brand{background:var(--accent-soft);color:var(--accent)} .pill.gold{background:var(--gold-soft);color:var(--gold)}
+.pill.brand{background:var(--accent-soft);color:var(--accent)} .pill.gold{background:var(--gold-soft);color:var(--gold-ink)}
 .distbar{display:flex;align-items:flex-end;gap:6px;height:80px;margin:6px 0 22px}
 .distbar i{flex:1;background:var(--surface-2);border-radius:6px 6px 0 0;position:relative;min-height:4px}
 .distbar i.ok{background:var(--ok)}
@@ -353,7 +353,7 @@ img.sav{border-radius:50%;object-fit:cover;vertical-align:middle;margin-inline-e
 .ofx .lw{display:grid;grid-template-columns:auto 1fr 92px 64px;gap:6px 10px;align-items:center;padding:6px 10px;border-radius:12px}
 .ofx .lw:nth-child(even){background:var(--surface-2)}.ofx .lw.off{opacity:.55}
 .ofx .lw .w{width:84px}.ofx .lw .nq{font:700 15px var(--f-disp);text-align:center}
-.ofx .uh{font-weight:700;color:var(--gold);font-size:13px;margin:10px 0 4px}
+.ofx .uh{font-weight:700;color:var(--gold-ink);font-size:13px;margin:10px 0 4px}
 .bpt{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 .bpt th{background:var(--accent);color:var(--accent-ink);padding:6px 8px;font-weight:600;text-align:center}
 .bpt td{padding:5px 8px;border-top:1px solid var(--line);text-align:center}.bpt td:first-child{text-align:right}
