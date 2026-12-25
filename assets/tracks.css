@@ -1,0 +1,52 @@
+/* أيقونات حقول التوجيهي والشعب. تعمل في صفحات المنصة (brand.css) وفي أسئلة البداية (survey.css) */
+.tk-g,.tk-m,.sc{--c-s:var(--surface,var(--card));--c-l:var(--line);--c-a:var(--accent,var(--brand));--c-ai:var(--accent-ink,#fff);--c-t:var(--accent-soft,var(--soft));--c-at:var(--accent,var(--brand-ink));--c-2:var(--ink-3,var(--sub))}
+html[data-skin] .tk-g,html[data-skin] .tk-m,html[data-skin] .sc{--c-ai:var(--accent-ink)}
+
+.tk-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tk-c{display:grid;justify-items:center;align-content:start;gap:3px;min-height:128px;padding:16px 8px 12px;border:1.5px solid var(--c-l);border-radius:14px;background:var(--c-s);color:var(--ink);font:inherit;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.tk-i{display:grid;place-items:center;width:52px;height:52px;margin-bottom:6px;border-radius:14px;background:var(--c-t);color:var(--c-at);transition:background .15s,color .15s}
+.tk-i svg{width:28px;height:28px}
+.tk-c b{font-size:17px;font-weight:800;line-height:1.35}.tk-c small{font-size:13px;line-height:1.5;color:var(--c-2)}
+.tk-c:hover{border-color:var(--c-a)}
+.tk-c[aria-pressed=true]{border-color:var(--c-a);background:var(--c-t);box-shadow:inset 0 0 0 1px var(--c-a)}
+.tk-c[aria-pressed=true] .tk-i{background:var(--c-a);color:var(--c-ai)}
+.tk-m{margin-top:14px;padding:14px 16px 16px;border-radius:14px;background:var(--c-s);border:1.5px solid var(--c-l);animation:tkIn .28s ease both}
+@keyframes tkIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.tk-l{margin:0 0 8px;font-weight:700;font-size:15.5px}.tk-l small{font-weight:500;font-size:13.5px;color:var(--c-2);margin-inline-start:6px}.tk-s+.tk-l{margin-top:16px}
+.tk-s{display:flex;flex-wrap:wrap;gap:8px}
+.tk-o,.tk-p{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 14px;border-radius:10px;font:inherit;font-size:15px;line-height:1.4}
+.tk-o{background:var(--c-t);color:var(--c-at);font-weight:700}
+.tk-p{min-height:44px;border:1.5px solid var(--c-l);background:var(--c-s);color:var(--ink);cursor:pointer}
+.tk-p:hover{border-color:var(--c-a)}.tk-p[aria-pressed=true]{background:var(--c-a);border-color:var(--c-a);color:var(--c-ai);font-weight:700}
+@media (max-width:760px){.tk-g{grid-template-columns:repeat(2,minmax(0,1fr))}.tk-c{min-height:118px}}
+
+/* الشعب: كل شعبة مربع بحرفها */
+.sc{display:grid;gap:10px}
+.sc-w{margin-top:14px}
+.sc-r{display:flex;align-items:center;gap:12px}
+.sc.tr .sc-r{padding:10px 12px;border:1.5px solid var(--c-l);border-radius:14px;background:var(--c-s);flex-wrap:wrap}
+.sc.tr .sc-r.on{border-color:var(--c-a)}
+.sc-h{display:flex;align-items:center;gap:10px;flex:1 1 168px;min-width:0}
+.sc-h svg{flex:none;box-sizing:content-box;width:24px;height:24px;padding:9px;border-radius:12px;background:var(--c-t);color:var(--c-at)}
+.sc-r.on .sc-h svg{background:var(--c-a);color:var(--c-ai)}
+.sc-h b{display:block;font-size:16px;line-height:1.35}.sc-h small{display:block;font-size:12.5px;line-height:1.45;color:var(--c-2)}
+.sc-l{display:flex;flex-wrap:wrap;gap:8px}
+.sc-x{width:50px;height:50px;padding:0;border:1.5px solid var(--c-l);border-radius:14px;background:var(--c-s);color:var(--ink);font:800 22px/1 Tajawal,sans-serif;cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .15s}
+.sc-x:hover{border-color:var(--c-a)}.sc-x:active{transform:scale(.95)}
+.sc-x[aria-pressed=true]{background:var(--c-a);border-color:var(--c-a);color:var(--c-ai)}
+.sc-x:disabled{opacity:.5;cursor:not-allowed}
+.sc-x.w{width:auto;min-width:50px;padding:0 14px;font-size:16px}
+.sc-m{justify-self:start;min-height:40px;padding:0 4px;border:0;background:none;color:var(--c-at);font:700 14.5px Tajawal,sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.sc-n{display:flex;gap:8px;align-items:center}.sc-n .input{max-width:220px}
+.tk-c:focus-visible,.tk-p:focus-visible,.sc-x:focus-visible,.sc-m:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (max-width:480px){.sc.tr .sc-r{padding:10px;gap:8px 10px}.sc.tr .sc-h{flex-basis:100%}}
+@media (prefers-reduced-motion:reduce){.tk-m{animation:none}.sc-x,.tk-c,.tk-i{transition:none}}
+
+/* شعب المعلم في صفحة السجلات: مربع لكل شعبة وتحته عدد طلابها */
+.sc-my{display:flex;flex-wrap:wrap;gap:8px}
+.sc-my button{display:grid;justify-items:center;align-content:center;gap:2px;min-width:58px;height:64px;padding:0 8px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);cursor:pointer}
+.sc-my b{font:800 21px/1.1 Tajawal,sans-serif}.sc-my b.t{font-size:15.5px}.sc-my span{font-size:12.5px;color:var(--ink-3)}
+.sc-my button:hover{border-color:var(--accent)}
+.sc-my button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.sc-my button[aria-pressed=true] span{color:inherit}
+.sc-my .add{border-style:dashed;color:var(--accent)}.sc-my .add b{font-size:24px;font-weight:500}
+.sc-btn{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:right;cursor:pointer}.sc-btn svg{width:18px;height:18px;color:var(--ink-3)}

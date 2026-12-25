@@ -39,23 +39,31 @@
     clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), isErr ? 4200 : 2400);
   }
 
-  // لوحة منبثقة واحدة لكل الصفحة
+  // لوحة منبثقة واحدة لكل الصفحة. التركيز (لوحة المفاتيح وقارئ الشاشة) يدخلها عند فتحها، ويبقى فيها، ويرجع إلى مكانه عند إغلاقها
+  let sheetBack = null;
+  const inSheet = () => [...$("sheet").querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex="0"]')].filter((e) => !e.disabled && e.getClientRects().length && (e.tagName === "SUMMARY" || !e.closest("details:not([open])")));
   function ensureSheet() {
     if ($("sheet")) return;
     const s = document.createElement("div"); s.id = "scrim"; s.className = "scrim"; document.body.appendChild(s);
-    const d = document.createElement("div"); d.id = "sheet"; d.className = "sheet"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true");
+    const d = document.createElement("div"); d.id = "sheet"; d.className = "sheet"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.tabIndex = -1;
     d.innerHTML = '<button class="close" id="sheetX" aria-label="إغلاق">✕</button><div id="sheetBody"></div>';
     document.body.appendChild(d);
     s.onclick = closeSheet; $("sheetX").onclick = closeSheet;
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") return closeSheet(); if (e.key !== "Tab" || !d.classList.contains("on")) return;
+      const f = inSheet(), a = document.activeElement, out = !d.contains(a) || a === d; if (!f.length) return e.preventDefault();
+      if (e.shiftKey ? out || a === f[0] : !d.contains(a) || a === f[f.length - 1]) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } });
   }
   function openSheet(html, wide) {
-    ensureSheet(); $("sheetBody").innerHTML = html;
-    $("sheet").classList.toggle("wide", !!wide);
-    $("sheet").classList.add("on"); $("scrim").classList.add("on"); $("sheet").scrollTop = 0;
+    ensureSheet(); const d = $("sheet"); if (!d.classList.contains("on")) sheetBack = document.activeElement;
+    $("sheetBody").innerHTML = html; const h = $("sheetBody").querySelector("h1,h2,h3"); if (h) { h.id = h.id || "sheetT"; d.setAttribute("aria-labelledby", h.id); } else d.removeAttribute("aria-labelledby");
+    d.classList.toggle("wide", !!wide);
+    d.classList.add("on"); $("scrim").classList.add("on"); d.scrollTop = 0; d.focus({ preventScroll: true });
     return $("sheetBody");
   }
-  function closeSheet() { if ($("sheet")) { $("sheet").classList.remove("on"); $("scrim").classList.remove("on"); } }
+  function closeSheet() {
+    const d = $("sheet"); if (!d || !d.classList.contains("on")) return; d.classList.remove("on"); $("scrim").classList.remove("on");
+    const b = sheetBack; sheetBack = null; if (b && b !== document.body && b.isConnected) b.focus({ preventScroll: true });
+  }
   function confirmSheet(title, body, okText, danger) {
     return new Promise((res) => {
       const b = openSheet('<h3>' + esc(title) + '</h3><div class="muted" style="margin-bottom:16px">' + body + '</div>' +

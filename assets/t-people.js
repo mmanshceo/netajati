@@ -120,14 +120,13 @@
       await reloadStudents(); T.route();
     } catch (e) { toast(e.message, true); }
   }
-  function sectionSheet(sec) {
-    const b = openSheet(`<h3>${sec ? "تسمية الشعبة" : "شعبة جديدة"}</h3><label class="field"><span>اسم الشعبة</span><input class="input" id="snName" value="${esc(sec ? sec.name : "")}" placeholder="مثال: أعمال / ب"></label>
-      <div class="foot"><button class="btn primary grow" id="snGo">حفظ</button></div>`);
-    b.querySelector("#snGo").onclick = async () => {
-      try { const r = await T.rpc("t_save_section", { p: { id: sec ? sec.id : null, name: b.querySelector("#snName").value } });
-        closeSheet(); toast("حُفظت الشعبة"); S.sec = r.id; try { localStorage.setItem("nitajati_t_sec", r.id); } catch (e) {}
-        await T.loadAll(); T.route(); } catch (e) { toast(e.message, true); }
-    };
+  // اسم الشعبة بالأيقونات: الحقل وحرف الشعبة، أو أي اسم آخر
+  async function sectionSheet(sec) {
+    const v = await Tracks.ask({ title: sec ? "تسمية الشعبة" : "شعبة جديدة", grade: "12", voc: true, value: sec ? [sec.name] : [], used: S.sections.filter((x) => !sec || x.id !== sec.id).map((x) => x.name), ok: "حفظ" });
+    if (!v || v === "del") return;
+    try { const r = await T.rpc("t_save_section", { p: { id: sec ? sec.id : null, name: v[0] } });
+      toast("حُفظت الشعبة"); S.sec = r.id; try { localStorage.setItem("nitajati_t_sec", r.id); } catch (e) {}
+      await T.loadAll(); T.route(); } catch (e) { toast(e.message, true); }
   }
   // بطاقات الدخول: رابط المنصة وطريقة الدخول بالحساب
   async function printCards(studs, sec) {

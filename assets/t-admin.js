@@ -82,19 +82,22 @@
       <p class="tiny" style="margin:4px 0 8px">${one ? "الطالب له صف واحد." : "اختر صفًّا أو أكثر."}</p>
       <div class="row wrap" style="gap:6px" id="gsG">${G6.map(([g, n]) => `<button type="button" class="btn sm" data-sgg="${g}">${n}</button>`).join("")}</div>
       ${te ? `<p class="tiny" style="margin:14px 0 8px">المواد (مادة أو مادتان):</p><div class="row wrap" style="gap:6px" id="gsS">${all.map((m, i) => `<button type="button" class="btn sm" data-sgs="${i}">${esc(m)}</button>`).join("")}</div>` : ""}
+      ${te ? "" : `<div id="gsT" style="margin-top:14px"><p class="tiny" style="margin:0 0 8px">حقله في التوجيهي:</p><div id="gsTk"></div></div>`}
       <div class="tiny" id="gsN" style="margin-top:12px;line-height:1.9"></div>
       <div class="row" style="margin-top:14px"><button class="btn primary grow" id="gsOk">حفظ</button><button class="btn ghost" id="gsNo">إلغاء</button></div>`);
     const set = (k, on) => { k.className = "btn sm " + (on ? "primary" : "outline"); k.setAttribute("aria-pressed", on); };
     const paint = () => { b.querySelectorAll("[data-sgg]").forEach((k) => set(k, gr.includes(k.dataset.sgg))); b.querySelectorAll("[data-sgs]").forEach((k) => set(k, sb.includes(all[+k.dataset.sgs])));
       const paid = (x.sub_grades || []).map(String), miss = paid.length ? gr.filter((g) => !paid.includes(g)) : [];
       b.querySelector("#gsN").innerHTML = miss.length ? `<span class="pill warn">انتبه</span> اشتراكه على: ${paid.sort(by).map((g) => NM[g] || g).join("، ")}. لا ينتقل إلى ${miss.sort(by).map((g) => NM[g]).join("، ")}، ويحتاج اشتراكًا جديدًا للصف الجديد.` : "";
+      if (!te) b.querySelector("#gsT").classList.toggle("hide", !gr.includes("12"));
       b.querySelector("#gsOk").disabled = !gr.length || (te && !sb.length); };
+    const tk = { track: x.track || null, pick: x.track ? x.pick || "" : null }; if (!te) Tracks.chooser(b.querySelector("#gsTk"), tk);
     paint();
     b.querySelectorAll("[data-sgg]").forEach((k) => (k.onclick = () => { const g = k.dataset.sgg; gr = one ? [g] : gr.includes(g) ? gr.filter((y) => y !== g) : gr.concat(g); paint(); }));
     b.querySelectorAll("[data-sgs]").forEach((k) => (k.onclick = () => { const m = all[+k.dataset.sgs]; if (sb.includes(m)) sb = sb.filter((y) => y !== m); else if (sb.length >= 2) return toast("مادتان على الأكثر — ألغِ واحدة أولًا", true); else sb = sb.concat(m); paint(); }));
     b.querySelector("#gsNo").onclick = U.closeSheet;
-    b.querySelector("#gsOk").onclick = async (e) => { e.target.disabled = true;
-      try { await call("a_set_survey", { p_id: x.id, p_grades: gr, p_subjects: te ? sb : null }); U.closeSheet(); toast("حُفظ التغيير لـ" + x.name); T.route(); } catch (er) { toast(er.message, true); paint(); } };
+    b.querySelector("#gsOk").onclick = async (e) => { const m = !te && gr.includes("12") && tk.track ? Tracks.missing(tk) : ""; if (m) return toast(m, true); e.target.disabled = true;
+      try { await call("a_set_survey", { p_id: x.id, p_grades: gr, p_subjects: te ? sb : null, p_track: !te && gr.includes("12") ? tk.track : null, p_pick: tk.pick || null }); U.closeSheet(); toast("حُفظ التغيير لـ" + x.name); T.route(); } catch (er) { toast(er.message, true); paint(); } };
   }
   T.view("customers", {
     title: "العملاء", sub: () => "كل الحسابات: الاسم، آخر زيارة، تاريخ إنشاء الحساب، والاشتراك",
@@ -122,11 +125,11 @@
         (!CF.q || norm([x.name, x.email, x.school, x.directorate].join(" ")).includes(norm(CF.q))));
       const draw = () => { const f = filt();
         el.querySelector("#cB").innerHTML = f.length ? f.slice(0, 500).map((x) => `<tr><td><b>${esc(x.name)}</b>${x.is_owner ? ' <span class="pill gold">أنت</span>' : ""}<div class="tiny" dir="ltr" style="text-align:right">${esc(x.email || "")}</div></td>
-          <td>${rolePill(x.role)}${x.grades ? `<div class="tiny">${esc(x.grades.slice().sort((a, b) => a - b).join("، "))}</div>` : ""}${x.role === "teacher" && (x.subjects || []).length ? `<div class="tiny">${esc(x.subjects.join("، "))}</div>` : ""}</td>
+          <td>${rolePill(x.role)}${x.grades ? `<div class="tiny">${esc(x.grades.slice().sort((a, b) => a - b).join("، "))}${x.track ? " · " + Tracks.META[x.track].f + (x.pick ? "، " + esc(x.pick) : "") : ""}</div>` : ""}${x.role === "teacher" && (x.subjects || []).length ? `<div class="tiny">${esc(x.subjects.join("، "))}</div>` : ""}</td>
           <td class="tiny">${esc(x.school || "—")}${x.directorate ? `<div>${esc(x.directorate)}</div>` : ""}</td>
           <td class="tiny">${day(x.created_at)}</td><td class="tiny">${x.last_seen ? esc(U.ago(x.last_seen)) : "لم يدخل"}</td>
           <td>${x.subscribed ? (x.gift ? '<span class="pill gold">اشتراك هدية</span>' : '<span class="pill open">مشترك</span>') : '<span class="pill">غير مشترك</span>'}${x.banned ? ' <span class="pill" style="background:#b42318;color:#fff">محظور</span>' : ""}</td>
-          <td>${x.is_owner ? "" : `<div class="row wrap" style="gap:4px">${x.grades ? `<button class="btn outline sm" data-cgr="${esc(x.id)}">${x.role === "teacher" ? "الصفوف والمواد" : "تغيير الصف"}</button>` : ""}${x.grades && x.role === "teacher" ? `<button class="btn outline sm" data-cid="${esc(x.id)}">الاسم والمدرسة</button>` : ""}${x.banned ? `<button class="btn ghost sm" data-cunban="${esc(x.email || "")}">فك الحظر</button>` : `<button class="btn ghost sm" data-cban="${esc(x.email || "")}" data-name="${esc(x.name)}">حظر</button>`}<button class="btn ghost sm" data-del="${esc(x.id)}" style="color:var(--bad,#b42318)">${ic("x", "sm")}حذف</button></div>`}</td></tr>`).join("")
+          <td>${x.is_owner ? "" : `<div class="row wrap" style="gap:4px">${x.grades ? `<button class="btn outline sm" data-cgr="${esc(x.id)}">${x.role === "teacher" ? "الصفوف والمواد" : "الصف والحقل"}</button>` : ""}${x.grades && x.role === "teacher" ? `<button class="btn outline sm" data-cid="${esc(x.id)}">الاسم والمدرسة</button>` : ""}${x.banned ? `<button class="btn ghost sm" data-cunban="${esc(x.email || "")}">فك الحظر</button>` : `<button class="btn ghost sm" data-cban="${esc(x.email || "")}" data-name="${esc(x.name)}">حظر</button>`}<button class="btn ghost sm" data-del="${esc(x.id)}" style="color:var(--bad,#b42318)">${ic("x", "sm")}حذف</button></div>`}</td></tr>`).join("")
           : `<tr><td colspan="7" class="tiny" style="text-align:center;padding:18px">لا نتائج.</td></tr>`;
         el.querySelector("#cN").textContent = f.length + " من " + rows.length;
         el.querySelectorAll("[data-cid]").forEach((b) => (b.onclick = () => { const x = rows.find((y) => y.id === b.dataset.cid); if (x) identitySheet(x); }));
@@ -157,7 +160,9 @@
     if (o.kind === "wl") return "اختبار بترويسة خاصة";
     if (o.kind === "records") return "سجلات: " + ((o.records || []).length >= 8 ? "كلها" : (o.records || []).map((r) => RN[r] || r).join("، "));
     const it = o.items || [], rc = it.filter((x) => x.startsWith("rec:"));
-    return "اشتراك معلّم: " + [rc.length >= 2 ? "كل السجلات" : rc.length ? "سجل " + (RN[rc[0].slice(4)] || "") : "", it.includes("ws") ? "أوراق العمل" : "", it.includes("wl") ? "الترويسة" : "", it.includes("book") ? "الملزمة" : ""].filter(Boolean).join(" + ");
+    if (it.length === 1 && it[0] === "docs") return "ملفات الخطة والتحليل والتحضير";
+    if (rc.length >= 8 && ["docs", "ws", "wl", "book"].every((x) => it.includes(x))) return (o.grades || []).length === 6 ? "الباقة الشاملة: كل الصفوف" : "باقة الصف: كل الخدمات";
+    return "اشتراك معلّم: " + [it.includes("docs") ? "ملفات الخطة والتحضير" : "", rc.length >= 2 ? "كل السجلات" : rc.length ? "سجل " + (RN[rc[0].slice(4)] || "") : "", it.includes("ws") ? "أوراق العمل" : "", it.includes("wl") ? "الترويسة" : "", it.includes("book") ? "الملزمة" : ""].filter(Boolean).join(" + ");
   };
   const STATUS = (o) => o.gone ? ["حساب محذوف", ""] : o.status === "active" && o.expired ? ["منتهٍ", ""] : { active: ["مفعّل", "open"], pending: ["بانتظارك", "gold"], rejected: ["مرفوض", ""], ended: ["أُنهي", ""] }[o.status] || [o.status, ""];
   const OF = { st: "all", role: "all" };
@@ -318,8 +323,8 @@
     }
   });
   // ===================== الإعدادات =====================
-  const PRN = [["book", "ملزمة الطالب للصف", "اشتراك الطالب"], ["ws", "أوراق العمل والاختبارات (للصف)", ""], ["wl", "الاختبارات بترويسة المعلّم (للصف)", "وسعر طلب الاختبار المنفرد"], ["rec1", "سجل واحد (للصف)", ""], ["recAll", "كل السجلات (للصف)", ""],
-    ["capGrade", "الحد الأعلى للصف الواحد", "مهما اختار المعلّم من خدمات"], ["capAll", "عرض «كل شيء لكل الصفوف»", "عند اختيار الصفوف الستة"]];
+  const PRN = [["capAll", "الباقة الشاملة: كل الصفوف وكل الخدمات", ""], ["capGrade", "باقة الصف: كل الخدمات لصف واحد", ""], ["docs", "ملفات الخطة والتحليل والتحضير وحدها (للصف)", ""],
+    ["recAll", "كل السجلات (للصف)", ""], ["rec1", "سجل واحد (للصف)", ""], ["ws", "أوراق العمل والاختبارات (للصف)", ""], ["wl", "الاختبارات بترويسة المعلّم (للصف)", ""], ["book", "ملزمة الدروس (للصف)", "وهي اشتراك الطالب"]];
   const GRN = [["7", "السابع"], ["8", "الثامن"], ["9", "التاسع"], ["10", "العاشر"], ["11", "الحادي عشر"], ["12", "الثاني عشر"]];
   let SG = "7";
   T.view("settings", {
@@ -343,6 +348,10 @@
           <div id="suL" class="row wrap" style="gap:6px;margin-top:12px"></div>
           <div class="row wrap" style="gap:6px;margin-top:10px"><input class="input" id="suN" placeholder="اسم مادة جديدة" maxlength="40" style="width:220px"><button class="btn ghost" id="suA">إضافة</button><button class="btn ghost" id="suC">انسخ القائمة لكل الصفوف</button></div>
           <button class="btn primary" id="suS" style="margin-top:12px">حفظ المواد</button>`)
+        + card("sTk", "layers", "حقول التوجيهي ومواد كل حقل", `<p class="tiny" style="margin-bottom:8px">طالب الثاني عشر يختار حقله عند التسجيل، فتظهر له مواده الأساسية ومادة اختيارية واحدة. عدّلها هنا إذا غيّرت الوزارة المواد.</p>
+          <div class="row wrap" style="gap:6px" id="tkB"></div><div id="tkL" style="margin-top:12px"></div>
+          <div class="row wrap" style="gap:6px;margin-top:10px"><input class="input" id="tkN" placeholder="اسم المادة" maxlength="40" style="width:220px"><button class="btn ghost" id="tkA1">أضفها للأساسية</button><button class="btn ghost" id="tkA2">أضفها للاختيارية</button></div>
+          <button class="btn primary" id="tkS" style="margin-top:12px">حفظ مواد الحقول</button>`)
         + card("sRe", "check", "المحتوى الجاهز", `<p class="tiny" style="margin-bottom:8px">المادة والفصل غير المفعّلين يظهر فيهما «نجهّز المحتوى». لا يمكن تفعيل مادة ليس لها محتوى مرفوع بعد.</p>
           ${r.available.map((x) => { const [sub, t] = x.split("|"); return `<label class="row" style="gap:8px;margin:6px 0;cursor:pointer"><input type="checkbox" data-rd="${esc(x)}" ${(c.ready || []).includes(x) ? "checked" : ""} style="width:20px;height:20px">${esc(sub)} — الفصل ${t === "1" ? "الأول" : "الثاني"}</label>`; }).join("")}
           <p class="tiny">المواد الأخرى تظهر هنا تلقائيًّا عند رفع محتواها.</p><button class="btn primary" id="rS" style="margin-top:8px">حفظ</button>`)
@@ -375,6 +384,14 @@
       el.querySelector("#suA").onclick = () => { const v = el.querySelector("#suN").value.trim(); if (v.length < 2) return toast("اكتب اسم المادة", true); SUB[SG] = SUB[SG] || []; if (!SUB[SG].includes(v)) SUB[SG].push(v); el.querySelector("#suN").value = ""; drawSu(); };
       el.querySelector("#suC").onclick = () => { GRN.forEach(([g]) => (SUB[g] = SUB[SG].slice())); toast("نُسخت — اضغط «حفظ المواد»"); };
       el.querySelector("#suS").onclick = () => save({ subjects: SUB }, "حُفظت المواد");
+      // حقول التوجيهي
+      const TK = JSON.parse(JSON.stringify(c.tracks || Tracks.list())); let TI = TK[0].id;
+      const drawTk = () => { const t = TK.find((x) => x.id === TI), li = (k) => t[k].map((x, i) => `<span class="pill" style="display:inline-flex;align-items:center;gap:4px;padding:6px 10px">${esc(x)}<button class="iconbtn" data-tr="${k}|${i}" aria-label="إزالة ${esc(x)}" style="width:26px;height:26px">${ic("x", "sm")}</button></span>`).join("") || '<span class="tiny">لا مواد</span>';
+        el.querySelector("#tkB").innerHTML = TK.map((x) => `<button type="button" class="btn sm ${x.id === TI ? "primary" : "ghost"}" data-tb="${x.id}">${Tracks.META[x.id].n}</button>`).join("");
+        el.querySelector("#tkL").innerHTML = `<b style="font-size:14px">المواد الأساسية</b><div class="row wrap" style="gap:6px;margin:6px 0 12px">${li("core")}</div><b style="font-size:14px">الاختيارية (يختار واحدة)</b><div class="row wrap" style="gap:6px;margin-top:6px">${li("pick")}</div>`;
+        el.querySelectorAll("[data-tb]").forEach((b) => (b.onclick = () => { TI = b.dataset.tb; drawTk(); })); el.querySelectorAll("[data-tr]").forEach((b) => (b.onclick = () => { const [k, i] = b.dataset.tr.split("|"); t[k].splice(+i, 1); drawTk(); })); };
+      const addTk = (k) => { const i = el.querySelector("#tkN"), v = i.value.trim(), t = TK.find((x) => x.id === TI); if (v.length < 2) return toast("اكتب اسم المادة", true); if (t.core.includes(v) || t.pick.includes(v)) return toast("هذه المادة موجودة في الحقل", true); t[k].push(v); i.value = ""; drawTk(); };
+      drawTk(); el.querySelector("#tkA1").onclick = () => addTk("core"); el.querySelector("#tkA2").onclick = () => addTk("pick"); el.querySelector("#tkS").onclick = () => save({ tracks: TK }, "حُفظت مواد الحقول");
       // المحتوى الجاهز
       el.querySelector("#rS").onclick = () => save({ ready: [...el.querySelectorAll("[data-rd]:checked")].map((x) => x.dataset.rd) });
       // الصيانة

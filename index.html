@@ -66,7 +66,7 @@ button,input{font:inherit;color:inherit}
 .busy{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:var(--card);font-weight:700;color:var(--brand-ink)}
 @media (max-width:760px){
   .wrap{padding:0 12px}
-  .card{height:auto;min-height:980px}
+  .card{height:auto;min-height:1036px;transition:min-height .3s}
   .pane,.pane[data-side=R],.pane[data-side=L]{width:auto;left:0;right:0;top:285px;bottom:auto;padding:12px 20px 28px;justify-content:flex-start}
   .side,.side.L,.side.R{left:0;right:0;width:auto;bottom:auto;height:240px;padding:14px 16px 26px;gap:10px}
   .side img{width:72px}
@@ -99,6 +99,12 @@ label{display:block;font-weight:700;margin-bottom:6px}
 .roles input:focus-visible+span{outline:3px solid var(--brand)}
 .msg{min-height:1.3em;margin:0;font-size:.9rem;color:var(--brand-ink);text-align:center}
 .msg.bad{color:var(--err);font-weight:700}
+.adv{display:flex;align-items:center;gap:14px;width:fit-content;max-width:calc(100% - 24px);margin:0 auto 20px;padding:10px 12px 10px 20px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-decoration:none;line-height:1.5}
+.adv:hover{border-color:var(--brand)}.adv img{flex:none;width:76px;height:54px;object-fit:cover;border:1px solid var(--line);border-radius:3px;background:#fff}.adv b,.adv small{display:block}.adv small{color:var(--sub);font-size:.88rem}
+.wrap.go .card{height:864px}
+@media (max-width:760px){.wrap.go .card{height:auto;min-height:1080px}
+  @supports selector(:has(a)){.card{min-height:842px}.card:has(#signup.on){min-height:1036px}.wrap.go .card{min-height:886px}.wrap.go .card:has(#signup.on){min-height:1080px}}}
+.gonote{margin:0;padding:10px 14px;border-radius:8px;background:color-mix(in srgb,var(--brand) 10%,transparent);color:var(--brand-ink);font-weight:700;font-size:.95rem;line-height:1.55}
 .legal{text-align:center;color:var(--sub);font-size:.8rem;margin:0 auto 28px;padding:0 20px}
 .legal a{color:inherit}
 </style>
@@ -182,6 +188,7 @@ label{display:block;font-weight:700;margin-bottom:6px}
   <div class="busy hide" id="busy">جارٍ الدخول…</div>
 </section>
 </main>
+<a class="adv" id="adv" href="files.html"><img src="assets/files/thumb.webp?v=1" width="76" height="54" alt=""><span><b>الخطة وتحليل المحتوى ودفتر التحضير</b><small>للصف الثاني عشر، عليها اسمك ومدرستك. شاهدها قبل أن تسجّل</small></span></a>
 <p class="legal">© <span id="yr"></span> نتاجاتي · بالدخول فإنك توافق على الشروط وسياسة الخصوصية · <a href="https://wa.me/962777478595" target="_blank" rel="noopener">تواصل معنا</a></p>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
@@ -223,8 +230,8 @@ async function working(form, fn) {
 /* ---------- الموجة: شريط بين حافتين متموّجتين ---------- */
 const N = 56, TAU = Math.PI * 2, SS = [...Array(N + 1)].map((_, i) => i / N);
 const Rd = (y) => .47 + .06 * Math.sin(TAU * 1.15 * y + .6) + .02 * Math.sin(TAU * 2.3 * y);
-const Tm = (x) => .27 + .025 * Math.sin(TAU * 1.2 * x + .5);
 let cur = null, panel = "L", busy = false, W = 0, H = 0;
+const Tm = (x) => (264 + 24 * Math.sin(TAU * 1.2 * x + .5)) / (H || 980);   // حافة الموجة على الهاتف ثابتة فوق العنوان مهما كان ارتفاع البطاقة
 const mobile = () => innerWidth <= 760;
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -408,6 +415,12 @@ function linkRecoveryMode() {
   $("#rSub").textContent = "اكتب كلمة المرور الجديدة لحسابك.";
 }
 
+/* ---------- جاء من صفحة الملفات: نتذكر وجهته حتى يصلها بعد الدخول أو إنشاء الحساب ---------- */
+if (new URLSearchParams(location.search).get("go") === "plan") {
+  try { localStorage.setItem("nitajati_go", JSON.stringify({ to: "plan", at: Date.now() })); } catch (e) {}
+  $("#adv").classList.add("hide"); document.querySelector(".wrap").classList.add("go");
+  document.querySelectorAll("#login .sub, #signup .sub").forEach((x) => { const n = document.createElement("p"); n.className = "gonote"; n.textContent = "بعد الدخول تفتح لك ملفات الخطة والتحليل والتحضير مباشرة."; x.replaceWith(n); });
+}
 /* ---------- البداية ---------- */
 const ro = new ResizeObserver(size); ro.observe(card);
 W = card.clientWidth; H = card.clientHeight; svg.setAttribute("viewBox", `0 0 ${W} ${H}`); place();

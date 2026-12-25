@@ -24,32 +24,44 @@
   async function loadOrders(vid, force) { if (force || Date.now() - O.at > 8000) { try { O.list = await U.rpcFetch("public_orders", { p_vid: vid }); O.at = Date.now(); } catch (e) {} } return O.list; }
   const wlUnlocked = () => O.list.some((o) => o.kind === "wl" && o.status === "active");
 
+  // ½ · 1½ · 6 مع الكلمة الصحيحة بعدها
+  const num = (v) => (+v === 0.5 ? "½" : String(+v).replace(/\.5$/, "½")), unit = (v) => (+v >= 3 && +v <= 10 && +v % 1 === 0 ? "دنانير" : "دينار");
+  const money = (v) => (+v === 0.5 ? "نصف دينار" : +v === 1 ? "دينارًا واحدًا" : +v === 2 ? "دينارين" : num(v) + " " + unit(v)), moneyN = (v) => (+v === 1 ? "دينار واحد" : +v === 2 ? "ديناران" : money(v));   // بعد «حوّل»، ووحدها
+
   // نافذة الدفع: CliQ + رقم الطلب + واتساب (التفعيل من صاحب المنصة، ويظهر تلقائيًا على حساب المشتري)
-  function buySheet(cfg) {   // cfg: {vid, me, kind, records, section, names, amount, label, onActive}
-    const C = window.APP_CONFIG || {}, ph = String(C.CONTACT_PHONE || "").replace(/\D/g, ""), intl = ph.startsWith("0") ? "962" + ph.slice(1) : ph, alias = C.CLIQ || "sahm1990";
-    const b = U.openSheet(`<h3>${ic("printer", "sm")} ${esc(cfg.label)}</h3>
-      <div class="pay-hero"><div><span class="tiny">المبلغ</span><b class="num">${cfg.amount === 0.5 ? "½" : String(+cfg.amount).replace(/\.5$/, "½")}</b><span>دينار</span></div>
-        <div class="grow"><p>طوال الفصل، واطبع مرات غير محدودة.</p></div></div>${cfg.perks || ""}
-      <ol class="pay-steps"><li>حوّل المبلغ عبر <b>CliQ</b> إلى الاسم المستعار: <span class="alias" dir="ltr">${esc(alias)}</span> <button class="btn ghost sm" id="pyCp">نسخ</button>${C.CLIQ_NAME ? `<div class="tiny">باسم: <b>${esc(C.CLIQ_NAME)}</b></div>` : ""}</li>
+  // cfg.wait: طلب أرسله من قبل، فنعرض حالته ولا نطلب منه التحويل مرة ثانية
+  let turn = 0;   // رقم آخر نافذة: المتابعة تتوقف عند إغلاق نافذتها أو فتح غيرها
+  function buySheet(cfg) {   // cfg: {vid, me, kind, grades, items, amount, label, perks, until, wait, onSent, onActive}
+    const C = window.APP_CONFIG || {}, ph = String(C.CONTACT_PHONE || "").replace(/\D/g, ""), intl = ph.startsWith("0") ? "962" + ph.slice(1) : ph, alias = C.CLIQ || "sahm1990", my = ++turn, w = cfg.wait;
+    const to = `عبر <b>CliQ</b> إلى الاسم المستعار: <span class="alias" dir="ltr">${esc(alias)}</span> <button type="button" class="btn ghost sm" id="pyCp">نسخ</button>${C.CLIQ_NAME ? `<div class="tiny">باسم: <b>${esc(C.CLIQ_NAME)}</b></div>` : ""}`;
+    const b = U.openSheet(w ? `<h3>${ic("clock", "sm")} طلبك رقم ${w.no} بانتظار التأكيد</h3><p class="muted" style="margin:4px 0 0">${esc(cfg.label)}، ${moneyN(cfg.amount)}.</p>
+      <div id="pySt"></div><details class="py-d"><summary>لم أحوّل المبلغ بعد</summary><p>حوّل ${money(cfg.amount)} ${to}</p></details>`
+      : `<h3>${ic("printer", "sm")} ${esc(cfg.label)}</h3>
+      <div class="pay-hero"><div><span class="tiny">المبلغ</span><b class="num">${num(cfg.amount)}</b><span>${unit(cfg.amount)}</span></div>
+        <div class="grow"><p>${cfg.until ? "مفتوح لك حتى " + esc(cfg.until) : "طوال الفصل"}، بلا حد لعدد مرات الطباعة.</p></div></div>${cfg.perks || ""}
+      <ol class="pay-steps"><li>حوّل المبلغ ${to}</li>
         <li><label class="field" style="margin:4px 0 0"><span>اسم المحوِّل كما يظهر في التحويل</span><input class="input" id="pyN" maxlength="80" value="${esc((cfg.me && cfg.me.name) || "")}"></label></li>
-        <li>اضغط «أرسلت المبلغ»، وسنفعّل لك الطباعة فور التأكد من وصول التحويل.</li></ol>
+        <li>اضغط «أرسلت المبلغ»، وسنفعّل اشتراكك فور التأكد من وصول التحويل.</li></ol>
       <div class="row" style="margin-top:10px"><button class="btn primary grow" id="pyGo">${ic("check", "sm")}أرسلت المبلغ</button></div>
       <div id="pySt"></div>`);
     b.querySelector("#pyCp").onclick = () => { try { navigator.clipboard.writeText(alias); } catch (e) {} U.toast("نُسخ الاسم المستعار"); };
-    let poll = null;
-    const waitFor = (no, id) => {
-      const msg = encodeURIComponent(`مرحبًا، ${cfg.kind === "sub" ? "طلب اشتراك" : "طلب طباعة"} رقم ${no} على نتاجاتي${cfg.label ? " (" + cfg.label + ")" : ""}.\nحوّلت ${cfg.amount} دينار عبر CliQ باسم: ${b.querySelector("#pyN").value.trim()}\nالاسم: ${(cfg.me && cfg.me.name) || ""} — ${(cfg.me && cfg.me.school) || ""}`);
-      b.querySelector("#pySt").innerHTML = `<div class="pay-wait"><b>طلبك رقم ${no} — بانتظار تأكيد التحويل</b><span class="tiny">تُفتح الطباعة هنا تلقائيًّا بعد التأكيد. لتسريعه أرسل صورة التحويل:</span>
+    const st = b.querySelector("#pySt"), open = () => turn === my && st.isConnected && document.getElementById("sheet").classList.contains("on");
+    const waitFor = (no, id, payer) => {
+      const msg = encodeURIComponent(`مرحبًا، ${cfg.kind === "sub" ? "طلب اشتراك" : "طلب طباعة"} رقم ${no} على نتاجاتي${cfg.label ? " (" + cfg.label + ")" : ""}.\nحوّلت ${money(cfg.amount)} عبر CliQ${payer ? " باسم: " + payer : ""}\nالاسم: ${(cfg.me && cfg.me.name) || ""}`);
+      st.innerHTML = `<div class="pay-wait" role="status"><b>${w ? "وصلنا طلبك. إذا حوّلت المبلغ فلا تحوّله مرة ثانية" : `طلبك رقم ${no} — بانتظار تأكيد التحويل`}</b><span class="tiny">يُفتح اشتراكك هنا تلقائيًّا بعد التأكيد. لتسريعه أرسل صورة التحويل:</span>
         ${intl ? `<a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/${intl}?text=${msg}">${ic("chat", "sm")}أرسل صورة التحويل على واتساب</a>` : ""}</div>`;
-      clearInterval(poll); poll = setInterval(async () => { if (!document.getElementById("pySt")) { clearInterval(poll); return; }
-        await loadOrders(cfg.vid, true); const o = O.list.find((x) => x.id === id); if (o && o.status === "active") { clearInterval(poll); U.closeSheet(); U.toast("تم التفعيل — يمكنك الطباعة الآن"); cfg.onActive && cfg.onActive(); } }, 12000);
+      const poll = setInterval(async () => { if (!open()) return clearInterval(poll);
+        await loadOrders(cfg.vid, true); const o = O.list.find((x) => x.id === id); if (!o || o.status !== "active" || !open()) return;
+        clearInterval(poll); U.closeSheet(); U.toast("تم التفعيل. كل ما اشتركت فيه مفتوح لك الآن"); cfg.onActive && cfg.onActive(); }, 12000);
     };
+    if (w) return waitFor(w.no, w.id, "");
     b.querySelector("#pyGo").onclick = async () => {
       const btn = b.querySelector("#pyGo"); U.spin(btn, true, "جارٍ الإرسال…");
       try { const payer = b.querySelector("#pyN").value.trim();
         const r = await U.rpcFetch("public_sub_create", { p_vid: cfg.vid, p_grades: cfg.grades, p_items: cfg.items, p_payer: payer });
-        if (r.ok && r.amount != null && +r.amount !== +cfg.amount) b.querySelector(".pay-hero b").textContent = String(+r.amount).replace(/\.5$/, "½");
-        if (!r.ok) throw new Error(r.error); btn.classList.add("hide"); await loadOrders(cfg.vid, true); waitFor(r.no, r.id); }
+        if (r.code === "HAVE") { await loadOrders(cfg.vid, true); U.closeSheet(); U.toast("هذا مفتوح لك، ولا يحتاج دفعًا"); cfg.onActive && cfg.onActive(); return; }   // مشترك أصلًا
+        if (r.ok && r.amount != null && +r.amount !== +cfg.amount) { cfg.amount = +r.amount; b.querySelector(".pay-hero b").textContent = num(r.amount); }
+        if (!r.ok) throw new Error(r.error); btn.classList.add("hide"); await loadOrders(cfg.vid, true); waitFor(r.no, r.id, payer); cfg.onSent && cfg.onSent(); }
       catch (e) { U.spin(btn, false); U.toast(e.message, true); }
     };
   }

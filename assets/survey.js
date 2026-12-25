@@ -23,7 +23,7 @@
   const match = (hay, q) => { const h = norm(hay); return norm(q).split(" ").every((t) => !t || h.includes(t)); };
 
   // ---------- الحالة ----------
-  const S = { uid: "", role: null, step: 0, name: "", type: null, dir: "", sid: null, sname: "", other: false, sother: "", subs: [], grades: [], heard: null, heardOther: "" };
+  const S = { uid: "", role: null, step: 0, name: "", type: null, dir: "", sid: null, sname: "", other: false, sother: "", subs: [], grades: [], heard: null, heardOther: "", tk: { track: null, pick: null } };
   let DATA = null;   // قائمة المدارس (assets/data/schools.json)
   let STEPS = [];
 
@@ -46,7 +46,7 @@
     const L = shotsFor(); shotI = (i + L.length) % L.length;
     const [f, cap] = L[shotI], back = front === "shotA" ? "shotB" : "shotA";
     const img = $(back); img.onload = () => { img.style.opacity = 1; $(front).style.opacity = 0; front = back; };
-    img.src = "assets/shots/" + f + ".webp?v=1"; img.alt = cap;
+    img.src = "assets/shots/" + f + ".webp?v=2"; img.alt = cap;
     $("shotCap").textContent = cap;
     $("dots").innerHTML = L.map((_, k) => `<span class="${k === shotI ? "on" : ""}"></span>`).join("");
   }
@@ -92,6 +92,7 @@
       const g = b.dataset.g;
       if (single) S.grades = [g]; else S.grades = S.grades.includes(g) ? S.grades.filter((x) => x !== g) : S.grades.concat(g).sort((a, c) => a - c);
       document.querySelectorAll("[data-g]").forEach((x) => x.setAttribute("aria-pressed", S.grades.includes(x.dataset.g)));
+      if ($("tkG")) $("tkG").classList.toggle("hide", !in12());
       const c = $("grCount"); if (c && !single) c.textContent = S.grades.length ? "اخترت " + S.grades.length : "اختر صفًا واحدًا أو أكثر";
     }));
   }
@@ -132,6 +133,11 @@
     return chars.map((c, i) => (on[i] ? `<mark>${esc(c)}</mark>` : esc(c))).join("");
   }
 
+  // الصف الثاني عشر: الحقل يحدد المواد، فنسأل عنه تحت الصف مباشرة
+  const in12 = () => S.role !== "teacher" && S.grades.includes("12");
+  const trackBox = () => `<div class="grp ${in12() ? "" : "hide"}" id="tkG"><span class="lbl">${S.role === "parent" ? "حقل الصف الثاني عشر" : "حقلك في التوجيهي"}<small>المواد تختلف من حقل إلى آخر</small></span><div id="tkBox"></div></div>`;
+  function wireTrack() { if ($("tkBox")) Tracks.chooser($("tkBox"), S.tk, () => msg("")); }
+
   // الاستبانة مرة واحدة: الخادم لا يقبل تغييرها بعد الحفظ
   const subNote = () => `<div class="note">${ic.info}ستظهر لك ${S.role === "teacher" ? "صفوفك المختارة" : "مواد صفك"} فقط. تأكّد من اختيارك، لأنه لا يتغيّر بعد الحفظ.</div>`;
 
@@ -143,10 +149,10 @@
           <div class="field"><input id="nm" value="${esc(S.name)}" placeholder="مثال: سلمى أحمد العمري" autocomplete="name" maxlength="60"></div></div>` + typeGroup();
     },
     grade() {
-      return `<h1>في أيّ صف أنت؟</h1><p class="lead">ستظهر لك منصة صفّك فقط، وفيها كل المواد.</p>` + gradesGroup("صفّك", "", true) + typeGroup() + subNote();
+      return `<h1>في أيّ صف أنت؟</h1><p class="lead">ستظهر لك منصة صفّك ومواده فقط.</p>` + gradesGroup("صفّك", "", true) + trackBox() + typeGroup() + subNote();
     },
     kids() {
-      return `<h1>في أيّ صف أبناؤك؟</h1><p class="lead">اختر صف كل ابن أو ابنة — يمكن أكثر من صف.</p>` + gradesGroup("الصفوف", "اختر صفًا واحدًا أو أكثر", true) + typeGroup() + subNote();
+      return `<h1>في أيّ صف أبناؤك؟</h1><p class="lead">اختر صف كل ابن أو ابنة — يمكن أكثر من صف.</p>` + gradesGroup("الصفوف", "اختر صفًا واحدًا أو أكثر", true) + trackBox() + typeGroup() + subNote();
     },
     school() {
       const dirs = dirList();
@@ -188,7 +194,7 @@
     const key = STEPS[S.step][0];
     $("stage").innerHTML = R[key]();
     if (key === "who") { $("nm").oninput = (e) => (S.name = e.target.value); wireType(); }
-    if (key === "grade" || key === "kids") { wireGrades(key === "grade"); wireType(); }
+    if (key === "grade" || key === "kids") { wireGrades(key === "grade"); wireType(); wireTrack(); }
     if (key === "school") wireSchool();
     if (key === "teach") wireTeach();
     if (key === "heard") document.querySelectorAll("[data-h]").forEach((b) => (b.onclick = () => {
@@ -240,6 +246,7 @@
       if (n.length < 6 || n.split(" ").length < 2 || !/^[\u0600-\u06FFa-zA-Z .'-]+$/.test(n)) return "اكتب اسمك الحقيقي الكامل (اسمان على الأقل) كما سيظهر على السجلات.";
       if (!S.type) return "اختر نوع المدرسة.";
     }
+    if ((key === "grade" || key === "kids") && in12()) { const m = Tracks.missing(S.tk); if (m) return m; }
     if (key === "grade") { if (S.grades.length !== 1) return "اختر صفّك."; if (!S.type) return "اختر نوع المدرسة."; }
     if (key === "kids") { if (!S.grades.length) return "اختر صفًا واحدًا على الأقل."; if (!S.type) return "اختر نوع المدرسة."; }
     if (key === "school") {
@@ -256,7 +263,7 @@
     const p = { uid: S.uid, school_type: S.type, directorate: S.dir, grades: S.grades, heard: S.heard };
     if (S.other) p.school_other = S.sother; else p.school_id = S.sid;
     if (S.heard === "other") p.heard_other = S.heardOther.trim();
-    if (S.role === "teacher") { p.real_name = S.name; p.subjects = S.subs; }
+    if (S.role === "teacher") { p.real_name = S.name; p.subjects = S.subs; } else if (in12()) { p.track = S.tk.track; if (S.tk.pick) p.pick = S.tk.pick; }
     const r = await NA.rpc("submit_survey", { p });
     if (r && r.code === "SWITCHED") return location.reload();   // دخل حساب آخر من تبويب ثانٍ
     if (!r || !r.ok) throw new Error((r && r.error) || "تعذّر الحفظ");

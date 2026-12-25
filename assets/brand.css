@@ -348,7 +348,7 @@ body.guarded #vExam{-webkit-user-select:none;user-select:none;-webkit-touch-call
 body.guarded.veiled #vExam .exam-main{filter:blur(14px);transition:filter .1s}
 @media print{body.guarded *{visibility:hidden!important}body.guarded::after{content:"الطباعة ممنوعة أثناء الاختبار";visibility:visible;position:fixed;inset:0;display:grid;place-items:center;font-size:28px}}
 .sheet{visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility 0s linear .3s}
-.sheet.on{visibility:visible;transition-delay:0s}
+.sheet.on{visibility:visible;transition-delay:0s}.sheet:focus{outline:none}
 
 /* ===== نتائجي وسلوكي (صفحة الطالب) ===== */
 .mks{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}

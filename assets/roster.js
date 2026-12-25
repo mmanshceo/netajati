@@ -118,7 +118,7 @@
 
   // ---------- القالب ----------
   // القالب ملف جاهز: يختار الصف والشعبة والعدد من قوائم فوق العناوين، فيمتلئ عمودا الصف والشعبة وحدهما (ورقة لكل شعبة)
-  function template() { const a = document.createElement("a"); a.href = "assets/students-template.xlsx?v=1"; a.download = "قالب الطلاب - نتاجاتي.xlsx"; document.body.appendChild(a); a.click(); a.remove(); }
+  function template() { const a = document.createElement("a"); a.href = "assets/students-template.xlsx?v=2"; a.download = "قالب الطلاب - نتاجاتي.xlsx"; document.body.appendChild(a); a.click(); a.remove(); }
   // نسخة احتياطية من طلابه المحفوظين، تُستورد على جهاز آخر
   const XU = "https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js", XI = "sha384-OUW9euuUyxyHcAhTqbhI+Iyb8LMssXt/cpz0yXhs9UWG2/R/uaWdakx/4cfww7Vb";
   const lib = () => window.XLSX ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement("script"); s.src = XU; s.integrity = XI; s.crossOrigin = "anonymous"; s.onload = ok; s.onerror = () => no(new Error("تعذّر تجهيز القالب — تحقّق من الإنترنت.")); document.head.appendChild(s); });
