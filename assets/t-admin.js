@@ -389,29 +389,17 @@
 
   // ===================== حسابي =====================
   T.view("me", {
-    title: "حسابي", sub: () => "اسمك وكلمة السر",
+    title: "حسابي", sub: () => "اسمك وطريقة دخولك",
     async render(el) {
       const { data } = await T.sb.auth.getSession(); const u = (data.session || {}).user || {};
-      const google = (u.app_metadata && u.app_metadata.provider) === "google";
       el.innerHTML = `<div class="card pad" style="max-width:640px"><h3 style="font-size:16px;margin-bottom:12px">${ic("user", "sm")} بياناتي</h3>
           <label class="field"><span>الإيميل</span><input class="input" dir="ltr" value="${esc(u.email || "")}" readonly></label>
           <label class="field" style="margin-top:10px"><span>الاسم</span><input class="input" id="mN" maxlength="60" value="${esc(T.ME_NAME || "")}"></label>
           <button class="btn primary" id="mNS" style="margin-top:10px">حفظ الاسم</button></div>
-        <div class="card pad" style="max-width:640px;margin-top:14px" id="mfBox"><p class="tiny">جارٍ التحميل…</p></div>
-        <div class="card pad" style="max-width:640px;margin-top:14px"><h3 style="font-size:16px;margin-bottom:12px">${ic("lock", "sm")} كلمة السر</h3>
-          ${google ? '<p class="tiny" style="margin-bottom:8px">أنت داخل بحساب جوجل؛ تقدر تضيف كلمة سر للدخول بالإيميل أيضًا.</p>' : ""}
-          <label class="field"><span>كلمة السر الجديدة (8 أحرف على الأقل)</span><input class="input" id="mP" type="password" autocomplete="new-password" dir="ltr"></label>
-          <label class="field" style="margin-top:10px"><span>أعد كتابتها</span><input class="input" id="mP2" type="password" autocomplete="new-password" dir="ltr"></label>
-          <button class="btn primary" id="mPS" style="margin-top:10px">تغيير كلمة السر</button></div>
+        <div class="card pad" style="max-width:640px;margin-top:14px"><h3 style="font-size:16px;margin-bottom:8px">${ic("shield", "sm")} الدخول</h3><p class="tiny" style="line-height:1.9">لوحة الإدارة تفتح بالدخول من Google فقط، بلا كلمة سر. حمايتها من حماية حساب Google، فأبقِ التحقق بخطوتين مفعّلًا عليه.</p></div>
         <div class="card pad" style="max-width:640px;margin-top:14px"><button class="btn ghost" id="mOut">${ic("logout", "sm")}تسجيل الخروج</button></div>`;
-      T.mfa.card(el);
       el.querySelector("#mNS").onclick = async () => { const n = el.querySelector("#mN").value.trim();
         try { await call("a_me_set", { p_name: n }); T.ME_NAME = n; S.me.full_name = n; T.fillShell(); toast("حُفظ الاسم"); } catch (e) { toast(e.message, true); } };
-      el.querySelector("#mPS").onclick = async () => { const a = el.querySelector("#mP").value, b = el.querySelector("#mP2").value;
-        if (a.length < 8) return toast("كلمة السر 8 أحرف على الأقل", true); if (a !== b) return toast("الكلمتان غير متطابقتين", true);
-        const { error } = await T.sb.auth.updateUser({ password: a });
-        if (error) return toast(/reauth|nonce|recent/i.test(error.message) ? "لأمانك: اخرج وادخل من جديد ثم غيّر كلمة السر." : /same|different/i.test(error.message) ? "اختر كلمة سر مختلفة عن القديمة." : error.message, true);
-        el.querySelector("#mP").value = el.querySelector("#mP2").value = ""; toast("تغيّرت كلمة السر"); };
       el.querySelector("#mOut").onclick = async () => { await T.sb.auth.signOut(); location.replace("index.html"); };
     }
   });

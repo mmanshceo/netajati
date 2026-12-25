@@ -14,6 +14,16 @@
     if (!location.hash || !T.NAV.some((n) => n.v && "#" + n.v === location.hash.split("/")[0])) location.hash = "#customers";
     T.route();
   }
+  // لوحة الإدارة لا تفتح إلا بجلسة بدأت من Google
+  function viaGoogle(t) {
+    try { const p = JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); return (p.amr || []).some((m) => m.method === "oauth"); } catch (e) { return false; }
+  }
+  function googleOnly() {
+    const v = $("vLogin"); v.classList.remove("hide"); $("app").classList.add("hide");
+    v.innerHTML = `<div style="min-height:100vh;display:grid;place-items:center;padding:20px"><div class="card pad" style="width:100%;max-width:420px"><h2 style="font-size:20px;margin-bottom:6px">${window.ic("lock", "sm")} ادخل بحساب Google</h2>
+      <p class="tiny" style="line-height:1.9;margin-bottom:14px">لوحة الإدارة تفتح بالدخول من Google فقط. ستعود إلى صفحة الدخول، فاختر «Google» هناك.</p><button class="btn primary block" id="gOnly">إلى صفحة الدخول</button></div></div>`;
+    v.querySelector("#gOnly").onclick = async () => { await T.sb.auth.signOut(); location.replace("index.html"); };
+  }
   window.addEventListener("hashchange", () => T.route());
   T.wireLogin(boot);
   // بدون جلسة أو بحساب غير معلّم ← صفحة الدخول أو صفحة صاحب الحساب
@@ -27,8 +37,8 @@
     // منظومة المعلّم كلها لصاحب المنصة فقط — أي حساب آخر يذهب للمنصة
     T.S.owner = !!a.owner; T.ME_NAME = a.name;
     if (!T.S.owner) return location.replace("hub.html");
-    await T.mfa.gate();   // رمز التلفون أولًا (والخادم يفرضه أيضًا)
-    await boot(); T.mfa.banner();
+    if (!viaGoogle(data.session.access_token)) return googleOnly();   // والخادم يفرضه أيضًا (_is_owner)
+    boot();
   });
   // تحديث صامت للبيانات كل ٣ دقائق إن كانت الصفحة ظاهرة (مثلًا بعد تسليم الطلبة)
   setInterval(async () => {
