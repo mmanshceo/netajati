@@ -23,7 +23,7 @@
   const match = (hay, q) => { const h = norm(hay); return norm(q).split(" ").every((t) => !t || h.includes(t)); };
 
   // ---------- الحالة ----------
-  const S = { role: null, step: 0, name: "", type: null, dir: "", sid: null, sname: "", other: false, sother: "", subs: [], grades: [], heard: null, heardOther: "" };
+  const S = { uid: "", role: null, step: 0, name: "", type: null, dir: "", sid: null, sname: "", other: false, sother: "", subs: [], grades: [], heard: null, heardOther: "" };
   let DATA = null;   // قائمة المدارس (assets/data/schools.json)
   let STEPS = [];
 
@@ -253,11 +253,12 @@
   }
 
   async function submit() {
-    const p = { school_type: S.type, directorate: S.dir, grades: S.grades, heard: S.heard };
+    const p = { uid: S.uid, school_type: S.type, directorate: S.dir, grades: S.grades, heard: S.heard };
     if (S.other) p.school_other = S.sother; else p.school_id = S.sid;
     if (S.heard === "other") p.heard_other = S.heardOther.trim();
     if (S.role === "teacher") { p.real_name = S.name; p.subjects = S.subs; }
     const r = await NA.rpc("submit_survey", { p });
+    if (r && r.code === "SWITCHED") return location.reload();   // دخل حساب آخر من تبويب ثانٍ
     if (!r || !r.ok) throw new Error((r && r.error) || "تعذّر الحفظ");
     try { if (S.role !== "teacher") localStorage.setItem("nitajati_hub_g", JSON.stringify(S.grades[0])); localStorage.removeItem("nitajati_pub_me"); } catch (e) {}
     const a = await NA.account();
@@ -285,6 +286,7 @@
     let a = null; try { a = await NA.account(); } catch (e) {}
     if (!a || !a.role) return location.replace("index.html");
     if (a.survey_done || a.owner) return location.replace(NA.home(a));
+    S.uid = (((await NA.session()) || {}).user || {}).id;
     S.role = a.role === "teacher" ? "teacher" : a.role === "parent" ? "parent" : "student";
     STEPS = STEP_DEFS[S.role];
     S.name = a.role === "teacher" ? String(a.name || "") : "";

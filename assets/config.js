@@ -20,6 +20,10 @@ window.APP_CONFIG = {
   function tokInfo() { try { const v = JSON.parse(localStorage.getItem(tokKey()) || "null"); return v && v.access_token ? { t: v.access_token, id: (v.user || {}).id || "" } : null; } catch (e) { return null; } }
   const dropTok = () => { try { Object.keys(localStorage).forEach((k) => { if (/^sb-.*-auth-token/.test(k)) localStorage.removeItem(k); }); } catch (e) {} };
   let leaving = false;
+  // تبدّل الحساب من تبويب آخر على نفس المتصفح: نعيد تحميل الصفحة حتى لا تعمل ببيانات حساب وجلسة حساب آخر
+  const uid0 = (tokInfo() || {}).id || "";
+  window.addEventListener("storage", (e) => { if (leaving || onBlocked || !uid0 || !/^sb-.*-auth-token$/.test(e.key || "")) return;
+    setTimeout(() => { if (((tokInfo() || {}).id || "") !== uid0) { leaving = true; location.reload(); } }, 150); });
   // محظور: صفحة حظر كاملة، وتبقى على هذا المتصفح حتى يُفك الحظر (blocked.html تسأل الخادم)
   function block() {
     if (leaving || onBlocked) return; leaving = true;

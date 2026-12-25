@@ -75,16 +75,19 @@
     }
     if (hi < 0) {   // بلا عناوين: العمود الأكثر أسماءً عربية
       const sc = []; rows.forEach((r) => r.forEach((c, k) => { if (/^[\u0621-\u064A][\u0621-\u0652 .'-]+ [\u0621-\u0652 .'-]+$/.test(String(c).trim()) && !gradeOf(c)) sc[k] = (sc[k] || 0) + 1; }));
-      const best = sc.reduce((b, n, k) => (n > (sc[b] || 0) ? k : b), 0); if (!sc[best]) return { items: [], bad: 0 }; cN = [best];
+      const best = sc.reduce((b, n, k) => (n > (sc[b] || 0) ? k : b), 0); if (!sc[best]) return { items: [], bad: 0, err: 0 }; cN = [best];
     }
-    const items = []; let bad = 0;
+    // قالبنا: الصف والشعبة مختاران فوق العناوين. نعتمدهما لأي سطر فيه اسم وخانة صفّه أو شعبته فارغة
+    let tg = "", ts = ""; if (hi > 0 && cG >= 0) rows.slice(0, hi).forEach((r) => { if (gradeOf(r[cG]) && !/اختر/.test(String(r[cG]))) { tg = String(r[cG]); ts = cS >= 0 ? cleanSec(r[cS]) : ""; } });
+    const items = []; let bad = 0, err = 0;
     rows.slice(hi + 1).forEach((r) => {
+      if (cN.some((k) => /^#(REF|N\/A|VALUE|NAME|DIV)/i.test(String(r[k] || "").trim()))) { err++; return; }   // معادلة مكسورة من اللصق
       const name = cleanName(cN.map((k) => r[k] || "").join(" ")); if (name.length < 3 || /^\d+$/.test(name)) return;
-      const gv = cG >= 0 ? String(r[cG] || "").trim() : "", g = gv ? gradeOf(gv) : def.g; if (!g) { bad++; return; }
-      let s = cS >= 0 ? cleanSec(r[cS]) : ""; if (!s) s = cS < 0 && g === def.g ? def.s || "أ" : "أ";
+      const gv = cG >= 0 ? String(r[cG] || "").trim() || tg : "", g = gv ? gradeOf(gv) : def.g; if (!g) { bad++; return; }
+      let s = cS >= 0 ? cleanSec(r[cS]) || ts : ""; if (!s) s = cS < 0 && g === def.g ? def.s || "أ" : "أ";
       items.push({ g, s, name });
     });
-    return { items, bad };
+    return { items, bad, err, full: hi >= 0 && cG >= 0 && cS >= 0 };
   }
   async function readFile(file, def) {
     if (file.size > 5 * 1024 * 1024) throw new Error("الملف كبير — الحد 5 ميجا.");
@@ -92,7 +95,12 @@
     const buf = await file.arrayBuffer(); let sheets;
     try { sheets = /\.csv$/i.test(file.name) ? readCsv(buf) : await readXlsx(buf); }
     catch (e) { throw new Error(e.message === "old" ? "متصفحك قديم ولا يقرأ ملفات Excel — انسخ الأسماء والصقها." : "تعذّر قراءة الملف — تأكّد أنه ملف Excel بصيغة xlsx."); }
-    let best = { items: [], bad: 0 }; sheets.forEach((rows) => { const r = parse(rows, def); if (r.items.length > best.items.length) best = r; });
+    // ملف فيه ورقة لكل شعبة (قالبنا): نجمع أوراقه كلها. غير ذلك: الورقة الأكثر أسماءً
+    const all = sheets.map((rows) => parse(rows, def)), full = all.filter((r) => r.full && r.items.length); let best = { items: [], bad: 0 };
+    if (full.length > 1) best = { items: full.flatMap((r) => r.items), bad: full.reduce((a, r) => a + r.bad, 0) }; else all.forEach((r) => { if (r.items.length > best.items.length) best = r; });
+    const err = all.reduce((a, r) => a + (r.err || 0), 0), one = best.items.filter((x) => !/\s/.test(x.name)).length;
+    if (err && err >= best.items.length) throw new Error("الأسماء في ملفك ظهرت ‎#REF!‎ لأنها نُسخت كمعادلات. انسخ عمود الأسماء من جديد، ثم في القالب: كبسة يمين ← لصق القيم.");
+    if (best.items.length > 2 && one > best.items.length * 0.6) throw new Error("عمود «اسم الطالب» فيه كلمات مفردة مثل الجنسية، وليس أسماء. تأكّد أنك لصقت عمود الأسماء.");
     if (!best.items.length) throw new Error("لم نجد أسماء في الملف. استعمل القالب، أو تأكّد أن عمود الأسماء عنوانه «اسم الطالب».");
     return best;
   }
@@ -109,17 +117,17 @@
   }
 
   // ---------- القالب ----------
-  // صف الطالب وشعبته معبّآن مسبقًا لكل صفوف المعلّم، وإن كان له طلاب محفوظون ينزلون فيه (نسخة احتياطية تُستورد على جهاز آخر)
+  // القالب ملف جاهز: يختار الصف والشعبة والعدد من قوائم فوق العناوين، فيمتلئ عمودا الصف والشعبة وحدهما (ورقة لكل شعبة)
+  function template() { const a = document.createElement("a"); a.href = "assets/students-template.xlsx?v=1"; a.download = "قالب الطلاب - نتاجاتي.xlsx"; document.body.appendChild(a); a.click(); a.remove(); }
+  // نسخة احتياطية من طلابه المحفوظين، تُستورد على جهاز آخر
   const XU = "https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js", XI = "sha384-OUW9euuUyxyHcAhTqbhI+Iyb8LMssXt/cpz0yXhs9UWG2/R/uaWdakx/4cfww7Vb";
   const lib = () => window.XLSX ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement("script"); s.src = XU; s.integrity = XI; s.crossOrigin = "anonymous"; s.onload = ok; s.onerror = () => no(new Error("تعذّر تجهيز القالب — تحقّق من الإنترنت.")); document.head.appendChild(s); });
-  async function template(mine) {
-    await lib(); const X = window.XLSX, rows = [["الصف", "الشعبة", "اسم الطالب"]]; let n = 0;
-    mine.forEach((g) => { const x = grade(g); if (!x.list.length) { for (let i = 0; i < 40; i++) rows.push([GN[g], "أ", ""]); return; } x.list.forEach((s) => { x.sec[s].forEach((nm) => { rows.push([GN[g], s, nm]); n++; }); for (let i = 0; i < 5; i++) rows.push([GN[g], s, ""]); }); });
+  async function exportAll(mine) {
+    await lib(); const X = window.XLSX, rows = [["الصف", "الشعبة", "اسم الطالب"]];
+    mine.forEach((g) => { const x = grade(g); x.list.forEach((s) => x.sec[s].forEach((nm) => rows.push([GN[g], s, nm]))); });
     const ws = X.utils.aoa_to_sheet(rows); ws["!cols"] = [{ wch: 16 }, { wch: 10 }, { wch: 44 }]; ws["!views"] = [{ RTL: true }];
     ["A1", "B1", "C1"].forEach((c) => { ws[c].s = { font: { bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "06402A" } }, alignment: { horizontal: "center" } }; });
-    const hw = X.utils.aoa_to_sheet([["طريقة التعبئة"], ["1. اكتب أو الصق أسماء طلابك في عمود «اسم الطالب»."], ["2. غيّر الشعبة إذا كانت غير «أ». تقدر تضيف أسطرًا قدر ما تحتاج."], ["3. الأسطر التي بلا اسم تُهمل."], ["4. احفظ الملف، ثم اضغط «استيراد من Excel» في صفحة السجلات."], ["كل طالب يظهر عند صفه وشعبته فقط. الحد 80 طالبًا للشعبة."]]); hw["!cols"] = [{ wch: 80 }]; hw["!views"] = [{ RTL: true }];
-    const wb = X.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }; X.utils.book_append_sheet(wb, ws, "الطلاب"); X.utils.book_append_sheet(wb, hw, "طريقة التعبئة");
-    X.writeFile(wb, n ? "طلابي - نتاجاتي.xlsx" : "قالب الطلاب - نتاجاتي.xlsx"); return n;
+    const wb = X.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }; X.utils.book_append_sheet(wb, ws, "الطلاب"); X.writeFile(wb, "طلابي - نتاجاتي.xlsx");
   }
-  window.Roster = { init, grade, setNames, select, rename, remove, readFile, group, apply, template, gradeOf, cleanSec, cleanName, parse, GN, MAX, MAXSEC };
+  window.Roster = { init, grade, setNames, select, rename, remove, readFile, group, apply, template, exportAll, gradeOf, cleanSec, cleanName, parse, GN, MAX, MAXSEC };
 })();
