@@ -140,7 +140,7 @@
       ${locked ? "@media print{body *{display:none!important}body:after{content:'نسخة معاينة — اطلب طباعة الملزمة من المنصة';display:block;font:700 22px sans-serif;text-align:center;margin-top:40mm}}" : ""}</style></head><body>
       <div class="tb"><span>ملزمة ${esc(ctx.gradeName)} — ${items.length} ${items.length > 10 ? "درسًا" : "دروس"}</span>${locked ? `<span class="lk">${esc(locked)}</span>` : '<button onclick="window.print()">طباعة / حفظ PDF</button>'}</div>
       ${locked ? '<div class="lockwm"><span>نسخة معاينة</span></div>' : ""}${cover}${toc}${lessons}${answers}</body></html>`);
-    w.document.close();
+    w.document.close(); if (window.U && U.guard) U.guard(w);
     if (!locked) { let done = 0; const go = () => { if (done++) return; setTimeout(() => { w.focus(); w.print(); }, 600); };
       const lk = w.document.querySelector('link[href*="fonts.googleapis"]'); if (lk && lk.media !== "all") { lk.addEventListener("load", go); lk.addEventListener("error", go); setTimeout(go, 2500); } else go(); }
     return w;

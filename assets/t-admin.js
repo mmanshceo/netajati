@@ -53,9 +53,12 @@
   // تغيير صفوف أي حساب، ومواد المعلّم: لصاحب المنصة فقط (المستخدم لا يقدر يغيّرها بنفسه)
   // تصحيح اسم المعلّم ومدرسته (هما ما يظهر على سجلاته واختباراته إجباريًّا)
   let SCH = null;
+  // قبل التغيير يعرف صاحب المنصة إن كان المعلم أخذ ملفاته: طلب «صحّح اسمي» بعد التنزيل قد يكون نسخة لزميله
+  const filesN = (n) => (n === 1 ? "ملفًا كاملًا واحدًا" : n === 2 ? "ملفين كاملين" : nf(n) + (n <= 10 ? " ملفات كاملة" : " ملفًا كاملًا"));
+  const used = (x, t) => (x.dl ? `<p class="tiny" style="margin:0 0 12px;line-height:1.9"><span class="pill warn">انتبه</span> فتح أو نزّل ${filesN(x.dl)} ${t[0]}، آخرها ${day(x.dl_at)}. ${t[1]}</p>` : "");
   async function identitySheet(x) {
     if (!SCH) { try { SCH = await (await fetch("assets/data/schools.json?v=1")).json(); } catch (e) { return toast("تعذّر تحميل قائمة المدارس", true); } }
-    const b = U.openSheet(`<h3>${ic("user", "sm")} اسم ومدرسة ${esc(x.name)}</h3><p class="tiny" style="margin:4px 0 10px">تظهر على كل سجلاته واختباراته بترويسته.</p>
+    const b = U.openSheet(`<h3>${ic("user", "sm")} اسم ومدرسة ${esc(x.name)}</h3><p class="tiny" style="margin:4px 0 10px">تظهر على كل ملفاته وسجلاته واختباراته.</p>${used(x, ["بالاسم الحالي", "إذا غيّرت الاسم بينزّلها من جديد بالاسم الثاني."])}
       <label class="field"><span>الاسم الكامل</span><input class="input" id="idN" maxlength="60" value="${esc(x.name)}"></label>
       <label class="field" style="margin-top:10px"><span>المديرية</span><select class="input" id="idD">${SCH.d.map((d) => `<option ${d === x.directorate ? "selected" : ""}>${esc(d)}</option>`).join("")}</select></label>
       <label class="field" style="margin-top:10px"><span>المدرسة</span><input class="input" id="idS" maxlength="120" value="${esc(x.school || "")}" autocomplete="off" placeholder="ابحث باسم المدرسة"></label>
@@ -73,31 +76,44 @@
     b.querySelector("#idOk").onclick = async (e) => { e.target.disabled = true;
       try { await call("a_set_identity", { p_id: x.id, p_name: b.querySelector("#idN").value, p_directorate: D.value, p_school_id: pick ? pick[0] : null, p_school_other: pick ? null : I.value }); U.closeSheet(); toast("حُفظت بيانات المعلّم"); T.route(); } catch (er) { toast(er.message, true); e.target.disabled = false; } };
   }
+  // مباحث المعلم وصفوف كل مبحث: نفس أيقونات أسئلة البداية، وصاحب المنصة يقدر يستثني من حد المبحثين
+  const teachOf = (x) => Teach.toList(x.teach, x.subjects);
+  function teachSheet(x) {
+    const NM = { 7: "السابع", 8: "الثامن", 9: "التاسع", 10: "العاشر", 11: "الحادي عشر", 12: "الثاني عشر" }, nm = (a) => a.slice().sort((p, q) => p - q).map((g) => NM[g] || g).join("، ");
+    let v = teachOf(x);
+    const b = U.openSheet(`<h3>${ic("layers", "sm")} مباحث ${esc(x.name)} وصفوفها</h3><p class="tiny" style="margin:4px 0 12px">يرى في المنصة هذه المباحث في صفوفها فقط، مهما كان اشتراكه.</p>${used(x, ["من مباحثه الحالية", "إذا بدّلت المبحث بينزّل ملفات المبحث الجديد بنفس الاشتراك."])}
+      <div id="tsB"></div><div class="tiny" id="tsN" style="margin-top:12px;line-height:1.9"></div>
+      <div class="row" style="margin-top:14px"><button class="btn primary grow" id="tsOk">حفظ</button><button class="btn ghost" id="tsNo">إلغاء</button></div>`);
+    const note = () => { const gr = [...new Set(v.flatMap((z) => z.g))], paid = (x.sub_grades || []).map(String), miss = paid.length ? gr.filter((g) => !paid.includes(g)) : [], N = [];
+      if (v.length > Teach.MAX && !v.every((z) => Teach.FAM.includes(z.s))) N.push('<span class="pill gold">استثناء</span> أكثر من مبحثين. المعلم لا يقدر يختار هذا بنفسه عند التسجيل.');
+      if (miss.length) N.push(`<span class="pill warn">انتبه</span> اشتراكه على: ${nm(paid)}. لا يشمل ${nm(miss)}، ويحتاج اشتراكًا للصف الجديد.`);
+      b.querySelector("#tsN").innerHTML = N.join("<br>"); };
+    Teach.editor(b.querySelector("#tsB"), { value: v, free: true, onChange: (z) => { v = z; note(); } }); note();
+    b.querySelector("#tsNo").onclick = U.closeSheet;
+    b.querySelector("#tsOk").onclick = async (e) => { const m = Teach.missing(v); if (m) return toast(m, true); e.target.disabled = true;
+      try { await call("a_set_teach", { p_id: x.id, p_teach: v }); U.closeSheet(); toast("حُفظ التغيير لـ" + x.name); T.route(); } catch (er) { toast(er.message, true); e.target.disabled = false; } };
+  }
   async function gradesSheet(x) {
+    if (x.role === "teacher") return teachSheet(x);
     const G6 = [["7", "السابع"], ["8", "الثامن"], ["9", "التاسع"], ["10", "العاشر"], ["11", "الحادي عشر"], ["12", "الثاني عشر"]], NM = Object.fromEntries(G6);
-    const te = x.role === "teacher", one = x.role === "student", by = (a, b) => a - b;
-    let gr = (x.grades || []).map(String), sb = (x.subjects || []).slice(), all = [];
-    if (te) { try { const c = (await call("a_settings_get")).cfg; all = [...new Set([].concat(sb, ...Object.values(c.subjects || {})))]; } catch (e) { return toast(e.message, true); } }
-    const b = U.openSheet(`<h3>${ic("layers", "sm")} ${te ? "صفوف ومواد" : one ? "صف" : "صفوف"} ${esc(x.name)}</h3>
+    const one = x.role === "student", by = (a, b) => a - b; let gr = (x.grades || []).map(String);
+    const b = U.openSheet(`<h3>${ic("layers", "sm")} ${one ? "صف" : "صفوف"} ${esc(x.name)}</h3>
       <p class="tiny" style="margin:4px 0 8px">${one ? "الطالب له صف واحد." : "اختر صفًّا أو أكثر."}</p>
       <div class="row wrap" style="gap:6px" id="gsG">${G6.map(([g, n]) => `<button type="button" class="btn sm" data-sgg="${g}">${n}</button>`).join("")}</div>
-      ${te ? `<p class="tiny" style="margin:14px 0 8px">المواد (مادة أو مادتان):</p><div class="row wrap" style="gap:6px" id="gsS">${all.map((m, i) => `<button type="button" class="btn sm" data-sgs="${i}">${esc(m)}</button>`).join("")}</div>` : ""}
-      ${te ? "" : `<div id="gsT" style="margin-top:14px"><p class="tiny" style="margin:0 0 8px">حقله في التوجيهي:</p><div id="gsTk"></div></div>`}
+      <div id="gsT" style="margin-top:14px"><p class="tiny" style="margin:0 0 8px">حقله في التوجيهي:</p><div id="gsTk"></div></div>
       <div class="tiny" id="gsN" style="margin-top:12px;line-height:1.9"></div>
       <div class="row" style="margin-top:14px"><button class="btn primary grow" id="gsOk">حفظ</button><button class="btn ghost" id="gsNo">إلغاء</button></div>`);
     const set = (k, on) => { k.className = "btn sm " + (on ? "primary" : "outline"); k.setAttribute("aria-pressed", on); };
-    const paint = () => { b.querySelectorAll("[data-sgg]").forEach((k) => set(k, gr.includes(k.dataset.sgg))); b.querySelectorAll("[data-sgs]").forEach((k) => set(k, sb.includes(all[+k.dataset.sgs])));
+    const paint = () => { b.querySelectorAll("[data-sgg]").forEach((k) => set(k, gr.includes(k.dataset.sgg)));
       const paid = (x.sub_grades || []).map(String), miss = paid.length ? gr.filter((g) => !paid.includes(g)) : [];
       b.querySelector("#gsN").innerHTML = miss.length ? `<span class="pill warn">انتبه</span> اشتراكه على: ${paid.sort(by).map((g) => NM[g] || g).join("، ")}. لا ينتقل إلى ${miss.sort(by).map((g) => NM[g]).join("، ")}، ويحتاج اشتراكًا جديدًا للصف الجديد.` : "";
-      if (!te) b.querySelector("#gsT").classList.toggle("hide", !gr.includes("12"));
-      b.querySelector("#gsOk").disabled = !gr.length || (te && !sb.length); };
-    const tk = { track: x.track || null, pick: x.track ? x.pick || "" : null }; if (!te) Tracks.chooser(b.querySelector("#gsTk"), tk);
+      b.querySelector("#gsT").classList.toggle("hide", !gr.includes("12")); b.querySelector("#gsOk").disabled = !gr.length; };
+    const tk = { track: x.track || null, pick: x.track ? x.pick || "" : null }; Tracks.chooser(b.querySelector("#gsTk"), tk);
     paint();
     b.querySelectorAll("[data-sgg]").forEach((k) => (k.onclick = () => { const g = k.dataset.sgg; gr = one ? [g] : gr.includes(g) ? gr.filter((y) => y !== g) : gr.concat(g); paint(); }));
-    b.querySelectorAll("[data-sgs]").forEach((k) => (k.onclick = () => { const m = all[+k.dataset.sgs]; if (sb.includes(m)) sb = sb.filter((y) => y !== m); else if (sb.length >= 2) return toast("مادتان على الأكثر — ألغِ واحدة أولًا", true); else sb = sb.concat(m); paint(); }));
     b.querySelector("#gsNo").onclick = U.closeSheet;
-    b.querySelector("#gsOk").onclick = async (e) => { const m = !te && gr.includes("12") && tk.track ? Tracks.missing(tk) : ""; if (m) return toast(m, true); e.target.disabled = true;
-      try { await call("a_set_survey", { p_id: x.id, p_grades: gr, p_subjects: te ? sb : null, p_track: !te && gr.includes("12") ? tk.track : null, p_pick: tk.pick || null }); U.closeSheet(); toast("حُفظ التغيير لـ" + x.name); T.route(); } catch (er) { toast(er.message, true); paint(); } };
+    b.querySelector("#gsOk").onclick = async (e) => { const m = gr.includes("12") && tk.track ? Tracks.missing(tk) : ""; if (m) return toast(m, true); e.target.disabled = true;
+      try { await call("a_set_survey", { p_id: x.id, p_grades: gr, p_subjects: null, p_track: gr.includes("12") ? tk.track : null, p_pick: tk.pick || null }); U.closeSheet(); toast("حُفظ التغيير لـ" + x.name); T.route(); } catch (er) { toast(er.message, true); paint(); } };
   }
   T.view("customers", {
     title: "العملاء", sub: () => "كل الحسابات: الاسم، آخر زيارة، تاريخ إنشاء الحساب، والاشتراك",
@@ -109,7 +125,7 @@
       const wk = rows.filter((x) => x.last_seen && Date.now() - new Date(x.last_seen) < 7 * 864e5).length;
       el.innerHTML = `<div class="kpi-row" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">${kp(nf(rows.length), "حسابًا")}${kp(nf(st), "طالبًا وولي أمر")}${kp(nf(te), "معلّمًا")}${kp(nf(sb), "مشتركًا الآن")}${kp(nf(wk), "زار خلال ٧ أيام")}</div>
         <div class="card pad" style="margin-top:14px"><div class="row sp wrap" style="gap:8px">
-          <input class="input sm" id="cQ" placeholder="بحث بالاسم أو الإيميل أو المدرسة" value="${esc(CF.q)}" style="width:260px">
+          <input class="input sm" id="cQ" placeholder="بحث بالاسم أو الإيميل أو المدرسة أو رقم النسخة" value="${esc(CF.q)}" style="width:330px;max-width:100%">
           <div class="row wrap" style="gap:6px"><select class="input sm" id="cR" style="width:auto">${T.opt(CF.role, [["all", "كل الأنواع"], ["student", "الطلبة"], ["teacher", "المعلّمون"], ["parent", "أولياء الأمور"]])}</select>
             <select class="input sm" id="cS" style="width:auto">${T.opt(CF.sub, [["all", "الكل"], ["yes", "مشترك"], ["no", "غير مشترك"]])}</select>
             <button class="btn primary sm" id="cX">${ic("file", "sm")}تصدير Excel</button></div></div>
@@ -122,14 +138,14 @@
         box.querySelectorAll("[data-res]").forEach((b) => (b.onclick = async () => { b.disabled = true; try { await call("a_restore_user", { p_id: b.dataset.res }); toast("رجع الحساب كما كان"); T.route(); } catch (e) { toast(e.message, true); b.disabled = false; } })); }
       drawDel();
       const filt = () => rows.filter((x) => (CF.role === "all" || (x.role || "student") === CF.role) && (CF.sub === "all" || (CF.sub === "yes") === !!x.subscribed) &&
-        (!CF.q || norm([x.name, x.email, x.school, x.directorate].join(" ")).includes(norm(CF.q))));
+        (!CF.q || norm([x.name, x.email, x.school, x.directorate, x.code].join(" ")).includes(norm(CF.q))));
       const draw = () => { const f = filt();
         el.querySelector("#cB").innerHTML = f.length ? f.slice(0, 500).map((x) => `<tr><td><b>${esc(x.name)}</b>${x.is_owner ? ' <span class="pill gold">أنت</span>' : ""}<div class="tiny" dir="ltr" style="text-align:right">${esc(x.email || "")}</div></td>
-          <td>${rolePill(x.role)}${x.grades ? `<div class="tiny">${esc(x.grades.slice().sort((a, b) => a - b).join("، "))}${x.track ? " · " + Tracks.META[x.track].f + (x.pick ? "، " + esc(x.pick) : "") : ""}</div>` : ""}${x.role === "teacher" && (x.subjects || []).length ? `<div class="tiny">${esc(x.subjects.join("، "))}</div>` : ""}</td>
+          <td>${rolePill(x.role)}${x.role === "teacher" && x.teach ? teachOf(x).map((z) => `<div class="tiny">${esc(z.s)}: <span class="num">${esc(z.g.join("، "))}</span></div>`).join("") + `<div class="tiny">نسخة <b dir="ltr">${esc(x.code || "")}</b></div>` : x.grades ? `<div class="tiny">${esc(x.grades.slice().sort((a, b) => a - b).join("، "))}${x.track ? " · " + Tracks.META[x.track].f + (x.pick ? "، " + esc(x.pick) : "") : ""}</div>` : ""}</td>
           <td class="tiny">${esc(x.school || "—")}${x.directorate ? `<div>${esc(x.directorate)}</div>` : ""}</td>
           <td class="tiny">${day(x.created_at)}</td><td class="tiny">${x.last_seen ? esc(U.ago(x.last_seen)) : "لم يدخل"}</td>
           <td>${x.subscribed ? (x.gift ? '<span class="pill gold">اشتراك هدية</span>' : '<span class="pill open">مشترك</span>') : '<span class="pill">غير مشترك</span>'}${x.banned ? ' <span class="pill" style="background:#b42318;color:#fff">محظور</span>' : ""}</td>
-          <td>${x.is_owner ? "" : `<div class="row wrap" style="gap:4px">${x.grades ? `<button class="btn outline sm" data-cgr="${esc(x.id)}">${x.role === "teacher" ? "الصفوف والمواد" : "الصف والحقل"}</button>` : ""}${x.grades && x.role === "teacher" ? `<button class="btn outline sm" data-cid="${esc(x.id)}">الاسم والمدرسة</button>` : ""}${x.banned ? `<button class="btn ghost sm" data-cunban="${esc(x.email || "")}">فك الحظر</button>` : `<button class="btn ghost sm" data-cban="${esc(x.email || "")}" data-name="${esc(x.name)}">حظر</button>`}<button class="btn ghost sm" data-del="${esc(x.id)}" style="color:var(--bad,#b42318)">${ic("x", "sm")}حذف</button></div>`}</td></tr>`).join("")
+          <td>${x.is_owner ? "" : `<div class="row wrap" style="gap:4px">${x.grades ? `<button class="btn outline sm" data-cgr="${esc(x.id)}">${x.role === "teacher" ? "المباحث والصفوف" : "الصف والحقل"}</button>` : ""}${x.grades && x.role === "teacher" ? `<button class="btn outline sm" data-cid="${esc(x.id)}">الاسم والمدرسة</button>` : ""}${x.banned ? `<button class="btn ghost sm" data-cunban="${esc(x.email || "")}">فك الحظر</button>` : `<button class="btn ghost sm" data-cban="${esc(x.email || "")}" data-name="${esc(x.name)}">حظر</button>`}<button class="btn ghost sm" data-del="${esc(x.id)}" style="color:var(--bad,#b42318)">${ic("x", "sm")}حذف</button></div>`}</td></tr>`).join("")
           : `<tr><td colspan="7" class="tiny" style="text-align:center;padding:18px">لا نتائج.</td></tr>`;
         el.querySelector("#cN").textContent = f.length + " من " + rows.length;
         el.querySelectorAll("[data-cid]").forEach((b) => (b.onclick = () => { const x = rows.find((y) => y.id === b.dataset.cid); if (x) identitySheet(x); }));
@@ -147,21 +163,22 @@
       el.querySelector("#cQ").oninput = (e) => { CF.q = e.target.value.trim(); draw(); };
       el.querySelector("#cR").onchange = (e) => { CF.role = e.target.value; draw(); };
       el.querySelector("#cS").onchange = (e) => { CF.sub = e.target.value; draw(); };
-      el.querySelector("#cX").onclick = () => excel("عملاء نتاجاتي", ["الاسم", "الإيميل", "النوع", "الصفوف", "المدرسة", "المديرية", "إنشاء الحساب", "آخر زيارة", "مشترك", "محظور"],
-        filt().map((x) => [x.name, x.email || "", (ROLE[x.role] || ["—"])[0], (x.grades || []).join("، "), x.school || "", x.directorate || "", dt(x.created_at), dt(x.last_seen), x.subscribed ? "نعم" : "لا", x.banned ? "نعم" : "لا"]),
-        [24, 30, 10, 12, 32, 18, 20, 20, 8, 8]);
+      el.querySelector("#cX").onclick = () => excel("عملاء نتاجاتي", ["الاسم", "الإيميل", "النوع", "الصفوف", "المباحث", "رقم النسخة", "المدرسة", "المديرية", "إنشاء الحساب", "آخر زيارة", "مشترك", "محظور"],
+        filt().map((x) => [x.name, x.email || "", (ROLE[x.role] || ["—"])[0], (x.grades || []).slice().sort((a, b) => a - b).join("، "), teachOf(x).map((z) => z.s + " (" + z.g.join("، ") + ")").join(" + "), x.code || "", x.school || "", x.directorate || "", dt(x.created_at), dt(x.last_seen), x.subscribed ? "نعم" : "لا", x.banned ? "نعم" : "لا"]),
+        [24, 30, 10, 12, 34, 12, 32, 18, 20, 20, 8, 8]);
     }
   });
 
   // ===================== الاشتراكات والأرباح =====================
   const RN = { sum: "التجميعي", det: "التفصيلي", checklist: "الشطب", evidence: "القياس بالأدوات", verbal: "التقدير اللفظي", marks: "العلامات", attendance: "الحضور", daily: "الرصد اليومي" };
+  const allG = (o) => o.kind === "sub" && (o.grades || []).length === 6;   // وصل أعلى سعر: كل صفوفه المسجّلة، الآن ولاحقًا
   const what = (o) => {
     if (o.kind === "book") return "ملزمة طالب";
     if (o.kind === "wl") return "اختبار بترويسة خاصة";
     if (o.kind === "records") return "سجلات: " + ((o.records || []).length >= 8 ? "كلها" : (o.records || []).map((r) => RN[r] || r).join("، "));
     const it = o.items || [], rc = it.filter((x) => x.startsWith("rec:"));
     if (it.length === 1 && it[0] === "docs") return "ملفات الخطة والتحليل والتحضير";
-    if (rc.length >= 8 && ["docs", "ws", "wl", "book"].every((x) => it.includes(x))) return (o.grades || []).length === 6 ? "الباقة الشاملة: كل الصفوف" : "باقة الصف: كل الخدمات";
+    if (rc.length >= 8 && ["docs", "ws", "wl", "book"].every((x) => it.includes(x))) return allG(o) ? "باقة كل صفوفه" : (o.grades || []).length > 1 ? "باقة صفوف: كل الخدمات" : "باقة الصف: كل الخدمات";
     return "اشتراك معلّم: " + [it.includes("docs") ? "ملفات الخطة والتحضير" : "", rc.length >= 2 ? "كل السجلات" : rc.length ? "سجل " + (RN[rc[0].slice(4)] || "") : "", it.includes("ws") ? "أوراق العمل" : "", it.includes("wl") ? "الترويسة" : "", it.includes("book") ? "الملزمة" : ""].filter(Boolean).join(" + ");
   };
   const STATUS = (o) => o.gone ? ["حساب محذوف", ""] : o.status === "active" && o.expired ? ["منتهٍ", ""] : { active: ["مفعّل", "open"], pending: ["بانتظارك", "gold"], rejected: ["مرفوض", ""], ended: ["أُنهي", ""] }[o.status] || [o.status, ""];
@@ -170,10 +187,10 @@
   // إهداء اشتراك لحساب واحد: تختار الصفوف (صفوفه من الاستبانة محددة سلفًا)
   function giftSheet(x) {
     const G6 = [["7", "السابع"], ["8", "الثامن"], ["9", "التاسع"], ["10", "العاشر"], ["11", "الحادي عشر"], ["12", "الثاني عشر"]];
-    let gr = (x.grades || []).map(String);
+    let gr = (x.grades || []).map(String); const own = x.role === "teacher" && gr.length ? G6.filter(([g]) => gr.includes(g)) : G6;   // المعلم يرى صفوفه المسجّلة فقط، فغيرها لا يفيده
     const b = U.openSheet(`<h3>${ic("award", "sm")} إهداء اشتراك لـ${esc(x.name)}</h3>
-      <p class="tiny" style="margin-bottom:12px">${x.role === "teacher" ? "يحصل على كل خدمات المعلّم" : "يحصل على الملزمة كاملة"} للصفوف التي تختارها، مثل الاشتراك المدفوع تمامًا وبنفس تاريخ نهاية الفصل. مجانًا، ولا يُحسب في الأرباح.</p>
-      <div class="row wrap" style="gap:6px;margin-bottom:16px" id="gfG">${G6.map(([g, n]) => `<button type="button" class="btn sm" data-gg="${g}">${n}</button>`).join("")}</div>
+      <p class="tiny" style="margin-bottom:12px">${x.role === "teacher" ? "يحصل على كل خدمات المعلّم" : "يحصل على الملزمة كاملة"} للصفوف التي تختارها، مثل الاشتراك المدفوع تمامًا وبنفس تاريخ نهاية الفصل. مجانًا، ولا يُحسب في الأرباح.${x.role === "teacher" ? " لصف غير ظاهر هنا أضفه أولًا من «العملاء» ← «المباحث والصفوف»." : ""}</p>
+      <div class="row wrap" style="gap:6px;margin-bottom:16px" id="gfG">${own.map(([g, n]) => `<button type="button" class="btn sm" data-gg="${g}">${n}</button>`).join("")}</div>
       <div class="row"><button class="btn primary grow" id="gfOk">أهدِ الاشتراك</button><button class="btn ghost" id="gfNo">إلغاء</button></div>`);
     const paint = () => { b.querySelectorAll("[data-gg]").forEach((k) => { const on = gr.includes(k.dataset.gg); k.className = "btn sm " + (on ? "primary" : "outline"); k.setAttribute("aria-pressed", on); }); b.querySelector("#gfOk").disabled = !gr.length; };
     paint();
@@ -216,7 +233,7 @@
       const draw = () => { const f = filt();
         el.querySelector("#oB").innerHTML = f.length ? f.map((o) => { const s = STATUS(o);
           return `<tr><td class="num">${o.no}</td><td><b>${esc(o.name)}</b> ${rolePill(o.role)}<div class="tiny" dir="ltr" style="text-align:right">${esc(o.email || "")}</div></td>
-            <td>${esc(what(o))}${(o.grades || []).length ? `<div class="tiny">الصفوف: ${esc(o.grades.slice().sort((a, b) => a - b).join("، "))}</div>` : ""}${o.source === "admin" ? '<div style="margin-top:4px"><span class="pill gold">اشتراك هدية</span></div>' : o.payer ? `<div class="tiny">المحوِّل: ${esc(o.payer)}</div>` : ""}</td>
+            <td>${esc(what(o))}${(o.grades || []).length && !allG(o) ? `<div class="tiny">الصفوف: ${esc(o.grades.slice().sort((a, b) => a - b).join("، "))}</div>` : ""}${o.source === "admin" ? '<div style="margin-top:4px"><span class="pill gold">اشتراك هدية</span></div>' : o.payer ? `<div class="tiny">المحوِّل: ${esc(o.payer)}</div>` : ""}</td>
             <td class="num"><b>${jd(o.amount)}</b></td><td class="tiny">${day(o.created_at)}</td><td class="tiny">${day(o.expires_at)}</td>
             <td><span class="pill ${s[1]}">${s[0]}</span></td>
             <td><div class="row wrap" style="gap:4px">${o.gone ? "" : o.status !== "active" ? `<button class="btn primary sm" data-set="${o.id}:active">تفعيل</button>` : `<button class="btn ghost sm" data-set="${o.id}:ended">إنهاء</button>`}${o.status === "pending" && !o.gone ? `<button class="btn ghost sm" data-set="${o.id}:rejected">رفض</button>` : ""}</div></td></tr>`; }).join("")
@@ -228,7 +245,7 @@
       el.querySelector("#oS").onchange = (e) => { OF.st = e.target.value; draw(); };
       el.querySelector("#oR").onchange = (e) => { OF.role = e.target.value; draw(); };
       el.querySelector("#oX").onclick = () => excel("طلبات وأرباح نتاجاتي", ["#", "العميل", "الإيميل", "النوع", "الطلب", "الصفوف", "المبلغ (دينار)", "المصدر", "الحالة", "طُلب في", "فُعّل في", "ينتهي في"],
-        filt().map((o) => [o.no, o.name, o.email || "", (ROLE[o.role] || ["—"])[0], what(o), (o.grades || []).join("، "), Number(o.amount), o.source === "admin" ? "هدية" : "مدفوع", STATUS(o)[0], dt(o.created_at), dt(o.activated_at), o.expires_at || ""]),
+        filt().map((o) => [o.no, o.name, o.email || "", (ROLE[o.role] || ["—"])[0], what(o), allG(o) ? "كل صفوفه" : (o.grades || []).join("، "), Number(o.amount), o.source === "admin" ? "هدية" : "مدفوع", STATUS(o)[0], dt(o.created_at), dt(o.activated_at), o.expires_at || ""]),
         [6, 22, 28, 10, 36, 14, 12, 8, 10, 20, 20, 12]);
       alertToggle(el, "orders", "إيميل عند كل طلب اشتراك جديد");
       el.querySelectorAll("[data-bulk]").forEach((b) => (b.onclick = async () => {
@@ -323,7 +340,7 @@
     }
   });
   // ===================== الإعدادات =====================
-  const PRN = [["capAll", "الباقة الشاملة: كل الصفوف وكل الخدمات", ""], ["capGrade", "باقة الصف: كل الخدمات لصف واحد", ""], ["docs", "ملفات الخطة والتحليل والتحضير وحدها (للصف)", ""],
+  const PRN = [["capAll", "باقة كل صفوف المعلم: كل الخدمات", "وهي أعلى سعر لأي طلب"], ["capGrade", "باقة الصف: كل الخدمات لصف واحد", ""], ["docs", "ملفات الخطة والتحليل والتحضير وحدها (للصف)", ""],
     ["recAll", "كل السجلات (للصف)", ""], ["rec1", "سجل واحد (للصف)", ""], ["ws", "أوراق العمل والاختبارات (للصف)", ""], ["wl", "الاختبارات بترويسة المعلّم (للصف)", ""], ["book", "ملزمة الدروس (للصف)", "وهي اشتراك الطالب"]];
   const GRN = [["7", "السابع"], ["8", "الثامن"], ["9", "التاسع"], ["10", "العاشر"], ["11", "الحادي عشر"], ["12", "الثاني عشر"]];
   let SG = "7";
@@ -355,6 +372,8 @@
         + card("sRe", "check", "المحتوى الجاهز", `<p class="tiny" style="margin-bottom:8px">المادة والفصل غير المفعّلين يظهر فيهما «نجهّز المحتوى». لا يمكن تفعيل مادة ليس لها محتوى مرفوع بعد.</p>
           ${r.available.map((x) => { const [sub, t] = x.split("|"); return `<label class="row" style="gap:8px;margin:6px 0;cursor:pointer"><input type="checkbox" data-rd="${esc(x)}" ${(c.ready || []).includes(x) ? "checked" : ""} style="width:20px;height:20px">${esc(sub)} — الفصل ${t === "1" ? "الأول" : "الثاني"}</label>`; }).join("")}
           <p class="tiny">المواد الأخرى تظهر هنا تلقائيًّا عند رفع محتواها.</p><button class="btn primary" id="rS" style="margin-top:8px">حفظ</button>`)
+        + card("sWm", "shield", "حماية ملفات الخطة والتحليل والتحضير", `<p class="tiny" style="margin-bottom:8px;line-height:1.9">الملفات PDF فقط، وتحويلها العادي إلى Word يطلع رموزًا بلا معنى. وأسفل كل صفحة اسم المعلم ورقم نسخته: إذا وصلتك ورقة منسوخة اكتب الرقم في بحث «العملاء» فيظهر صاحبها.</p>
+          <label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" id="wmC" ${c.docs_wm ? "checked" : ""} style="width:20px;height:20px"><span>اكتب اسم المعلم خفيفًا خلف كل صفحة</span></label><p class="tiny" style="margin-top:6px">يصعّب شطب الاسم أكثر، لكنه يظهر على الورق الرسمي.</p>`)
         + card("sMa", "alert", "وضع الصيانة", `<p class="tiny" style="margin-bottom:8px">يُسكّر المنصة على الكل غيرك، وتظهر لهم رسالتك. أنت تبقى تقدر تدخل وتشتغل عادي.</p>
           <label class="field"><span>الرسالة</span><input class="input" id="mM" maxlength="300" value="${esc(M.msg || "")}"></label>
           <div class="row wrap" style="gap:8px;margin-top:10px">${M.on ? `<span class="pill gold">المنصة مسكّرة الآن</span><button class="btn primary" id="mOff">افتح المنصة</button>` : `<button class="btn danger" id="mOn">سكّر المنصة للصيانة</button>`}<button class="btn ghost" id="mS">حفظ الرسالة</button></div>`)
@@ -365,6 +384,7 @@
             ${r.resend_ready ? `<button class="btn ghost" id="rKT">أرسل إيميل تجربة</button><button class="btn ghost" id="rKD">احذف المفتاح</button>` : ""}</div><p class="tiny" id="rKst" style="margin-top:8px"></p>`);
       // الأسعار
       el.querySelector("#sPrS").onclick = () => { const p = {}; el.querySelectorAll("[data-pr]").forEach((i) => (p[i.dataset.pr] = Number(i.value))); save({ prices: p }, "حُفظت الأسعار"); };
+      el.querySelector("#wmC").onchange = (e) => save({ docs_wm: e.target.checked }, e.target.checked ? "سيظهر اسم المعلم خلف كل صفحة" : "أُزيل الاسم من خلف الصفحات");
       // الفصل
       const semSet = (v) => { const go = (all) => save({ sem_end: v, sem_apply: all }, all ? "حُفظ التاريخ، وطُبّق على كل الاشتراكات" : "حُفظ التاريخ للاشتراكات الجديدة"), n = +r.subs_on || 0;
         if (!n) return go(false);

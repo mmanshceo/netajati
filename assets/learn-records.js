@@ -52,7 +52,7 @@
         ${intl ? `<a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/${intl}?text=${msg}">${ic("chat", "sm")}أرسل صورة التحويل على واتساب</a>` : ""}</div>`;
       const poll = setInterval(async () => { if (!open()) return clearInterval(poll);
         await loadOrders(cfg.vid, true); const o = O.list.find((x) => x.id === id); if (!o || o.status !== "active" || !open()) return;
-        clearInterval(poll); U.closeSheet(); U.toast("تم التفعيل. كل ما اشتركت فيه مفتوح لك الآن"); cfg.onActive && cfg.onActive(); }, 12000);
+        clearInterval(poll); U.closeSheet(); U.toast("تم التفعيل. اشتراكك مفتوح لك الآن"); cfg.onActive && cfg.onActive(); }, 12000);
     };
     if (w) return waitFor(w.no, w.id, "");
     b.querySelector("#pyGo").onclick = async () => {
@@ -83,11 +83,12 @@
     let r; try { r = await U.rpcFetch("records_build", { p_grade: grade, p_kinds: kinds, p_ctx: c, p_n: ctx.names.length, p_preview: !!preview }); if (!r || !r.ok) throw new Error((r && r.error) || "تعذّر التجهيز"); }
     catch (e) { w.close(); U.toast(e.message, true); return false; }
     const pages = r.pages.map(([o, h]) => [o, h.replace(/\{\{N(\d+)\}\}/g, (_, i) => esc(ctx.names[i - 1]))]);
+    const cp = window.LearnPlan && LearnPlan.me && LearnPlan.me.code ? " · نسخة " + LearnPlan.me.code : "";   // رقم نسخة المعلم أسفل كل صفحة
     const locked = r.locked ? (r.rows < ctx.names.length ? "معاينة أول " + r.rows + " أسماء — كل الأسماء والطباعة للمشتركين" : "نسخة معاينة — اضغط «اطبع» لطباعة النسخة النظيفة") : null;
     w.document.open();
     w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>السجلات — ${esc(ctx.section || "")}</title>
       <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><style>
-      @page{size:A4;margin:8mm;@bottom-center{content:"أُعدّ عبر نتاجاتي للاختبارات الذكية وتقويم الأداء";font:7pt Tajawal,sans-serif;color:#333}}
+      @page{size:A4;margin:8mm;@bottom-center{content:"أُعدّ عبر نتاجاتي للاختبارات الذكية وتقويم الأداء${cp}";font:7pt Tajawal,sans-serif;color:#333}}
       @page land{size:A4 landscape;margin:7mm}
       *{box-sizing:border-box}body{margin:0;background:#e6e8de;font-family:Tajawal,Tahoma,sans-serif;color:#141a0c;-webkit-print-color-adjust:exact;print-color-adjust:exact}
       .tb{position:sticky;top:0;z-index:9;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:${OL};color:#fff}
@@ -107,7 +108,7 @@
       .nt{font-size:10.5px;color:#111;margin:6px 0 0}.sg{display:flex;justify-content:space-around;margin-top:16px;font-family:Tajawal,sans-serif;font-weight:700;font-size:13.5px}
       </style></head><body><div class="tb"><span>${pages.length} صفحات · ${ctx.names.length} طالبًا</span>${locked ? `<span class="lk">${esc(locked)}</span>` : '<button onclick="window.print()">طباعة / حفظ PDF</button>'}</div>
       ${locked ? '<div class="lockwm"><span>نسخة معاينة</span></div>' : ""}${pages.map(([o, h]) => `<section class="pg ${o === "l" ? "l" : ""}"><div class="pi">${h}</div></section>`).join("")}</body></html>`);
-    w.document.close();
+    w.document.close(); U.guard(w);
     const fit = () => fitPages(w); fit();
     if (!locked) { let done = 0; const go = () => { if (done++) return; const f = w.document.fonts && w.document.fonts.ready ? w.document.fonts.ready : Promise.resolve(); f.then(() => { fit(); setTimeout(() => { w.focus(); w.print(); }, 450); }); };
       const lk = w.document.querySelector('link[href*="fonts.googleapis"]'); if (lk && lk.media !== "all") { lk.addEventListener("load", go); lk.addEventListener("error", go); setTimeout(go, 2500); } else go(); }

@@ -147,7 +147,7 @@
       <div class="tb"><span>${esc(kindName)} — ${n} سؤالًا${forms.length > 1 ? " · " + forms.length + " نماذج" : ""} · A4 <span class="fitinfo" id="fitInfo"></span></span>${lockBar}</div>
       ${o.locked ? '<div class="lockwm"><span>نسخة معاينة</span></div>' : ""}
       ${forms.map(stuSheet).join("")}${keys}${fitScript(maxPages)}<script>window.__autoPrint=${o.autoPrint !== false && !o.locked};<\/script></body></html>`;
-    w.document.write(html); w.document.close();
+    w.document.write(html); w.document.close(); if (window.U && U.guard) U.guard(w);
     return w;
   }
   window.PrintPro = { printPro, logo };

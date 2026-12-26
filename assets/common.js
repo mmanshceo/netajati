@@ -197,6 +197,16 @@
     }
   };
 
+  // نوافذ العرض والطباعة: بلا تحديد ولا نسخ ولا حفظ كصفحة ويب، إلا داخل خانة يكتب فيها المعلم. onPrint: ما يحدث عند Ctrl+P
+  function guard(w, onPrint) {
+    const d = w.document, st = d.createElement("style"), T = '[contenteditable="true"],input,textarea,select'; st.textContent = `body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}${T}{-webkit-user-select:text;user-select:text}`; d.head.append(st);
+    const own = (e) => { const t = e.target && (e.target.nodeType === 1 ? e.target : e.target.parentElement); return !!(t && t.closest && t.closest(T)); };
+    ["copy", "cut", "dragstart", "contextmenu", "selectstart"].forEach((n) => d.addEventListener(n, (e) => { if (!own(e)) e.preventDefault(); }, true));
+    d.addEventListener("keydown", (e) => { if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      if (e.code === "KeyS" || (/^Key[ACX]$/.test(e.code) && !own(e))) e.preventDefault();
+      if (e.code === "KeyP" && onPrint) { e.preventDefault(); onPrint(); } }, true);
+  }
+
   window.U = { $, esc, L, fmtDT, fmtTime, toLocalInput, fromLocalInput, mmss, digits, toast, openSheet, closeSheet,
-               confirmSheet, rpcFetch, cycleTheme, download, csv, SKINS, applySkin, initSkin, skinPicker, isDark, modeLabel, spin, greet, firstName, ago, TZ, HONOR, RK };
+               confirmSheet, rpcFetch, cycleTheme, download, csv, SKINS, applySkin, initSkin, skinPicker, isDark, modeLabel, spin, greet, firstName, ago, TZ, HONOR, RK, guard };
 })();
